@@ -150,13 +150,13 @@ export default function LinkFieldPicker({
         <ul
           id={listboxId}
           role="listbox"
-          className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-[#1E2D45] bg-[#1A2540] shadow-lg"
+          className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-[#232D28] bg-[#1A211E] shadow-lg"
         >
           {loading && (
-            <li className="px-3 py-2 text-sm text-[#8A97B2]">Searching…</li>
+            <li className="px-3 py-2 text-sm text-[#8A9791]">Searching…</li>
           )}
           {!loading && options.length === 0 && (
-            <li className="px-3 py-2 text-sm text-[#8A97B2]">{emptyHint}</li>
+            <li className="px-3 py-2 text-sm text-[#8A9791]">{emptyHint}</li>
           )}
           {!loading &&
             options.map((opt, idx) => {
@@ -173,15 +173,15 @@ export default function LinkFieldPicker({
                   onMouseEnter={() => setHighlight(idx)}
                   className={`cursor-pointer px-3 py-2 text-sm ${
                     active
-                      ? "bg-[#22D38C] text-[#0B1220]"
-                      : "text-[#E6EDF7] hover:bg-[#111A2E]"
+                      ? "bg-[#34D399] text-[#0B100E]"
+                      : "text-[#E6EDEA] hover:bg-[#131A17]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate">{opt.label}</span>
                     <span
                       className={`font-mono text-xs shrink-0 ${
-                        active ? "text-[#0B1220]/70" : "text-[#8A97B2]"
+                        active ? "text-[#0B100E]/70" : "text-[#8A9791]"
                       }`}
                     >
                       {opt.id}
@@ -190,7 +190,7 @@ export default function LinkFieldPicker({
                   {opt.sub && (
                     <div
                       className={`text-xs truncate ${
-                        active ? "text-[#0B1220]/70" : "text-[#8A97B2]"
+                        active ? "text-[#0B100E]/70" : "text-[#8A9791]"
                       }`}
                     >
                       {opt.sub}

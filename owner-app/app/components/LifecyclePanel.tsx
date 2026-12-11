@@ -21,12 +21,12 @@ import type {
 } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const actionBtn =
-  "text-xs border border-[#1E2D45] text-[#8A97B2] rounded-lg py-1.5 px-3 hover:text-[#E6EDF7] hover:bg-[#1A2540] transition-colors";
+  "text-xs border border-[#232D28] text-[#8A9791] rounded-lg py-1.5 px-3 hover:text-[#E6EDEA] hover:bg-[#1A211E] transition-colors";
 
 async function fetchPlans(q: string): Promise<LinkFieldOption[]> {
   const params = new URLSearchParams({ active_only: "1" });
@@ -225,9 +225,9 @@ export default function LifecyclePanel({
   const cancelled = status === "Cancelled";
 
   return (
-    <div className="mt-6 bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8">
-      <h2 className="text-lg font-bold text-[#E6EDF7] mb-1">Lifecycle</h2>
-      <p className="text-xs text-[#8A97B2] mb-4">
+    <div className="mt-6 bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8">
+      <h2 className="text-lg font-bold text-[#E6EDEA] mb-1">Lifecycle</h2>
+      <p className="text-xs text-[#8A9791] mb-4">
         Freeze for a holiday or injury, move to another plan (unused days come back as
         credit), transfer to a family member, or cancel — refunds follow your policy in
         Settings.
@@ -239,19 +239,19 @@ export default function LifecyclePanel({
         </div>
       )}
       {notice && (
-        <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C] mb-4">
+        <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399] mb-4">
           {notice}
         </div>
       )}
 
       {cancelled ? (
-        <p className="text-sm text-[#8A97B2]">
+        <p className="text-sm text-[#8A9791]">
           This membership is cancelled — billing has stopped and nothing renews.
         </p>
       ) : (
         <>
           {activeFreeze && (
-            <div className="rounded-lg bg-[rgba(94,234,212,0.08)] border border-[rgba(94,234,212,0.3)] px-4 py-3 text-sm text-[#5EEAD4] mb-4 flex items-center justify-between flex-wrap gap-2">
+            <div className="rounded-lg bg-[rgba(110,231,183,0.08)] border border-[rgba(110,231,183,0.3)] px-4 py-3 text-sm text-[#6EE7B7] mb-4 flex items-center justify-between flex-wrap gap-2">
               <span>
                 Frozen {fmtDate(activeFreeze.from_date)} → {fmtDate(activeFreeze.to_date)}
                 {activeFreeze.reason ? ` · ${activeFreeze.reason}` : ""}
@@ -260,7 +260,7 @@ export default function LifecyclePanel({
                 type="button"
                 onClick={() => doUnfreeze(activeFreeze)}
                 disabled={busy}
-                className="text-xs border border-[#5EEAD4] text-[#5EEAD4] rounded-lg py-1.5 px-3 hover:bg-[rgba(94,234,212,0.1)] disabled:opacity-50 transition-colors"
+                className="text-xs border border-[#6EE7B7] text-[#6EE7B7] rounded-lg py-1.5 px-3 hover:bg-[rgba(110,231,183,0.1)] disabled:opacity-50 transition-colors"
               >
                 Back early — unfreeze
               </button>
@@ -307,11 +307,11 @@ export default function LifecyclePanel({
                 type="button"
                 onClick={doFreeze}
                 disabled={busy || !freezeFrom || !freezeTo}
-                className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+                className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
               >
                 {busy ? "Freezing…" : "Freeze membership"}
               </button>
-              <p className="text-xs text-[#8A97B2]">
+              <p className="text-xs text-[#8A9791]">
                 The next bill moves out by the frozen days. Nothing is cancelled.
               </p>
             </div>
@@ -351,11 +351,11 @@ export default function LifecyclePanel({
                 type="button"
                 onClick={doChangePlan}
                 disabled={busy || !newPlan || newPlan === currentPlan}
-                className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+                className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
               >
                 {busy ? "Changing…" : "Change plan"}
               </button>
-              <p className="text-xs text-[#8A97B2]">
+              <p className="text-xs text-[#8A9791]">
                 A fresh cycle of the new plan starts today; the unused, already-paid days
                 come off the new invoice automatically.
               </p>
@@ -383,11 +383,11 @@ export default function LifecyclePanel({
                 type="button"
                 onClick={doTransfer}
                 disabled={busy || !toMember}
-                className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+                className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
               >
                 {busy ? "Transferring…" : "Transfer membership"}
               </button>
-              <p className="text-xs text-[#8A97B2]">
+              <p className="text-xs text-[#8A9791]">
                 This membership is cancelled and a new one starts for the family member —
                 the remaining paid value carries across as credit.
               </p>
@@ -414,7 +414,7 @@ export default function LifecyclePanel({
               >
                 {busy ? "Cancelling…" : "Cancel membership"}
               </button>
-              <p className="text-xs text-[#8A97B2]">
+              <p className="text-xs text-[#8A9791]">
                 Billing stops today. Whether unused days are refunded follows the policy in
                 Settings; a cash refund needs the owner.
               </p>
@@ -422,11 +422,11 @@ export default function LifecyclePanel({
           )}
 
           {freezes.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-[#1E2D45]">
-              <h3 className="text-sm font-semibold text-[#E6EDF7] mb-2">Freeze history</h3>
+            <div className="mt-5 pt-4 border-t border-[#232D28]">
+              <h3 className="text-sm font-semibold text-[#E6EDEA] mb-2">Freeze history</h3>
               <ul className="space-y-1">
                 {freezes.map((f) => (
-                  <li key={f.name} className="text-xs text-[#8A97B2]">
+                  <li key={f.name} className="text-xs text-[#8A9791]">
                     {fmtDate(f.from_date)} → {fmtDate(f.to_date)} · {f.days_shifted} day(s)
                     {f.reason ? ` · ${f.reason}` : ""}
                   </li>

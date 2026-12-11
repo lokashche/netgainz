@@ -15,7 +15,7 @@ type Row = {
 };
 
 const th = "px-4 py-2 font-medium text-right whitespace-nowrap";
-const td = "px-4 py-2 text-right whitespace-nowrap text-[#E6EDF7]";
+const td = "px-4 py-2 text-right whitespace-nowrap text-[#E6EDEA]";
 
 /**
  * Stage 11.2 — each coach's month: members, classes, bookings, attendance and
@@ -51,8 +51,8 @@ export default async function CoachReportPage({
       href={value ? `/coach-report?month=${value}` : "/coach-report"}
       className={
         offset === value
-          ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap bg-[#22D38C] text-[#0B1220]"
-          : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap text-[#8A97B2] hover:text-[#E6EDF7]"
+          ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap bg-[#34D399] text-[#0B100E]"
+          : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap text-[#8A9791] hover:text-[#E6EDEA]"
       }
     >
       {text}
@@ -63,14 +63,14 @@ export default async function CoachReportPage({
     <div className="max-w-5xl">
       <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Coach Report</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Coach Report</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             {target.toLocaleString("en-US", { month: "long", year: "numeric" })}
             {branch ? ` · ${branch}` : ""}. Attendance counts only visits the desk marked as attended or no-show.
             {branch && r?.commission_shown ? " Commission is for the whole gym." : ""}
           </p>
         </div>
-        <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg">
+        <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg">
           {tab("This month", 0)}
           {tab("Last month", -1)}
           {tab("2 months ago", -2)}
@@ -82,10 +82,10 @@ export default async function CoachReportPage({
           {extractFrappeError(data) ?? `Could not load (${status})`}
         </div>
       ) : (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-x-auto">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+              <tr className="text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                 <th className="px-4 py-2 font-medium text-left">Coach</th>
                 <th className={th}>Members</th>
                 <th className={th}>Classes</th>
@@ -97,8 +97,8 @@ export default async function CoachReportPage({
             </thead>
             <tbody>
               {r.rows.map((c) => (
-                <tr key={c.coach} className="border-b border-[#1E2D45]">
-                  <td className="px-4 py-2 text-[#E6EDF7] whitespace-nowrap">{c.coach}</td>
+                <tr key={c.coach} className="border-b border-[#232D28]">
+                  <td className="px-4 py-2 text-[#E6EDEA] whitespace-nowrap">{c.coach}</td>
                   <td className={td}>{c.members}</td>
                   <td className={td}>{c.classes}</td>
                   <td className={td}>{c.bookings}</td>

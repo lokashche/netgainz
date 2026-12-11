@@ -18,15 +18,15 @@ import type {
 } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const actionBtn =
-  "text-xs border border-[#1E2D45] text-[#8A97B2] rounded-lg py-1.5 px-3 hover:text-[#E6EDF7] hover:bg-[#1A2540] transition-colors";
+  "text-xs border border-[#232D28] text-[#8A9791] rounded-lg py-1.5 px-3 hover:text-[#E6EDEA] hover:bg-[#1A211E] transition-colors";
 
 const primaryBtn =
-  "bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors";
+  "bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors";
 
 const GROUPS: MetricGroup[] = ["Body Composition", "Performance", "Other"];
 const DIRECTIONS: MetricDirection[] = ["Higher is better", "Lower is better"];
@@ -180,7 +180,7 @@ export default function MetricLibraryPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24 text-[#8A97B2] text-sm">Loading…</div>
+      <div className="flex items-center justify-center py-24 text-[#8A9791] text-sm">Loading…</div>
     );
   }
 
@@ -188,8 +188,8 @@ export default function MetricLibraryPage() {
     <div>
       <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">What We Measure</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">What We Measure</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             The gym&apos;s own list. Add the tests you actually run — a metric tagged Sport only
             appears for Sport members, so a badminton player&apos;s form is not a weight-loss form.
           </p>
@@ -210,7 +210,7 @@ export default function MetricLibraryPage() {
         </div>
       )}
       {notice && (
-        <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C] mb-4">
+        <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399] mb-4">
           {notice}
         </div>
       )}
@@ -218,7 +218,7 @@ export default function MetricLibraryPage() {
       {adding && (
         <form
           onSubmit={handleAdd}
-          className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 mb-6"
+          className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 mb-6"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
             <div>
@@ -314,18 +314,18 @@ export default function MetricLibraryPage() {
           <button type="submit" className={primaryBtn} disabled={busy}>
             {busy ? "Adding…" : "Add metric"}
           </button>
-          <p className="text-xs text-[#8A97B2] mt-2">
+          <p className="text-xs text-[#8A9791] mt-2">
             The unit is fixed once readings exist — changing it later would silently rewrite every
             member&apos;s history.
           </p>
         </form>
       )}
 
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+              <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                 <th className="text-left font-medium px-4 py-3">Metric</th>
                 <th className="text-left font-medium px-4 py-3">Unit</th>
                 <th className="text-left font-medium px-4 py-3">Improvement</th>
@@ -338,32 +338,32 @@ export default function MetricLibraryPage() {
               {metrics.map((m) => (
                 <tr
                   key={m.name}
-                  className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                  className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                 >
                   <td className="px-4 py-3">
-                    <span className={m.is_active ? "text-[#E6EDF7]" : "text-[#8A97B2] line-through"}>
+                    <span className={m.is_active ? "text-[#E6EDEA]" : "text-[#8A9791] line-through"}>
                       {m.name}
                     </span>
                     {m.is_builtin ? (
-                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#1A2540] text-[#5EEAD4]">
+                      <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#1A211E] text-[#6EE7B7]">
                         built-in
                       </span>
                     ) : null}
                     {m.description ? (
-                      <p className="text-xs text-[#8A97B2] mt-0.5">{m.description}</p>
+                      <p className="text-xs text-[#8A9791] mt-0.5">{m.description}</p>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-[#8A97B2]">{m.unit}</td>
-                  <td className="px-4 py-3 text-[#8A97B2]">
+                  <td className="px-4 py-3 text-[#8A9791]">{m.unit}</td>
+                  <td className="px-4 py-3 text-[#8A9791]">
                     {m.direction === "Higher is better" ? "▲ higher" : "▼ lower"}
                   </td>
-                  <td className="px-4 py-3 text-[#8A97B2]">{m.metric_group}</td>
-                  <td className="px-4 py-3 text-[#8A97B2]">
+                  <td className="px-4 py-3 text-[#8A9791]">{m.metric_group}</td>
+                  <td className="px-4 py-3 text-[#8A9791]">
                     {m.applies_to === "Everyone" ? "Everyone" : `${m.applies_to} only`}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {m.is_builtin ? (
-                      <span className="text-xs text-[#8A97B2]">maintained by the app</span>
+                      <span className="text-xs text-[#8A9791]">maintained by the app</span>
                     ) : (
                       <>
                         <button
@@ -403,7 +403,7 @@ export default function MetricLibraryPage() {
                   if (editing !== m.name) return [row];
                   return [
                     row,
-                    <tr key={`${m.name}-edit`} className="border-b border-[#1A2540] bg-[#0F1728]">
+                    <tr key={`${m.name}-edit`} className="border-b border-[#1A211E] bg-[#0F1512]">
                       <td colSpan={6} className="px-4 py-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           <div>
@@ -497,7 +497,7 @@ export default function MetricLibraryPage() {
                           >
                             Save changes
                           </button>
-                          <span className="text-xs text-[#8A97B2]">
+                          <span className="text-xs text-[#8A9791]">
                             The unit is refused once readings exist — that would rewrite history.
                           </span>
                         </div>
@@ -509,7 +509,7 @@ export default function MetricLibraryPage() {
           </table>
         </div>
         {metrics.length === 0 && (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">
+          <p className="p-8 text-center text-sm text-[#8A9791]">
             No metrics yet. Add the first one and coaches can start measuring.
           </p>
         )}

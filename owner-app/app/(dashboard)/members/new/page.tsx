@@ -12,9 +12,9 @@ const SOURCES = ["Walk-in", "Social Media", "Referral", "Google", "Other"];
 const STATUSES: MemberStatus[] = ["Active", "Inactive", "Frozen"];
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 export default function NewMemberPage() {
   const router = useRouter();
@@ -82,13 +82,13 @@ export default function NewMemberPage() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
-        <a href="/members" className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors">
+        <a href="/members" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Back to Members
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Add Member</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Add Member</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
         {error && (
           <div className="rounded-lg bg-[rgba(248,113,113,0.1)] border border-[#F87171] px-4 py-3 text-sm text-[#F87171]">
             {error}
@@ -276,13 +276,13 @@ export default function NewMemberPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+            className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
             {submitting ? "Saving…" : "Save Member"}
           </button>
           <a
             href="/members"
-            className="px-6 py-2.5 text-sm text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+            className="px-6 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
           >
             Cancel
           </a>

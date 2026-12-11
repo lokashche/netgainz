@@ -36,16 +36,16 @@ export default async function ChurnRiskPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Churn Risk</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Churn Risk</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Active members not seen in {threshold}+ days — a call now is cheaper than a
           cancellation next month. The window is configurable in Settings.
         </p>
       </div>
 
       {absent.length === 0 ? (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-8 text-center text-[#8A97B2]">
-          <p className="text-lg font-medium text-[#E6EDF7]">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-8 text-center text-[#8A9791]">
+          <p className="text-lg font-medium text-[#E6EDEA]">
             Everyone has been in recently.
           </p>
           <p className="text-sm mt-1">
@@ -53,8 +53,8 @@ export default async function ChurnRiskPage() {
           </p>
         </div>
       ) : (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1E2D45] bg-[rgba(251,191,36,0.12)]">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#232D28] bg-[rgba(251,191,36,0.12)]">
             <h2 className="text-sm font-semibold text-[#FBBF24]">
               Not seen in {threshold}+ days ({absent.length})
             </h2>
@@ -62,7 +62,7 @@ export default async function ChurnRiskPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Member</th>
                   <th className="text-left font-medium px-4 py-3">Phone</th>
                   <th className="text-left font-medium px-4 py-3">Last Visit</th>
@@ -74,20 +74,20 @@ export default async function ChurnRiskPage() {
                 {absent.map((r) => (
                   <tr
                     key={r.member}
-                    className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                    className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                   >
                     <td className="px-4 py-3">
                       <Link
                         href={`/members/${r.member}`}
-                        className="text-[#22D38C] hover:underline font-medium"
+                        className="text-[#34D399] hover:underline font-medium"
                       >
                         {r.member_name || r.member}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{r.phone || "—"}</td>
-                    <td className="px-4 py-3 text-[#E6EDF7]">
+                    <td className="px-4 py-3 text-[#8A9791]">{r.phone || "—"}</td>
+                    <td className="px-4 py-3 text-[#E6EDEA]">
                       {r.never_visited ? (
-                        <span className="text-[#8A97B2]">
+                        <span className="text-[#8A9791]">
                           Never checked in
                         </span>
                       ) : (
@@ -98,7 +98,7 @@ export default async function ChurnRiskPage() {
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/members/${r.member}`}
-                        className="text-[#5EEAD4] hover:underline text-xs whitespace-nowrap"
+                        className="text-[#6EE7B7] hover:underline text-xs whitespace-nowrap"
                       >
                         Open member →
                       </Link>

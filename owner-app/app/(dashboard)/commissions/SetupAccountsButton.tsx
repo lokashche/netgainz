@@ -45,11 +45,11 @@ export default function SetupAccountsButton() {
         type="button"
         onClick={setup}
         disabled={busy}
-        className="text-sm border border-[#1E2D45] text-[#8A97B2] rounded-lg py-2 px-4 hover:text-[#E6EDF7] hover:bg-[#1A2540] disabled:opacity-50 transition-colors"
+        className="text-sm border border-[#232D28] text-[#8A9791] rounded-lg py-2 px-4 hover:text-[#E6EDEA] hover:bg-[#1A211E] disabled:opacity-50 transition-colors"
       >
         {busy ? "Setting up…" : "Set up accounts"}
       </button>
-      {msg && <p className="text-[#22D38C] text-xs">{msg}</p>}
+      {msg && <p className="text-[#34D399] text-xs">{msg}</p>}
       {error && <p className="text-[#F87171] text-xs">{error}</p>}
     </div>
   );

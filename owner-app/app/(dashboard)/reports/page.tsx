@@ -42,21 +42,21 @@ export default function ReportsPage() {
   return (
     <div className="max-w-4xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Reports</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">Every report, grouped by the question it answers. All follow the branch picked at the top.</p>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Reports</h1>
+        <p className="text-sm text-[#8A9791] mt-1">Every report, grouped by the question it answers. All follow the branch picked at the top.</p>
       </div>
       {GROUPS.map((g) => (
         <section key={g.title} className="mb-6">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#22D38C] mb-3">{g.title}</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#34D399] mb-3">{g.title}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {g.reports.map((r) => (
               <Link
                 key={r.href}
                 href={r.href}
-                className="block bg-[#111A2E] border border-[#1E2D45] rounded-xl p-4 hover:border-[#22D38C] transition-colors"
+                className="block bg-[#131A17] border border-[#232D28] rounded-xl p-4 hover:border-[#34D399] transition-colors"
               >
-                <p className="text-[#E6EDF7] font-semibold">{r.name} →</p>
-                <p className="text-[#8A97B2] text-xs mt-1">{r.what}</p>
+                <p className="text-[#E6EDEA] font-semibold">{r.name} →</p>
+                <p className="text-[#8A9791] text-xs mt-1">{r.what}</p>
               </Link>
             ))}
           </div>

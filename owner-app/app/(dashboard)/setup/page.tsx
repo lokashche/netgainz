@@ -6,9 +6,9 @@ import { extractFrappeError } from "@/lib/frappe";
 import type { SetupStatus } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -99,8 +99,8 @@ export default function SetupPage() {
   return (
     <div className="max-w-3xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Set up your gym</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Set up your gym</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           {status ? `${done} of ${status.steps.length} done.` : "Loading…"}
         </p>
       </div>
@@ -112,14 +112,14 @@ export default function SetupPage() {
       )}
 
       {status && !status.company && status.running && (
-        <div className="mb-6 bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5 text-sm text-[#E6EDF7]">
+        <div className="mb-6 bg-[#131A17] border border-[#232D28] rounded-xl p-5 text-sm text-[#E6EDEA]">
           Setting up your books. This takes a minute or two — you can leave this page open.
         </div>
       )}
 
       {status && !status.company && !status.running && (
-        <form onSubmit={handleCreate} className="mb-8 bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5 space-y-4">
-          <h2 className="text-lg font-semibold text-[#E6EDF7]">Your business</h2>
+        <form onSubmit={handleCreate} className="mb-8 bg-[#131A17] border border-[#232D28] rounded-xl p-5 space-y-4">
+          <h2 className="text-lg font-semibold text-[#E6EDEA]">Your business</h2>
           {status.error && (
             <p className="text-sm text-[#F87171]">
               The last try did not finish ({status.error}). Check the details and try again.
@@ -174,12 +174,12 @@ export default function SetupPage() {
               placeholder="e.g. HDFC Current — UPI and card payments land here"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-[#E6EDF7] min-h-[32px]">
+          <label className="flex items-center gap-2 text-sm text-[#E6EDEA] min-h-[32px]">
             <input
               type="checkbox"
               checked={gstRegistered}
               onChange={(e) => setGstRegistered(e.target.checked)}
-              className="w-4 h-4 accent-[#22D38C]"
+              className="w-4 h-4 accent-[#34D399]"
             />
             We are registered for GST
           </label>
@@ -200,7 +200,7 @@ export default function SetupPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#22D38C] text-[#0B1220] hover:opacity-90 disabled:opacity-50"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#34D399] text-[#0B100E] hover:opacity-90 disabled:opacity-50"
           >
             {saving ? "Starting…" : "Create my business"}
           </button>
@@ -214,22 +214,22 @@ export default function SetupPage() {
             return (
               <li
                 key={s.key}
-                className={`bg-[#111A2E] border border-[#1E2D45] rounded-xl p-4 flex items-start gap-3 ${locked ? "opacity-50" : ""}`}
+                className={`bg-[#131A17] border border-[#232D28] rounded-xl p-4 flex items-start gap-3 ${locked ? "opacity-50" : ""}`}
               >
                 <span
                   className={`mt-0.5 flex-none w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center ${
-                    s.done ? "bg-[#22D38C] text-[#0B1220]" : "border border-[#1E2D45] text-[#8A97B2]"
+                    s.done ? "bg-[#34D399] text-[#0B100E]" : "border border-[#232D28] text-[#8A9791]"
                   }`}
                   aria-label={s.done ? "Done" : "Not done"}
                 >
                   {s.done ? "✓" : i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[#E6EDF7] font-medium">{s.label}</p>
-                  <p className="text-[#8A97B2] text-xs mt-1">{HINTS[s.key]}</p>
+                  <p className="text-[#E6EDEA] font-medium">{s.label}</p>
+                  <p className="text-[#8A9791] text-xs mt-1">{HINTS[s.key]}</p>
                 </div>
                 {!locked && s.key !== "business" && (
-                  <Link href={s.href} className="text-sm text-[#22D38C] hover:underline flex-none">
+                  <Link href={s.href} className="text-sm text-[#34D399] hover:underline flex-none">
                     {s.done ? "Review" : "Open"}
                   </Link>
                 )}

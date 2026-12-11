@@ -26,8 +26,8 @@ function DueTable({
   title: string;
 }) {
   return (
-    <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden mb-6">
-      <div className="px-4 py-3 border-b border-[#1E2D45]" style={{ backgroundColor: `${accent}1F` }}>
+    <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden mb-6">
+      <div className="px-4 py-3 border-b border-[#232D28]" style={{ backgroundColor: `${accent}1F` }}>
         <h2 className="text-sm font-semibold" style={{ color: accent }}>
           {title} ({rows.length})
         </h2>
@@ -35,7 +35,7 @@ function DueTable({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+            <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
               <th className="text-left font-medium px-4 py-3">Member</th>
               <th className="text-left font-medium px-4 py-3">Goal</th>
               <th className="text-left font-medium px-4 py-3">Coach</th>
@@ -48,20 +48,20 @@ function DueTable({
             {rows.map((r) => (
               <tr
                 key={r.member}
-                className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
               >
                 <td className="px-4 py-3">
                   <Link
                     href={`/members/${r.member}`}
-                    className="text-[#22D38C] hover:underline font-medium"
+                    className="text-[#34D399] hover:underline font-medium"
                   >
                     {r.member_name || r.member}
                   </Link>
-                  {r.phone ? <span className="text-[#8A97B2] text-xs"> · {r.phone}</span> : null}
+                  {r.phone ? <span className="text-[#8A9791] text-xs"> · {r.phone}</span> : null}
                 </td>
-                <td className="px-4 py-3 text-[#8A97B2]">{r.sport_goal || "—"}</td>
-                <td className="px-4 py-3 text-[#8A97B2]">{r.coach || "—"}</td>
-                <td className="px-4 py-3 text-[#E6EDF7]">{fmtDate(r.last_assessment)}</td>
+                <td className="px-4 py-3 text-[#8A9791]">{r.sport_goal || "—"}</td>
+                <td className="px-4 py-3 text-[#8A9791]">{r.coach || "—"}</td>
+                <td className="px-4 py-3 text-[#E6EDEA]">{fmtDate(r.last_assessment)}</td>
                 <td className="px-4 py-3 tabular-nums" style={{ color: accent }}>
                   {fmtDate(r.next_due_date)}
                   <span className="text-xs">
@@ -75,7 +75,7 @@ function DueTable({
                 <td className="px-4 py-3 text-right">
                   <Link
                     href={`/members/${r.member}`}
-                    className="text-[#5EEAD4] hover:underline text-xs whitespace-nowrap"
+                    className="text-[#6EE7B7] hover:underline text-xs whitespace-nowrap"
                   >
                     Measure →
                   </Link>
@@ -119,15 +119,15 @@ export default async function AssessmentsPage({
     <div>
       <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Assessments</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Assessments</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             A member who can see themselves improving renews. These are the ones due to be
             measured again — the window and the interval are set in Settings.
           </p>
         </div>
         <Link
           href="/assessments/metrics"
-          className="text-xs border border-[#1E2D45] text-[#8A97B2] rounded-lg py-1.5 px-3 hover:text-[#E6EDF7] hover:bg-[#1A2540] transition-colors whitespace-nowrap"
+          className="text-xs border border-[#232D28] text-[#8A9791] rounded-lg py-1.5 px-3 hover:text-[#E6EDEA] hover:bg-[#1A211E] transition-colors whitespace-nowrap"
         >
           What we measure →
         </Link>
@@ -141,8 +141,8 @@ export default async function AssessmentsPage({
       )}
 
       {!failed && overdue.length === 0 && dueSoon.length === 0 && never.length === 0 && (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-8 text-center text-[#8A97B2]">
-          <p className="text-lg font-medium text-[#E6EDF7]">Everyone is up to date.</p>
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-8 text-center text-[#8A9791]">
+          <p className="text-lg font-medium text-[#E6EDEA]">Everyone is up to date.</p>
           <p className="text-sm mt-1">
             No active member is due for re-assessment in the next {windowDays} days.
           </p>
@@ -155,12 +155,12 @@ export default async function AssessmentsPage({
       )}
 
       {never.length > 0 && (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1E2D45] bg-[rgba(94,234,212,0.12)]">
-            <h2 className="text-sm font-semibold text-[#5EEAD4]">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#232D28] bg-[rgba(110,231,183,0.12)]">
+            <h2 className="text-sm font-semibold text-[#6EE7B7]">
               Never measured ({never.length})
             </h2>
-            <p className="text-xs text-[#8A97B2] mt-0.5">
+            <p className="text-xs text-[#8A9791] mt-0.5">
               Not overdue — there is simply no baseline yet. The first assessment is what
               every later one is read against.
             </p>
@@ -168,7 +168,7 @@ export default async function AssessmentsPage({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Member</th>
                   <th className="text-left font-medium px-4 py-3">Goal</th>
                   <th className="text-left font-medium px-4 py-3">Category</th>
@@ -180,24 +180,24 @@ export default async function AssessmentsPage({
                 {never.map((r) => (
                   <tr
                     key={r.member}
-                    className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                    className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                   >
                     <td className="px-4 py-3">
                       <Link
                         href={`/members/${r.member}`}
-                        className="text-[#22D38C] hover:underline font-medium"
+                        className="text-[#34D399] hover:underline font-medium"
                       >
                         {r.member_name || r.member}
                       </Link>
-                      {r.phone ? <span className="text-[#8A97B2] text-xs"> · {r.phone}</span> : null}
+                      {r.phone ? <span className="text-[#8A9791] text-xs"> · {r.phone}</span> : null}
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{r.sport_goal || "—"}</td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{r.category || "—"}</td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{r.coach || "—"}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">{r.sport_goal || "—"}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">{r.category || "—"}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">{r.coach || "—"}</td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/members/${r.member}`}
-                        className="text-[#5EEAD4] hover:underline text-xs whitespace-nowrap"
+                        className="text-[#6EE7B7] hover:underline text-xs whitespace-nowrap"
                       >
                         Measure →
                       </Link>

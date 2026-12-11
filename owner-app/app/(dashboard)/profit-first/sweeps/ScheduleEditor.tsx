@@ -50,10 +50,10 @@ export default function ScheduleEditor({
   }
 
   return (
-    <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
+    <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5">
       <div className="flex flex-wrap items-end gap-4">
         <div>
-          <label className="block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]">
+          <label className="block text-xs uppercase tracking-wider mb-1 text-[#8A9791]">
             Allocation Days
           </label>
           <input
@@ -61,19 +61,19 @@ export default function ScheduleEditor({
             value={days}
             onChange={(e) => setDays(e.target.value)}
             placeholder="10, 25"
-            className="w-40 px-3 py-2 rounded-lg text-sm bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] focus:outline-none focus:ring-2 focus:ring-[#22D38C]"
+            className="w-40 px-3 py-2 rounded-lg text-sm bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] focus:outline-none focus:ring-2 focus:ring-[#34D399]"
           />
-          <p className="text-[#8A97B2] text-xs mt-1">
+          <p className="text-[#8A9791] text-xs mt-1">
             Days of the month (Profit First suggests 10 &amp; 25 — choose any).
           </p>
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-[#E6EDF7] pb-1 cursor-pointer">
+        <label className="flex items-center gap-2 text-sm text-[#E6EDEA] pb-1 cursor-pointer">
           <input
             type="checkbox"
             checked={auto}
             onChange={(e) => setAuto(e.target.checked)}
-            className="accent-[#22D38C] w-4 h-4"
+            className="accent-[#34D399] w-4 h-4"
           />
           Auto-create draft on schedule
         </label>
@@ -82,17 +82,17 @@ export default function ScheduleEditor({
           type="button"
           onClick={save}
           disabled={busy}
-          className="bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] font-medium rounded-lg py-2 px-4 text-sm hover:bg-[#22304d] disabled:opacity-50 transition-colors"
+          className="bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] font-medium rounded-lg py-2 px-4 text-sm hover:bg-[#2c3531] disabled:opacity-50 transition-colors"
         >
           {busy ? "Saving…" : "Save schedule"}
         </button>
 
         <div className="ml-auto text-right">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider">Next sweep</p>
-          <p className="text-[#E6EDF7] text-sm font-medium">{next ?? "—"}</p>
+          <p className="text-[#8A9791] text-xs uppercase tracking-wider">Next sweep</p>
+          <p className="text-[#E6EDEA] text-sm font-medium">{next ?? "—"}</p>
         </div>
       </div>
-      {msg && <p className="text-[#22D38C] text-xs mt-2">{msg}</p>}
+      {msg && <p className="text-[#34D399] text-xs mt-2">{msg}</p>}
       {error && <p className="text-[#F87171] text-xs mt-2">{error}</p>}
     </div>
   );

@@ -20,9 +20,9 @@ import type {
 const PAYMENT_MODES = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 async function fetchMembers(q: string): Promise<LinkFieldOption[]> {
   const url = q ? `/api/members?q=${encodeURIComponent(q)}` : "/api/members";
@@ -206,8 +206,8 @@ export default function PacksPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Session Packs</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Session Packs</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           PT packs sold as real invoices — the cash flows straight into Profit First.
         </p>
       </div>
@@ -218,7 +218,7 @@ export default function PacksPage() {
         </div>
       )}
       {notice && (
-        <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C] mb-4">
+        <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399] mb-4">
           {notice}
         </div>
       )}
@@ -226,20 +226,20 @@ export default function PacksPage() {
       {/* Alerts */}
       {(alerts?.alert_count ?? 0) > 0 && (
         <div className="mb-6 bg-[rgba(251,191,36,0.05)] border border-[rgba(251,191,36,0.3)] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1E2D45]">
+          <div className="px-4 py-3 border-b border-[#232D28]">
             <h2 className="text-sm font-semibold text-[#FBBF24]">
               Worth a word ({alerts?.alert_count})
             </h2>
           </div>
-          <ul className="divide-y divide-[#1A2540]">
+          <ul className="divide-y divide-[#1A211E]">
             {alerts?.alerts.map((a) => (
               <li
                 key={a.pack_purchase}
                 className="flex items-center justify-between flex-wrap gap-2 px-4 py-2.5 text-sm"
               >
-                <span className="text-[#E6EDF7]">
+                <span className="text-[#E6EDEA]">
                   {a.member_name ?? a.member}
-                  <span className="text-xs text-[#8A97B2] ml-2">{a.session_pack}</span>
+                  <span className="text-xs text-[#8A9791] ml-2">{a.session_pack}</span>
                 </span>
                 <span className="text-xs text-[#FBBF24] shrink-0">
                   {a.low_balance ? `${a.remaining} session(s) left` : ""}
@@ -253,8 +253,8 @@ export default function PacksPage() {
       )}
 
       {/* Sell */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 mb-6">
-        <h2 className="text-sm font-semibold text-[#E6EDF7] mb-4">Sell a pack</h2>
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 mb-6">
+        <h2 className="text-sm font-semibold text-[#E6EDEA] mb-4">Sell a pack</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className={labelClass}>Member</label>
@@ -308,26 +308,26 @@ export default function PacksPage() {
           type="button"
           onClick={sellPack}
           disabled={busy || !member || !pack}
-          className="mt-4 bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+          className="mt-4 bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
         >
           {busy ? "Selling…" : "Sell — invoice & payment in one go"}
         </button>
       </div>
 
       {/* Balances */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden mb-6">
-        <div className="px-4 py-3 border-b border-[#1E2D45]">
-          <h2 className="text-sm font-semibold text-[#E6EDF7]">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden mb-6">
+        <div className="px-4 py-3 border-b border-[#232D28]">
+          <h2 className="text-sm font-semibold text-[#E6EDEA]">
             Active packs ({balances?.active_count ?? 0})
           </h2>
         </div>
         {(balances?.active.length ?? 0) === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">No packs in play.</p>
+          <p className="p-8 text-center text-sm text-[#8A9791]">No packs in play.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Member</th>
                   <th className="text-left font-medium px-4 py-3">Pack</th>
                   <th className="text-left font-medium px-4 py-3">Balance</th>
@@ -339,14 +339,14 @@ export default function PacksPage() {
                 {balances?.active.map((r) => (
                   <tr
                     key={r.pack_purchase}
-                    className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                    className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                   >
-                    <td className="px-4 py-3 text-[#E6EDF7]">{r.member_name ?? r.member}</td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{r.session_pack}</td>
-                    <td className="px-4 py-3 text-[#E6EDF7] tabular-nums">
+                    <td className="px-4 py-3 text-[#E6EDEA]">{r.member_name ?? r.member}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">{r.session_pack}</td>
+                    <td className="px-4 py-3 text-[#E6EDEA] tabular-nums">
                       {r.remaining} / {r.total}
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">
+                    <td className="px-4 py-3 text-[#8A9791]">
                       {fmtDate(r.expires_on)}
                       <span className="text-xs"> · {r.days_left}d</span>
                     </td>
@@ -355,7 +355,7 @@ export default function PacksPage() {
                         type="button"
                         onClick={() => burnSession(r)}
                         disabled={busy}
-                        className="text-xs border border-[#22D38C] text-[#22D38C] rounded-lg py-1.5 px-3 hover:bg-[rgba(34,211,140,0.1)] disabled:opacity-40 transition-colors"
+                        className="text-xs border border-[#34D399] text-[#34D399] rounded-lg py-1.5 px-3 hover:bg-[rgba(52,211,153,0.1)] disabled:opacity-40 transition-colors"
                       >
                         Use session
                       </button>
@@ -369,20 +369,20 @@ export default function PacksPage() {
       </div>
 
       {/* Products */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#1E2D45] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="text-sm font-semibold text-[#E6EDF7]">Pack products</h2>
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#232D28] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 className="text-sm font-semibold text-[#E6EDEA]">Pack products</h2>
           <button
             type="button"
             onClick={() => setShowNewProduct((v) => !v)}
-            className="text-xs text-[#22D38C] hover:underline"
+            className="text-xs text-[#34D399] hover:underline"
           >
             {showNewProduct ? "Close" : "+ New pack"}
           </button>
         </div>
 
         {showNewProduct && (
-          <div className="px-4 py-4 border-b border-[#1E2D45] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="px-4 py-4 border-b border-[#232D28] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="lg:col-span-2">
               <label className={labelClass}>Name</label>
               <input
@@ -410,7 +410,7 @@ export default function PacksPage() {
                 type="button"
                 onClick={createProduct}
                 disabled={busy || !npName || !npPrice}
-                className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+                className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
               >
                 {busy ? "Saving…" : "Save pack"}
               </button>
@@ -419,19 +419,19 @@ export default function PacksPage() {
         )}
 
         {products.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">
+          <p className="p-8 text-center text-sm text-[#8A9791]">
             No packs defined yet — create one to start selling PT.
           </p>
         ) : (
-          <ul className="divide-y divide-[#1A2540]">
+          <ul className="divide-y divide-[#1A211E]">
             {products.map((p) => (
               <li
                 key={p.name}
                 className="flex items-center justify-between flex-wrap gap-2 px-4 py-2.5 text-sm"
               >
-                <span className={p.is_active === 1 ? "text-[#E6EDF7]" : "text-[#8A97B2] line-through"}>
+                <span className={p.is_active === 1 ? "text-[#E6EDEA]" : "text-[#8A9791] line-through"}>
                   {p.pack_name}
-                  <span className="text-xs text-[#8A97B2] ml-2 no-underline">
+                  <span className="text-xs text-[#8A9791] ml-2 no-underline">
                     {p.sessions} sessions · {p.validity_days} days · ₹{fmtMoney(p.price)}
                   </span>
                 </span>
@@ -439,7 +439,7 @@ export default function PacksPage() {
                   type="button"
                   onClick={() => toggleProduct(p)}
                   disabled={busy}
-                  className="text-xs text-[#8A97B2] hover:text-[#E6EDF7] underline disabled:opacity-40"
+                  className="text-xs text-[#8A9791] hover:text-[#E6EDEA] underline disabled:opacity-40"
                 >
                   {p.is_active === 1 ? "Stop selling" : "Sell again"}
                 </button>

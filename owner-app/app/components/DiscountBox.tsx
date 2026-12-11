@@ -188,10 +188,10 @@ export default function DiscountBox({
   const durationHint = DURATIONS.find((d) => d.value === value.discount_duration)?.hint;
 
   return (
-    <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-4 space-y-4">
+    <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-4 space-y-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-[#E6EDF7]">Discount</h3>
-        <span className="text-xs text-[#8A97B2]">
+        <h3 className="text-sm font-semibold text-[#E6EDEA]">Discount</h3>
+        <span className="text-xs text-[#8A9791]">
           Changes this member&rsquo;s invoice — never the plan&rsquo;s price
         </span>
       </div>
@@ -250,7 +250,7 @@ export default function DiscountBox({
                   </option>
                 ))}
               </select>
-              {durationHint && <p className="mt-1 text-xs text-[#8A97B2]">{durationHint}</p>}
+              {durationHint && <p className="mt-1 text-xs text-[#8A9791]">{durationHint}</p>}
             </div>
             {value.discount_duration === "Until a date" && (
               <div>
@@ -278,7 +278,7 @@ export default function DiscountBox({
               placeholder="Student rate, long-time member, referral…"
               className={inputClassName}
             />
-            <p className="mt-1 text-xs text-[#8A97B2]">
+            <p className="mt-1 text-xs text-[#8A9791]">
               Required. It is what makes the monthly discounts report worth reading.
             </p>
           </div>
@@ -315,7 +315,7 @@ export default function DiscountBox({
                 type="button"
                 onClick={approve}
                 disabled={approving || !pin.trim()}
-                className="px-4 py-2 text-sm rounded-lg bg-[#1A2540] text-[#E6EDF7] border border-[#1E2D45] hover:bg-[#FBBF24] hover:text-[#0B1220] disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="px-4 py-2 text-sm rounded-lg bg-[#1A211E] text-[#E6EDEA] border border-[#232D28] hover:bg-[#FBBF24] hover:text-[#0B100E] disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 {approving ? "Checking…" : "Approve"}
               </button>
@@ -326,34 +326,34 @@ export default function DiscountBox({
       )}
 
       {hasGrant && preview && preview.discount > 0 && (
-        <div className="rounded-lg border border-[#1E2D45] bg-[#111A2E] p-4 space-y-3">
+        <div className="rounded-lg border border-[#232D28] bg-[#131A17] p-4 space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-            <span className="text-[#8A97B2]">Per period:</span>
-            <span className="text-[#8FA3BF] line-through">{money(preview.gross)}</span>
-            <span className="text-[#8A97B2]">→</span>
-            <span className="font-semibold text-[#E6EDF7]">{money(preview.net)}</span>
+            <span className="text-[#8A9791]">Per period:</span>
+            <span className="text-[#9CAAA4] line-through">{money(preview.gross)}</span>
+            <span className="text-[#8A9791]">→</span>
+            <span className="font-semibold text-[#E6EDEA]">{money(preview.net)}</span>
             <span className="text-[#F87171]">({money(preview.discount)} off)</span>
           </div>
 
           {preview.profit_impact.applicable ? (
             <div className="space-y-1">
-              <p className="text-xs uppercase tracking-wider text-[#8A97B2]">
+              <p className="text-xs uppercase tracking-wider text-[#8A9791]">
                 What it costs you this cycle
               </p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#8FA3BF]">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#9CAAA4]">
                 {Object.entries(preview.profit_impact.buckets).map(([bucket, value]) => (
                   <span key={bucket}>
-                    {bucket}: <span className="text-[#E6EDF7]">−{money(value)}</span>
+                    {bucket}: <span className="text-[#E6EDEA]">−{money(value)}</span>
                   </span>
                 ))}
               </div>
-              <p className="text-xs text-[#8A97B2]">
+              <p className="text-xs text-[#8A9791]">
                 Profit First allocates a share of every rupee you collect, so a rupee not
                 collected is a rupee not allocated.
               </p>
             </div>
           ) : (
-            <p className="text-xs text-[#8A97B2]">
+            <p className="text-xs text-[#8A9791]">
               {money(preview.discount)} less collected each period. The profit split appears
               once the gym has enough cash history for a Profit First tier.
             </p>

@@ -46,43 +46,43 @@ function statusBadge(status: SubscriptionStatus): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   switch (status) {
     case "Paid":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
     case "Trial":
       // On a free trial: training, not yet billed.
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Pending":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     case "Overdue":
       return `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`;
     case "Partial":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Written Off":
       // WP-8: settled as uncollectable, not collected.
       return `${base} bg-[rgba(251,191,36,0.15)] text-[#FBBF24]`;
     case "Cancelled":
       // OP-3: terminal — billing stopped.
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     default: {
       const _exhaustive: never = status;
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2] /* ${_exhaustive} */`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791] /* ${_exhaustive} */`;
     }
   }
 }
 
 function tabClass(isActive: boolean, value: string): string {
   const base = "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center transition-colors";
-  if (!isActive) return `${base} text-[#8A97B2] hover:text-[#E6EDF7]`;
+  if (!isActive) return `${base} text-[#8A9791] hover:text-[#E6EDEA]`;
   switch (value) {
     case "Paid":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C] font-semibold`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399] font-semibold`;
     case "Overdue":
       return `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171] font-semibold`;
     case "Partial":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4] font-semibold`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7] font-semibold`;
     case "Written Off":
       return `${base} bg-[rgba(251,191,36,0.15)] text-[#FBBF24] font-semibold`;
     default:
-      return `${base} bg-[#22D38C] text-[#0B1220] font-semibold`;
+      return `${base} bg-[#34D399] text-[#0B100E] font-semibold`;
   }
 }
 
@@ -141,10 +141,10 @@ export default async function SubscriptionsPage({
     <div>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Subscriptions</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Subscriptions</h1>
         <Link
           href="/subscriptions/new"
-          className="inline-flex items-center px-4 py-2 bg-[#22D38C] text-[#0B1220] text-sm font-semibold rounded-lg hover:bg-[#5EEAD4] transition-colors"
+          className="inline-flex items-center px-4 py-2 bg-[#34D399] text-[#0B100E] text-sm font-semibold rounded-lg hover:bg-[#6EE7B7] transition-colors"
         >
           Add Subscription
         </Link>
@@ -162,7 +162,7 @@ export default async function SubscriptionsPage({
               <li key={row.membership}>
                 <a
                   href={`/subscriptions/${encodeURIComponent(row.membership)}`}
-                  className="underline hover:text-[#E6EDF7]"
+                  className="underline hover:text-[#E6EDEA]"
                 >
                   {row.member_name}
                 </a>
@@ -177,7 +177,7 @@ export default async function SubscriptionsPage({
       )}
 
       {/* Status filter tabs */}
-      <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg mb-6 flex-wrap">
+      <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg mb-6 flex-wrap">
         {STATUS_TABS.map((tab) => {
           const isActive = statusFilter === tab.value;
           // Changing the filter changes the result set, so drop the page number.
@@ -198,56 +198,56 @@ export default async function SubscriptionsPage({
       </div>
 
       {/* Table */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {subscriptions.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No subscriptions found</p>
             <p className="text-sm mt-1">Try adjusting your filters or add a new subscription.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
-                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Sub ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Member Name
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Plan
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Month
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Tariff
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Collected
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Balance Due
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Due Date
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {subscriptions.map((sub) => (
                   <tr
                     key={sub.name}
-                    className="border-b border-[#1E2D45] hover:bg-[#1A2540] transition-colors cursor-pointer"
+                    className="border-b border-[#232D28] hover:bg-[#1A211E] transition-colors cursor-pointer"
                   >
                     <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full font-mono text-[#5EEAD4] text-sm"
+                        className="block w-full h-full font-mono text-[#6EE7B7] text-sm"
                       >
                         {sub.name}
                       </a>
@@ -255,7 +255,7 @@ export default async function SubscriptionsPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7]"
+                        className="block w-full h-full text-sm text-[#E6EDEA]"
                       >
                         {sub.member_name ?? sub.member}
                       </a>
@@ -263,7 +263,7 @@ export default async function SubscriptionsPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full text-sm text-[#8A97B2]"
+                        className="block w-full h-full text-sm text-[#8A9791]"
                       >
                         {sub.membership_plan ?? "—"}
                       </a>
@@ -271,7 +271,7 @@ export default async function SubscriptionsPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full text-sm text-[#8A97B2]"
+                        className="block w-full h-full text-sm text-[#8A9791]"
                       >
                         {sub.month ?? "—"}
                       </a>
@@ -279,7 +279,7 @@ export default async function SubscriptionsPage({
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7]"
+                        className="block w-full h-full text-sm text-[#E6EDEA]"
                       >
                         {formatCurrency(sub.tariff)}
                       </a>
@@ -287,7 +287,7 @@ export default async function SubscriptionsPage({
                     <td className="px-6 py-4 whitespace-nowrap text-right">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7]"
+                        className="block w-full h-full text-sm text-[#E6EDEA]"
                       >
                         {formatCurrency(sub.fee_collected)}
                       </a>
@@ -297,7 +297,7 @@ export default async function SubscriptionsPage({
                         href={`/subscriptions/${sub.name}`}
                         className="block w-full h-full text-sm font-medium"
                       >
-                        <span className={Number(sub.balance_due) > 0 ? "text-[#F87171]" : "text-[#22D38C]"}>
+                        <span className={Number(sub.balance_due) > 0 ? "text-[#F87171]" : "text-[#34D399]"}>
                           {formatCurrency(sub.balance_due)}
                         </span>
                       </a>
@@ -310,7 +310,7 @@ export default async function SubscriptionsPage({
                     <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/subscriptions/${sub.name}`}
-                        className="block w-full h-full text-sm text-[#8A97B2]"
+                        className="block w-full h-full text-sm text-[#8A9791]"
                       >
                         {sub.due_date ?? "—"}
                       </a>

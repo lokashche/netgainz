@@ -59,10 +59,10 @@ export default function RepeatingExpensesBanner() {
   const skipped = data.rows.reduce((n, r) => n + r.skipped, 0);
 
   return (
-    <div className="mb-6 rounded-xl border border-[rgba(94,234,212,0.3)] bg-[rgba(94,234,212,0.05)] p-4">
+    <div className="mb-6 rounded-xl border border-[rgba(110,231,183,0.3)] bg-[rgba(110,231,183,0.05)] p-4">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <p className="text-[#5EEAD4] font-semibold text-sm">
+          <p className="text-[#6EE7B7] font-semibold text-sm">
             {data.due_now} repeating expense{data.due_now === 1 ? "" : "s"} waiting
           </p>
           <ul className="mt-2 space-y-1">
@@ -70,8 +70,8 @@ export default function RepeatingExpensesBanner() {
               .filter((r) => r.due.length)
               .slice(0, 5)
               .map((r) => (
-                <li key={r.root} className="text-xs text-[#8A97B2]">
-                  <span className="text-[#E6EDF7]">{r.category ?? r.root}</span>
+                <li key={r.root} className="text-xs text-[#8A9791]">
+                  <span className="text-[#E6EDEA]">{r.category ?? r.root}</span>
                   {r.vendor ? ` · ${r.vendor}` : ""} · {money(r.amount)} ·{" "}
                   {r.due.length} {r.frequency.toLowerCase()} period
                   {r.due.length === 1 ? "" : "s"} since {r.last_raised}
@@ -89,16 +89,16 @@ export default function RepeatingExpensesBanner() {
           type="button"
           onClick={raiseNow}
           disabled={busy}
-          className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#22D38C] text-[#0B1220] hover:bg-[#1CB877] disabled:opacity-40 whitespace-nowrap"
+          className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#34D399] text-[#0B100E] hover:bg-[#2BC389] disabled:opacity-40 whitespace-nowrap"
         >
           {busy ? "Adding…" : "Add them now"}
         </button>
       </div>
-      <p className="mt-3 text-xs text-[#8A97B2]">
+      <p className="mt-3 text-xs text-[#8A9791]">
         These are added as drafts for you to check and submit — nothing reaches your
         accounts on its own.
       </p>
-      {note && <p className="mt-2 text-xs text-[#22D38C]">{note}</p>}
+      {note && <p className="mt-2 text-xs text-[#34D399]">{note}</p>}
       {error && <p className="mt-2 text-xs text-[#F87171]">{error}</p>}
     </div>
   );

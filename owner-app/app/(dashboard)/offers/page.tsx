@@ -27,8 +27,8 @@ function statusBadge(offer: Offer): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   const ended = offer.disabled === 1 || (offer.valid_upto ? offer.valid_upto < new Date().toISOString().slice(0, 10) : false);
   return ended
-    ? `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`
-    : `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+    ? `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`
+    : `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
 }
 
 export default async function OffersPage({ searchParams }: { searchParams: SearchParams }) {
@@ -70,21 +70,21 @@ export default async function OffersPage({ searchParams }: { searchParams: Searc
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Offers</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Offers</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             Campaigns you can give a member when they join or renew.
           </p>
         </div>
         <a
           href="/offers/new"
-          className="inline-flex items-center px-4 py-2 bg-[#22D38C] text-[#0B1220] text-sm font-semibold rounded-lg hover:bg-[#5EEAD4] transition-colors"
+          className="inline-flex items-center px-4 py-2 bg-[#34D399] text-[#0B100E] text-sm font-semibold rounded-lg hover:bg-[#6EE7B7] transition-colors"
         >
           Add Offer
         </a>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
+        <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
           {STATUS_TABS.map((tab) => {
             const isActive = status === tab.value;
             const href = buildHref("/offers", sp, {
@@ -97,8 +97,8 @@ export default async function OffersPage({ searchParams }: { searchParams: Searc
                 href={href}
                 className={
                   isActive
-                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#22D38C] text-[#0B1220]"
-                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A97B2] hover:text-[#E6EDF7]"
+                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#34D399] text-[#0B100E]"
+                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A9791] hover:text-[#E6EDEA]"
                 }
               >
                 {tab.label}
@@ -115,20 +115,20 @@ export default async function OffersPage({ searchParams }: { searchParams: Searc
             name="q"
             defaultValue={q}
             placeholder="Search offers…"
-            className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C]"
+            className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399]"
           />
           <button
             type="submit"
-            className="px-3 py-2 text-sm bg-[#1A2540] text-[#E6EDF7] border border-[#1E2D45] hover:bg-[#22D38C] hover:text-[#0B1220] rounded-lg transition-colors"
+            className="px-3 py-2 text-sm bg-[#1A211E] text-[#E6EDEA] border border-[#232D28] hover:bg-[#34D399] hover:text-[#0B100E] rounded-lg transition-colors"
           >
             Search
           </button>
         </form>
       </div>
 
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {offers.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No offers yet</p>
             <p className="text-sm mt-1">
               A joining offer, a festival campaign, a founding-member rate — add one and it
@@ -137,51 +137,51 @@ export default async function OffersPage({ searchParams }: { searchParams: Searc
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
                   {["Offer", "Code", "Discount", "Applies To", "Runs", "Limit", "Status"].map((h) => (
                     <th
                       key={h}
-                      className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider"
+                      className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider"
                     >
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {offers.map((offer) => {
                   const href = `/offers/${encodeURIComponent(offer.name)}`;
                   return (
-                    <tr key={offer.name} className="hover:bg-[#1A2540] transition-colors">
+                    <tr key={offer.name} className="hover:bg-[#1A211E] transition-colors">
                       <td className="px-6 py-4">
-                        <a href={href} className="block text-sm text-[#E6EDF7]">
+                        <a href={href} className="block text-sm text-[#E6EDEA]">
                           {offer.offer_name}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <a href={href} className="block text-sm font-mono text-[#8FA3BF]">
+                        <a href={href} className="block text-sm font-mono text-[#9CAAA4]">
                           {offer.coupon_code || "—"}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <a href={href} className="block text-sm text-[#E6EDF7]">
+                        <a href={href} className="block text-sm text-[#E6EDEA]">
                           {offerAmount(offer)}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <a href={href} className="block text-sm text-[#8A97B2]">
+                        <a href={href} className="block text-sm text-[#8A9791]">
                           {offer.discount_duration}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <a href={href} className="block text-sm text-[#8A97B2]">
+                        <a href={href} className="block text-sm text-[#8A9791]">
                           {runsFor(offer)}
                         </a>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <a href={href} className="block text-sm text-[#8A97B2]">
+                        <a href={href} className="block text-sm text-[#8A9791]">
                           {offer.max_total_uses ? `${offer.max_total_uses} members` : "No limit"}
                         </a>
                       </td>

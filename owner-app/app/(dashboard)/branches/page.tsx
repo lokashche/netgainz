@@ -6,12 +6,12 @@ import type { Branch } from "@/lib/types";
 import { forgetBranches } from "@/lib/useBranches";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const smallButton =
-  "text-xs font-medium rounded-lg px-3 py-2 border border-[#1E2D45] text-[#8A97B2] hover:text-[#E6EDF7] hover:bg-[#1A2540] transition-colors disabled:opacity-50";
+  "text-xs font-medium rounded-lg px-3 py-2 border border-[#232D28] text-[#8A9791] hover:text-[#E6EDEA] hover:bg-[#1A211E] transition-colors disabled:opacity-50";
 
 /**
  * Stage 10.1 — the gym's locations.
@@ -124,8 +124,8 @@ export default function BranchesPage() {
   return (
     <div className="max-w-3xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Branches</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Branches</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Your gym&apos;s locations. Every member, payment and expense is filed under one, so
           you can see how each location is doing.
         </p>
@@ -137,17 +137,17 @@ export default function BranchesPage() {
         </div>
       )}
       {success && (
-        <div className="mb-4 bg-[rgba(34,211,140,0.1)] border border-[#22D38C] text-[#22D38C] rounded-lg p-3 text-sm">
+        <div className="mb-4 bg-[rgba(52,211,153,0.1)] border border-[#34D399] text-[#34D399] rounded-lg p-3 text-sm">
           {success}
         </div>
       )}
 
       {loading ? (
-        <p className="text-[#8A97B2] text-sm">Loading…</p>
+        <p className="text-[#8A9791] text-sm">Loading…</p>
       ) : (
         <>
           {activeCount <= 1 && (
-            <p className="mb-4 text-sm text-[#8A97B2]">
+            <p className="mb-4 text-sm text-[#8A9791]">
               You have one branch, so everything is recorded there. Rename it to your
               location&apos;s real name, and add a branch when you open a second location.
             </p>
@@ -157,26 +157,26 @@ export default function BranchesPage() {
             {branches.map((b) => (
               <li
                 key={b.name}
-                className={`bg-[#111A2E] border border-[#1E2D45] rounded-xl p-4 sm:p-5 ${
+                className={`bg-[#131A17] border border-[#232D28] rounded-xl p-4 sm:p-5 ${
                   b.disabled ? "opacity-60" : ""
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[#E6EDF7] font-semibold">{b.branch_name}</span>
+                      <span className="text-[#E6EDEA] font-semibold">{b.branch_name}</span>
                       {b.is_default === 1 && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[rgba(34,211,140,0.15)] text-[#22D38C]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[rgba(52,211,153,0.15)] text-[#34D399]">
                           Default
                         </span>
                       )}
                       {b.disabled === 1 && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[rgba(138,151,178,0.15)] text-[#8A97B2]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[rgba(138,151,145,0.15)] text-[#8A9791]">
                           Switched off
                         </span>
                       )}
                     </div>
-                    <p className="text-[#8A97B2] text-xs mt-1">
+                    <p className="text-[#8A9791] text-xs mt-1">
                       {b.members} {b.members === 1 ? "member" : "members"}
                       {b.description ? ` · ${b.description}` : ""}
                     </p>
@@ -251,14 +251,14 @@ export default function BranchesPage() {
                     <button
                       type="submit"
                       disabled={busy !== null}
-                      className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+                      className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
                     >
                       {busy === b.name ? "Saving…" : "Save"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setRenaming(null)}
-                      className="px-3 py-2.5 text-sm text-[#8A97B2] hover:text-[#E6EDF7]"
+                      className="px-3 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA]"
                     >
                       Cancel
                     </button>
@@ -270,9 +270,9 @@ export default function BranchesPage() {
 
           <form
             onSubmit={handleAdd}
-            className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-5 sm:p-6 space-y-4"
+            className="bg-[#131A17] rounded-xl border border-[#232D28] p-5 sm:p-6 space-y-4"
           >
-            <h2 className="text-[#E6EDF7] font-semibold">Add a branch</h2>
+            <h2 className="text-[#E6EDEA] font-semibold">Add a branch</h2>
             <div>
               <label className={labelClass}>Branch name</label>
               <input
@@ -294,7 +294,7 @@ export default function BranchesPage() {
             <button
               type="submit"
               disabled={adding || !newName.trim()}
-              className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+              className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
             >
               {adding ? "Adding…" : "Add branch"}
             </button>

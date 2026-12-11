@@ -12,9 +12,9 @@ import type { DayPassSaleResult, GymSettings, TodaysDayPasses } from "@/lib/type
 const PAYMENT_MODES = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 function fmtMoney(v: number): string {
   return v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -90,8 +90,8 @@ export default function DayPassPage() {
   return (
     <div className="max-w-2xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Day Pass</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Day Pass</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Walk-in drop-ins — one tap records the visit AND the money.
         </p>
       </div>
@@ -102,7 +102,7 @@ export default function DayPassPage() {
         </div>
       )}
       {notice && (
-        <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C] mb-4">
+        <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399] mb-4">
           {notice}
         </div>
       )}
@@ -116,7 +116,7 @@ export default function DayPassPage() {
         />
       </div>
 
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>
@@ -166,35 +166,35 @@ export default function DayPassPage() {
           type="button"
           onClick={sell}
           disabled={busy || !guestName.trim() || !amount || Number(amount) <= 0}
-          className="mt-4 bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+          className="mt-4 bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
         >
           {busy ? "Selling…" : "Sell day pass"}
         </button>
       </div>
 
-      <div className="mt-6 bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#1E2D45] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="text-sm font-semibold text-[#E6EDF7]">
+      <div className="mt-6 bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#232D28] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 className="text-sm font-semibold text-[#E6EDEA]">
             Today ({todays?.count ?? 0})
           </h2>
-          <span className="text-sm text-[#22D38C] tabular-nums">
+          <span className="text-sm text-[#34D399] tabular-nums">
             ₹{fmtMoney(todays?.total ?? 0)}
           </span>
         </div>
         {(todays?.passes.length ?? 0) === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">No day passes sold today.</p>
+          <p className="p-8 text-center text-sm text-[#8A9791]">No day passes sold today.</p>
         ) : (
-          <ul className="divide-y divide-[#1A2540]">
+          <ul className="divide-y divide-[#1A211E]">
             {todays?.passes.map((p) => (
               <li
                 key={p.name}
                 className="flex items-center justify-between px-4 py-2.5 text-sm"
               >
-                <span className="text-[#E6EDF7] truncate mr-2">
+                <span className="text-[#E6EDEA] truncate mr-2">
                   {p.guest_name}
-                  {p.phone ? <span className="text-xs text-[#8A97B2]"> · {p.phone}</span> : null}
+                  {p.phone ? <span className="text-xs text-[#8A9791]"> · {p.phone}</span> : null}
                 </span>
-                <span className="text-[#8A97B2] text-xs shrink-0 tabular-nums">
+                <span className="text-[#8A9791] text-xs shrink-0 tabular-nums">
                   ₹{fmtMoney(p.amount)} · {p.payment_mode} · {fmtTime(p.creation)}
                 </span>
               </li>

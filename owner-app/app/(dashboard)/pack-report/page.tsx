@@ -21,7 +21,7 @@ function money(v: number): string {
 }
 
 const th = "px-4 py-2 font-medium text-right whitespace-nowrap";
-const td = "px-4 py-2 text-right whitespace-nowrap text-[#E6EDF7]";
+const td = "px-4 py-2 text-right whitespace-nowrap text-[#E6EDEA]";
 
 /**
  * Stage 11.3 — are pack buyers using what they paid for? Packs that expire with
@@ -42,8 +42,8 @@ export default async function PackReportPage() {
   return (
     <div className="max-w-5xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Pack Usage</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Pack Usage</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Packs sold in the last 12 months{branch ? ` · ${branch}` : ""}. A pack that runs out of time with
           sessions left often means a member who stopped coming.
         </p>
@@ -55,16 +55,16 @@ export default async function PackReportPage() {
         </div>
       ) : (
         <>
-          <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5 mb-6">
-            <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">Paid for, never used</p>
-            <p className={`text-2xl sm:text-3xl font-bold ${lost ? "text-[#FBBF24]" : "text-[#E6EDF7]"}`}>{money(lost)}</p>
-            <p className="text-[#8A97B2] text-xs mt-1">{sessionsLost} sessions left on packs that expired</p>
+          <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5 mb-6">
+            <p className="text-[#8A9791] text-xs uppercase tracking-wider mb-1">Paid for, never used</p>
+            <p className={`text-2xl sm:text-3xl font-bold ${lost ? "text-[#FBBF24]" : "text-[#E6EDEA]"}`}>{money(lost)}</p>
+            <p className="text-[#8A9791] text-xs mt-1">{sessionsLost} sessions left on packs that expired</p>
           </div>
 
-          <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-x-auto">
+          <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+                <tr className="text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                   <th className="px-4 py-2 font-medium text-left">Pack</th>
                   <th className={th}>Sold</th>
                   <th className={th}>Money</th>
@@ -77,12 +77,12 @@ export default async function PackReportPage() {
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-6 text-center text-[#8A97B2]">No packs sold in the last 12 months.</td>
+                    <td colSpan={7} className="px-4 py-6 text-center text-[#8A9791]">No packs sold in the last 12 months.</td>
                   </tr>
                 )}
                 {rows.map((r) => (
-                  <tr key={r.pack} className="border-b border-[#1E2D45]">
-                    <td className="px-4 py-2 text-[#E6EDF7] whitespace-nowrap">{r.pack}</td>
+                  <tr key={r.pack} className="border-b border-[#232D28]">
+                    <td className="px-4 py-2 text-[#E6EDEA] whitespace-nowrap">{r.pack}</td>
                     <td className={td}>{r.sold}</td>
                     <td className={td}>{money(r.amount)}</td>
                     <td className={td}>

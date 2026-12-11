@@ -25,20 +25,20 @@ function monthRange(offset: number) {
 
 function Breakdown({ title, rows, empty }: { title: string; rows: DiscountGroup[]; empty: string }) {
   return (
-    <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-      <div className="px-4 py-3 border-b border-[#1E2D45]">
-        <h2 className="text-sm font-semibold text-[#E6EDF7]">{title}</h2>
+    <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
+      <div className="px-4 py-3 border-b border-[#232D28]">
+        <h2 className="text-sm font-semibold text-[#E6EDEA]">{title}</h2>
       </div>
       {rows.length === 0 ? (
-        <p className="p-6 text-sm text-[#8A97B2]">{empty}</p>
+        <p className="p-6 text-sm text-[#8A9791]">{empty}</p>
       ) : (
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label} className="border-b border-[#1A2540] last:border-0">
-                <td className="px-4 py-3 text-[#E6EDF7]">{row.label}</td>
-                <td className="px-4 py-3 text-right text-[#8A97B2] whitespace-nowrap">
+              <tr key={row.label} className="border-b border-[#1A211E] last:border-0">
+                <td className="px-4 py-3 text-[#E6EDEA]">{row.label}</td>
+                <td className="px-4 py-3 text-right text-[#8A9791] whitespace-nowrap">
                   {row.invoices} {row.invoices === 1 ? "invoice" : "invoices"}
                 </td>
                 <td className="px-4 py-3 text-right text-[#F87171] whitespace-nowrap">
@@ -70,9 +70,9 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
 
   if (!report) {
     return (
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-8 text-center">
-        <p className="text-lg font-medium text-[#E6EDF7]">Discounts are the owner&rsquo;s report</p>
-        <p className="text-sm text-[#8A97B2] mt-1">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-8 text-center">
+        <p className="text-lg font-medium text-[#E6EDEA]">Discounts are the owner&rsquo;s report</p>
+        <p className="text-sm text-[#8A9791] mt-1">
           Sign in as the gym owner to see what has been given away.
         </p>
       </div>
@@ -85,12 +85,12 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Discounts</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Discounts</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             What the gym gave away in {period.label} — and what it cost.
           </p>
         </div>
-        <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
+        <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
           {[
             { label: "This month", value: 0 },
             { label: "Last month", value: -1 },
@@ -101,8 +101,8 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
               href={tab.value ? `/discounts?month=${tab.value}` : "/discounts"}
               className={
                 offset === tab.value
-                  ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#22D38C] text-[#0B1220]"
-                  : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A97B2] hover:text-[#E6EDF7]"
+                  ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#34D399] text-[#0B100E]"
+                  : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A9791] hover:text-[#E6EDEA]"
               }
             >
               {tab.label}
@@ -113,34 +113,34 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
 
       {/* Headline */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-xs uppercase tracking-wider text-[#8A97B2]">Given away</p>
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5">
+          <p className="text-xs uppercase tracking-wider text-[#8A9791]">Given away</p>
           <p className="text-2xl sm:text-3xl font-bold text-[#F87171] mt-1">{money(report.given)}</p>
-          <p className="text-xs text-[#8A97B2] mt-1">
+          <p className="text-xs text-[#8A9791] mt-1">
             {report.given_percent}% of {money(report.gross)} in fees · {report.members}{" "}
             {report.members === 1 ? "member" : "members"}
           </p>
         </div>
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-xs uppercase tracking-wider text-[#8A97B2]">Actually billed</p>
-          <p className="text-2xl sm:text-3xl font-bold text-[#E6EDF7] mt-1">{money(report.net)}</p>
-          <p className="text-xs text-[#8A97B2] mt-1">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5">
+          <p className="text-xs uppercase tracking-wider text-[#8A9791]">Actually billed</p>
+          <p className="text-2xl sm:text-3xl font-bold text-[#E6EDEA] mt-1">{money(report.net)}</p>
+          <p className="text-xs text-[#8A9791] mt-1">
             across {report.invoices} discounted {report.invoices === 1 ? "invoice" : "invoices"}
           </p>
         </div>
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-xs uppercase tracking-wider text-[#8A97B2]">What it cost you</p>
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5">
+          <p className="text-xs uppercase tracking-wider text-[#8A9791]">What it cost you</p>
           {impact?.applicable ? (
-            <ul className="mt-2 space-y-1 text-sm text-[#8FA3BF]">
+            <ul className="mt-2 space-y-1 text-sm text-[#9CAAA4]">
               {Object.entries(impact.buckets).map(([bucket, value]) => (
                 <li key={bucket} className="flex justify-between gap-3">
                   <span>{bucket}</span>
-                  <span className="text-[#E6EDF7]">−{money(value)}</span>
+                  <span className="text-[#E6EDEA]">−{money(value)}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[#8A97B2] mt-2">
+            <p className="text-sm text-[#8A9791] mt-2">
               The Profit First split appears once the gym has enough cash history for a tier.
             </p>
           )}
@@ -159,19 +159,19 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
       </div>
 
       {/* The individual giveaways */}
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#1E2D45]">
-          <h2 className="text-sm font-semibold text-[#E6EDF7]">Biggest discounts</h2>
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#232D28]">
+          <h2 className="text-sm font-semibold text-[#E6EDEA]">Biggest discounts</h2>
         </div>
         {report.biggest.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">
+          <p className="p-8 text-center text-sm text-[#8A9791]">
             No discounts were given in {period.label}.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Member</th>
                   <th className="text-left font-medium px-4 py-3">Plan</th>
                   <th className="text-left font-medium px-4 py-3">Reason</th>
@@ -184,22 +184,22 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
                 {report.biggest.map((row) => (
                   <tr
                     key={row.sales_invoice}
-                    className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                    className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                   >
                     <td className="px-4 py-3">
                       <Link
                         href={`/subscriptions/${encodeURIComponent(row.membership)}`}
-                        className="text-[#22D38C] hover:underline font-medium"
+                        className="text-[#34D399] hover:underline font-medium"
                       >
                         {row.member_name || row.membership}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{row.membership_plan || "—"}</td>
-                    <td className="px-4 py-3 text-[#8A97B2]">
+                    <td className="px-4 py-3 text-[#8A9791]">{row.membership_plan || "—"}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">
                       {row.offer ? `Offer: ${row.offer}` : row.discount_reason || "—"}
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{row.discount_granted_by || "—"}</td>
-                    <td className="px-4 py-3 text-right text-[#8A97B2]">{money(row.gross)}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">{row.discount_granted_by || "—"}</td>
+                    <td className="px-4 py-3 text-right text-[#8A9791]">{money(row.gross)}</td>
                     <td className="px-4 py-3 text-right text-[#F87171]">−{money(row.given)}</td>
                   </tr>
                 ))}
@@ -209,7 +209,7 @@ export default async function DiscountsPage({ searchParams }: { searchParams: Se
         )}
       </div>
 
-      <p className="text-xs text-[#8A97B2]">
+      <p className="text-xs text-[#8A9791]">
         Counted from submitted invoices, so this is money actually given up — refunds and
         unbilled trials are not discounts and are not included. Profit First still allocates
         from the cash you collect; a discount simply means there is less of it.

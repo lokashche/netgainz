@@ -93,14 +93,14 @@ export default function PaymentTermsPanel({
   if (!terms && !error) return null;
 
   return (
-    <div className="rounded-lg border border-[#1E2D45] p-4 space-y-3">
+    <div className="rounded-lg border border-[#232D28] p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <h3 className="text-sm font-semibold text-[#E5EDF7]">How they pay</h3>
+        <h3 className="text-sm font-semibold text-[#E6EDEA]">How they pay</h3>
         {!editing && (
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="text-xs text-[#22D38C] hover:underline"
+            className="text-xs text-[#34D399] hover:underline"
           >
             Change →
           </button>
@@ -109,8 +109,8 @@ export default function PaymentTermsPanel({
 
       {terms && !editing && (
         <div>
-          <p className="text-[#E6EDF7] text-sm">{terms.summary}</p>
-          <p className="text-[#8A97B2] text-xs mt-1">
+          <p className="text-[#E6EDEA] text-sm">{terms.summary}</p>
+          <p className="text-[#8A9791] text-xs mt-1">
             {terms.uses_own_terms
               ? `This member only. The ${terms.plan ?? "plan"} plan says: ${terms.plan_summary}.`
               : `Following the ${terms.plan ?? "plan"} plan.`}
@@ -137,7 +137,7 @@ export default function PaymentTermsPanel({
               type="button"
               onClick={save}
               disabled={saving}
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#22D38C] text-[#0B1220] hover:bg-[#1CB877] disabled:opacity-40"
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#34D399] text-[#0B100E] hover:bg-[#2BC389] disabled:opacity-40"
             >
               {saving ? "Saving…" : "Save"}
             </button>
@@ -157,7 +157,7 @@ export default function PaymentTermsPanel({
                     : EMPTY_TERMS
                 );
               }}
-              className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1E2D45] text-[#E6EDF7] hover:bg-[#26364F]"
+              className="px-4 py-2 rounded-lg text-sm font-medium bg-[#232D28] text-[#E6EDEA] hover:bg-[#2C3531]"
             >
               Cancel
             </button>
@@ -165,7 +165,7 @@ export default function PaymentTermsPanel({
         </div>
       )}
 
-      {saved && <p className="text-xs text-[#22D38C]">{saved}</p>}
+      {saved && <p className="text-xs text-[#34D399]">{saved}</p>}
       {error && <p className="text-xs text-[#F87171]">{error}</p>}
     </div>
   );

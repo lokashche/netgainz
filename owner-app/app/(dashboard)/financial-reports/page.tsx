@@ -5,8 +5,8 @@ import { FINANCIAL_REPORTS, reportPath, type FinancialReport } from "@/lib/finan
 import { redirect } from "next/navigation";
 
 const inputClass =
-  "px-3 py-2.5 rounded-lg text-sm bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] focus:outline-none focus:ring-2 focus:ring-[#22D38C]";
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+  "px-3 py-2.5 rounded-lg text-sm bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] focus:outline-none focus:ring-2 focus:ring-[#34D399]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 function iso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -55,8 +55,8 @@ export default async function FinancialReportsPage({
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Financial Reports</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Financial Reports</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Your official books{branch ? ` · ${branch} only` : ""}. The same figures your accountant sees.
         </p>
       </div>
@@ -92,14 +92,14 @@ export default async function FinancialReportsPage({
         )}
         <button
           type="submit"
-          className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-5 text-sm hover:bg-[#5EEAD4]"
+          className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-5 text-sm hover:bg-[#6EE7B7]"
         >
           Show
         </button>
-        <a href={`/api/financial-reports/csv?${qs}`} className="text-sm text-[#5EEAD4] hover:underline py-2.5">
+        <a href={`/api/financial-reports/csv?${qs}`} className="text-sm text-[#6EE7B7] hover:underline py-2.5">
           Download CSV
         </a>
-        <a href={`/api/financial-reports/pack?${qs}`} className="text-sm text-[#5EEAD4] hover:underline py-2.5">
+        <a href={`/api/financial-reports/pack?${qs}`} className="text-sm text-[#6EE7B7] hover:underline py-2.5">
           Accountant pack (Excel)
         </a>
       </form>
@@ -109,11 +109,11 @@ export default async function FinancialReportsPage({
           {extractFrappeError(data) ?? `Could not build the report (${status})`}
         </div>
       ) : (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-x-auto">
-          <p className="px-5 pt-4 text-[#E6EDF7] font-semibold">{r.title}</p>
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-x-auto">
+          <p className="px-5 pt-4 text-[#E6EDEA] font-semibold">{r.title}</p>
           <table className="w-full text-sm mt-2">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+              <tr className="text-left text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                 {r.columns.map((c, i) => (
                   <th key={c.fieldname} className={`px-4 py-2 font-medium whitespace-nowrap ${i ? "text-right" : ""}`}>
                     {c.label}
@@ -123,11 +123,11 @@ export default async function FinancialReportsPage({
             </thead>
             <tbody>
               {r.rows.map((row, n) => (
-                <tr key={n} className={`border-b border-[#1E2D45] ${row._indent === 0 ? "font-semibold" : ""}`}>
+                <tr key={n} className={`border-b border-[#232D28] ${row._indent === 0 ? "font-semibold" : ""}`}>
                   {r.columns.map((c, i) => (
                     <td
                       key={c.fieldname}
-                      className={`px-4 py-2 text-[#E6EDF7] whitespace-nowrap ${i ? "text-right" : ""}`}
+                      className={`px-4 py-2 text-[#E6EDEA] whitespace-nowrap ${i ? "text-right" : ""}`}
                       style={i === 0 ? { paddingLeft: `${1 + row._indent * 1.25}rem` } : undefined}
                     >
                       {show(row[c.fieldname], c.fieldtype)}

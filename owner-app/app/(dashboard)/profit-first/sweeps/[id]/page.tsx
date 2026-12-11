@@ -96,13 +96,13 @@ export default function SweepDetailPage() {
   }
 
   if (loading) {
-    return <p className="text-[#8A97B2] text-sm">Loading…</p>;
+    return <p className="text-[#8A9791] text-sm">Loading…</p>;
   }
   if (!sweep) {
     return (
       <div>
         <p className="text-[#F87171] text-sm">{error ?? "Sweep not found"}</p>
-        <Link href="/profit-first/sweeps" className="text-[#22D38C] text-sm hover:underline">
+        <Link href="/profit-first/sweeps" className="text-[#34D399] text-sm hover:underline">
           ← Back to Sweeps
         </Link>
       </div>
@@ -114,17 +114,17 @@ export default function SweepDetailPage() {
   const isCancelled = sweep.docstatus === 2;
   const statusLabel = isPosted ? "Posted" : isCancelled ? "Cancelled" : "Draft";
   const statusColor = isPosted
-    ? "text-[#22D38C]"
+    ? "text-[#34D399]"
     : isCancelled
     ? "text-[#F87171]"
-    : "text-[#8A97B2]";
+    : "text-[#8A9791]";
 
   return (
     <div className="max-w-3xl">
       <div className="flex items-center gap-3 mb-4">
         <Link
           href="/profit-first/sweeps"
-          className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors"
+          className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors"
         >
           ← Back to Sweeps
         </Link>
@@ -132,15 +132,15 @@ export default function SweepDetailPage() {
 
       <div className="flex items-end justify-between flex-wrap gap-3 mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">{sweep.name}</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">{sweep.name}</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             {sweep.assessment_window} · {sweep.period_label} · Tier {sweep.tier_code ?? "—"} ·{" "}
             <span className={statusColor}>{statusLabel}</span>
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider">Real Revenue</p>
-          <p className="text-2xl font-bold text-[#E6EDF7]">{money(sweep.real_revenue)}</p>
+          <p className="text-[#8A9791] text-xs uppercase tracking-wider">Real Revenue</p>
+          <p className="text-2xl font-bold text-[#E6EDEA]">{money(sweep.real_revenue)}</p>
         </div>
       </div>
 
@@ -156,11 +156,11 @@ export default function SweepDetailPage() {
         </div>
       )}
 
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden mb-5">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden mb-5">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+              <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                 <th className="text-left font-medium px-4 py-3">Account</th>
                 <th className="text-left font-medium px-4 py-3">Ledger</th>
                 <th className="text-right font-medium px-4 py-3">Target %</th>
@@ -169,22 +169,22 @@ export default function SweepDetailPage() {
             </thead>
             <tbody>
               {(sweep.allocations ?? []).map((a) => (
-                <tr key={a.account_role} className="border-b border-[#1A2540] last:border-0">
-                  <td className="px-4 py-3 text-[#E6EDF7] font-medium">{a.account_role}</td>
-                  <td className="px-4 py-3 text-[#8A97B2]">{a.pf_account ?? "— unmapped —"}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-[#8A97B2]">
+                <tr key={a.account_role} className="border-b border-[#1A211E] last:border-0">
+                  <td className="px-4 py-3 text-[#E6EDEA] font-medium">{a.account_role}</td>
+                  <td className="px-4 py-3 text-[#8A9791]">{a.pf_account ?? "— unmapped —"}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-[#8A9791]">
                     {a.target_pct != null ? `${Number(a.target_pct).toFixed(2)}%` : "—"}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-[#E6EDF7]">
+                  <td className="px-4 py-3 text-right tabular-nums text-[#E6EDEA]">
                     {money(a.amount)}
                   </td>
                 </tr>
               ))}
-              <tr className="border-t border-[#1E2D45] bg-[#0E1626]">
-                <td className="px-4 py-3 text-[#8A97B2]" colSpan={3}>
+              <tr className="border-t border-[#232D28] bg-[#0F1512]">
+                <td className="px-4 py-3 text-[#8A9791]" colSpan={3}>
                   Credited to {sweep.income_account ?? "Income"}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums font-semibold text-[#E6EDF7]">
+                <td className="px-4 py-3 text-right tabular-nums font-semibold text-[#E6EDEA]">
                   {money(sweep.real_revenue)}
                 </td>
               </tr>
@@ -194,9 +194,9 @@ export default function SweepDetailPage() {
       </div>
 
       {isPosted && sweep.journal_entry && (
-        <p className="text-sm text-[#8A97B2] mb-5">
+        <p className="text-sm text-[#8A9791] mb-5">
           Posted as Journal Entry{" "}
-          <span className="text-[#E6EDF7] font-medium">{sweep.journal_entry}</span>.
+          <span className="text-[#E6EDEA] font-medium">{sweep.journal_entry}</span>.
         </p>
       )}
 
@@ -207,7 +207,7 @@ export default function SweepDetailPage() {
               type="button"
               onClick={() => action("approve")}
               disabled={busy}
-              className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+              className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
             >
               {busy ? "Posting…" : "Approve & Post"}
             </button>
@@ -215,7 +215,7 @@ export default function SweepDetailPage() {
               type="button"
               onClick={discard}
               disabled={busy}
-              className="border border-[#1E2D45] text-[#8A97B2] rounded-lg py-2 px-4 text-sm hover:text-[#E6EDF7] hover:bg-[#1A2540] disabled:opacity-50 transition-colors"
+              className="border border-[#232D28] text-[#8A9791] rounded-lg py-2 px-4 text-sm hover:text-[#E6EDEA] hover:bg-[#1A211E] disabled:opacity-50 transition-colors"
             >
               Discard
             </button>

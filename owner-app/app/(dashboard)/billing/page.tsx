@@ -43,8 +43,8 @@ export default async function StartBillingPage() {
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-2xl font-bold text-[#E6EDF7] mb-2">Start Billing</h1>
-      <p className="text-sm text-[#8A97B2] mb-6">
+      <h1 className="text-2xl font-bold text-[#E6EDEA] mb-2">Start Billing</h1>
+      <p className="text-sm text-[#8A9791] mb-6">
         Members you loaded from your own records are not being billed yet. This page
         turns automatic billing on for them.
       </p>

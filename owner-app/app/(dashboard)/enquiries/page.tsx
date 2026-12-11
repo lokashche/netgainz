@@ -14,7 +14,7 @@ import type {
 } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
 const TABS = ["Open", "New", "Contacted", "Trial Scheduled", "Joined", "Lost", "All"] as const;
 type Tab = (typeof TABS)[number];
@@ -30,18 +30,18 @@ function statusBadge(status: EnquiryStatus): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   switch (status) {
     case "New":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     case "Contacted":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Trial Scheduled":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Joined":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
     case "Lost":
       return `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`;
     default: {
       const _exhaustive: never = status;
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2] /* ${_exhaustive} */`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791] /* ${_exhaustive} */`;
     }
   }
 }
@@ -109,14 +109,14 @@ export default function EnquiriesPage() {
     <div>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Enquiries</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Enquiries</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             Everyone who asked — followed up until they join or say why not.
           </p>
         </div>
         <Link
           href="/enquiries/new"
-          className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] transition-colors"
+          className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] transition-colors"
         >
           + New Enquiry
         </Link>
@@ -125,12 +125,12 @@ export default function EnquiriesPage() {
       {/* Follow-ups due */}
       {due.length > 0 && (
         <div className="mb-6 bg-[rgba(251,191,36,0.05)] border border-[rgba(251,191,36,0.3)] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1E2D45]">
+          <div className="px-4 py-3 border-b border-[#232D28]">
             <h2 className="text-sm font-semibold text-[#FBBF24]">
               Follow-ups due ({due.length})
             </h2>
           </div>
-          <ul className="divide-y divide-[#1A2540]">
+          <ul className="divide-y divide-[#1A211E]">
             {due.map((r) => (
               <li
                 key={r.enquiry}
@@ -139,11 +139,11 @@ export default function EnquiriesPage() {
                 <div className="min-w-0">
                   <Link
                     href={`/enquiries/${r.enquiry}`}
-                    className="text-[#E6EDF7] font-medium hover:text-[#FBBF24]"
+                    className="text-[#E6EDEA] font-medium hover:text-[#FBBF24]"
                   >
                     {r.full_name}
                   </Link>
-                  <span className="text-xs text-[#8A97B2] ml-2">
+                  <span className="text-xs text-[#8A9791] ml-2">
                     {r.source}
                     {r.phone ? ` · ${r.phone}` : ""}
                   </span>
@@ -160,8 +160,8 @@ export default function EnquiriesPage() {
       )}
 
       {/* List */}
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#1E2D45] flex items-center gap-2 flex-wrap">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#232D28] flex items-center gap-2 flex-wrap">
           {TABS.map((t) => (
             <button
               key={t}
@@ -169,8 +169,8 @@ export default function EnquiriesPage() {
               onClick={() => switchTab(t)}
               className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
                 tab === t
-                  ? "bg-[#1A2540] text-[#22D38C]"
-                  : "text-[#8A97B2] hover:text-[#E6EDF7] hover:bg-[#1A2540]"
+                  ? "bg-[#1A211E] text-[#34D399]"
+                  : "text-[#8A9791] hover:text-[#E6EDEA] hover:bg-[#1A211E]"
               }`}
             >
               {t}
@@ -188,16 +188,16 @@ export default function EnquiriesPage() {
         </div>
 
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">Loading…</p>
+          <p className="p-8 text-center text-sm text-[#8A9791]">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">
+          <p className="p-8 text-center text-sm text-[#8A9791]">
             No enquiries here. Every walk-in and DM belongs on this list.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Name</th>
                   <th className="text-left font-medium px-4 py-3">Phone</th>
                   <th className="hidden md:table-cell text-left font-medium px-4 py-3">Source</th>
@@ -210,25 +210,25 @@ export default function EnquiriesPage() {
                 {rows.map((e) => (
                   <tr
                     key={e.name}
-                    className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                    className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                   >
                     <td className="px-4 py-3">
                       <Link
                         href={`/enquiries/${e.name}`}
-                        className="text-[#22D38C] hover:underline font-medium"
+                        className="text-[#34D399] hover:underline font-medium"
                       >
                         {e.full_name}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{e.phone || "—"}</td>
-                    <td className="hidden md:table-cell px-4 py-3 text-[#8A97B2]">{e.source}</td>
-                    <td className="hidden md:table-cell px-4 py-3 text-[#8A97B2]">
+                    <td className="px-4 py-3 text-[#8A9791]">{e.phone || "—"}</td>
+                    <td className="hidden md:table-cell px-4 py-3 text-[#8A9791]">{e.source}</td>
+                    <td className="hidden md:table-cell px-4 py-3 text-[#8A9791]">
                       {e.interested_program || "—"}
                     </td>
                     <td className="px-4 py-3">
                       <span className={statusBadge(e.status)}>{e.status}</span>
                     </td>
-                    <td className="px-4 py-3 text-[#8A97B2]">{fmtDate(e.next_follow_up)}</td>
+                    <td className="px-4 py-3 text-[#8A9791]">{fmtDate(e.next_follow_up)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -239,16 +239,16 @@ export default function EnquiriesPage() {
 
       {/* Conversion by source */}
       {ratedSources.length > 0 && (
-        <div className="mt-6 bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#1E2D45]">
-            <h2 className="text-sm font-semibold text-[#E6EDF7]">
+        <div className="mt-6 bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#232D28]">
+            <h2 className="text-sm font-semibold text-[#E6EDEA]">
               What each source converts
             </h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Source</th>
                   <th className="text-right font-medium px-4 py-3">Asked</th>
                   <th className="text-right font-medium px-4 py-3">Joined</th>
@@ -259,13 +259,13 @@ export default function EnquiriesPage() {
               </thead>
               <tbody>
                 {ratedSources.map((s) => (
-                  <tr key={s.source} className="border-b border-[#1A2540] last:border-0">
-                    <td className="px-4 py-3 text-[#E6EDF7]">{s.source}</td>
-                    <td className="px-4 py-3 text-right text-[#8A97B2] tabular-nums">{s.total}</td>
-                    <td className="px-4 py-3 text-right text-[#22D38C] tabular-nums">{s.joined}</td>
+                  <tr key={s.source} className="border-b border-[#1A211E] last:border-0">
+                    <td className="px-4 py-3 text-[#E6EDEA]">{s.source}</td>
+                    <td className="px-4 py-3 text-right text-[#8A9791] tabular-nums">{s.total}</td>
+                    <td className="px-4 py-3 text-right text-[#34D399] tabular-nums">{s.joined}</td>
                     <td className="px-4 py-3 text-right text-[#F87171] tabular-nums">{s.lost}</td>
-                    <td className="px-4 py-3 text-right text-[#8A97B2] tabular-nums">{s.open}</td>
-                    <td className="px-4 py-3 text-right text-[#E6EDF7] tabular-nums">
+                    <td className="px-4 py-3 text-right text-[#8A9791] tabular-nums">{s.open}</td>
+                    <td className="px-4 py-3 text-right text-[#E6EDEA] tabular-nums">
                       {s.conversion_pct == null ? "—" : `${s.conversion_pct}%`}
                     </td>
                   </tr>

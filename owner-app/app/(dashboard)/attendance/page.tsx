@@ -27,16 +27,16 @@ function statusBadge(status: ClassBookingStatus): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   switch (status) {
     case "Booked":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     case "Attended":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
     case "No Show":
       return `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`;
     case "Cancelled":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     default: {
       const _exhaustive: never = status;
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2] /* ${_exhaustive} */`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791] /* ${_exhaustive} */`;
     }
   }
 }
@@ -87,13 +87,13 @@ export default async function AttendancePage({
     <div>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Attendance</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Attendance</h1>
       </div>
 
       {/* Filters row */}
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         {/* Status tabs */}
-        <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
+        <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
           {STATUS_TABS.map((tab) => {
             const isActive = status === tab.value;
             // Changing the filter changes the result set, so drop the page number.
@@ -107,8 +107,8 @@ export default async function AttendancePage({
                 href={href}
                 className={
                   isActive
-                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#22D38C] text-[#0B1220]"
-                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A97B2] hover:text-[#E6EDF7]"
+                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#34D399] text-[#0B100E]"
+                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A9791] hover:text-[#E6EDEA]"
                 }
               >
                 {tab.label}
@@ -126,11 +126,11 @@ export default async function AttendancePage({
             name="q"
             defaultValue={q}
             placeholder="Search by member…"
-            className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C]"
+            className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399]"
           />
           <button
             type="submit"
-            className="px-3 py-2 text-sm bg-[#1A2540] text-[#E6EDF7] border border-[#1E2D45] hover:bg-[#22D38C] hover:text-[#0B1220] rounded-lg transition-colors"
+            className="px-3 py-2 text-sm bg-[#1A211E] text-[#E6EDEA] border border-[#232D28] hover:bg-[#34D399] hover:text-[#0B100E] rounded-lg transition-colors"
           >
             Search
           </button>
@@ -138,47 +138,47 @@ export default async function AttendancePage({
       </div>
 
       {/* Table */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {bookings.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No attendance records</p>
             <p className="text-sm mt-1">Try adjusting your search or filters.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Member
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Class
                   </th>
-                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Coach
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Start Time
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Check-in
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {bookings.map((booking) => (
                   <tr
                     key={booking.name}
-                    className="hover:bg-[#1A2540] transition-colors"
+                    className="hover:bg-[#1A211E] transition-colors"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/members/${booking.member}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7]"
+                        className="block w-full h-full text-sm text-[#E6EDEA]"
                       >
                         {booking.member_name ?? booking.member}
                       </a>
@@ -186,21 +186,21 @@ export default async function AttendancePage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/classes/${booking.class_session}`}
-                        className="block w-full h-full text-sm font-mono text-[#5EEAD4]"
+                        className="block w-full h-full text-sm font-mono text-[#6EE7B7]"
                       >
                         {booking.class_session}
                       </a>
                     </td>
-                    <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm text-[#8A97B2]">
+                    <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm text-[#8A9791]">
                       {booking.coach ?? "—"}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#8A97B2]">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-[#8A9791]">
                       {fmtDateTime(booking.start_time)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={statusBadge(booking.status)}>{booking.status}</span>
                     </td>
-                    <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm text-[#8A97B2]">
+                    <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap text-sm text-[#8A9791]">
                       {fmtDateTime(booking.check_in_time)}
                     </td>
                   </tr>

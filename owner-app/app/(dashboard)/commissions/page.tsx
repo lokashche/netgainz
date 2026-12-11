@@ -21,10 +21,10 @@ function statusBadge(docstatus: DocStatus) {
   const base =
     "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   if (docstatus === 1)
-    return { cls: `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`, label: "Posted" };
+    return { cls: `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`, label: "Posted" };
   if (docstatus === 2)
     return { cls: `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`, label: "Cancelled" };
-  return { cls: `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`, label: "Draft" };
+  return { cls: `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`, label: "Draft" };
 }
 
 export default async function CommissionsPage({
@@ -62,8 +62,8 @@ export default async function CommissionsPage({
     <div>
       <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Coach Commissions</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Coach Commissions</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             Compute each coach&apos;s commission for a period, review it, then approve.
             Posting to the ledger is optional (set in Settings).
           </p>
@@ -74,10 +74,10 @@ export default async function CommissionsPage({
         </div>
       </div>
 
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
         {runs.length === 0 ? (
-          <div className="p-8 text-center text-[#8A97B2]">
-            <p className="text-lg font-medium text-[#E6EDF7]">No commission runs yet</p>
+          <div className="p-8 text-center text-[#8A9791]">
+            <p className="text-lg font-medium text-[#E6EDEA]">No commission runs yet</p>
             <p className="text-sm mt-1">
               Create a run to compute each active coach&apos;s commission for a period.
             </p>
@@ -86,7 +86,7 @@ export default async function CommissionsPage({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Run</th>
                   <th className="text-left font-medium px-4 py-3">Period</th>
                   <th className="text-right font-medium px-4 py-3">Total</th>
@@ -101,26 +101,26 @@ export default async function CommissionsPage({
                   return (
                     <tr
                       key={r.name}
-                      className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                      className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                     >
                       <td className="px-4 py-3">
                         <Link
                           href={`/commissions/${r.name}`}
-                          className="text-[#22D38C] hover:underline font-medium"
+                          className="text-[#34D399] hover:underline font-medium"
                         >
                           {r.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-[#8A97B2]">
+                      <td className="px-4 py-3 text-[#8A9791]">
                         {r.period_start ?? "—"} → {r.period_end ?? "—"}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[#E6EDF7]">
+                      <td className="px-4 py-3 text-right tabular-nums text-[#E6EDEA]">
                         {money(r.total_commission)}
                       </td>
-                      <td className="px-4 py-3 text-[#8A97B2]">
+                      <td className="px-4 py-3 text-[#8A9791]">
                         {r.post_to_ledger === 1 ? "Ledger" : "Record-only"}
                       </td>
-                      <td className="px-4 py-3 text-[#8A97B2]">
+                      <td className="px-4 py-3 text-[#8A9791]">
                         {r.journal_entry || "—"}
                       </td>
                       <td className="px-4 py-3 text-center">

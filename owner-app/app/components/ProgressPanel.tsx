@@ -20,15 +20,15 @@ import type {
 } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const actionBtn =
-  "text-xs border border-[#1E2D45] text-[#8A97B2] rounded-lg py-1.5 px-3 hover:text-[#E6EDF7] hover:bg-[#1A2540] transition-colors";
+  "text-xs border border-[#232D28] text-[#8A9791] rounded-lg py-1.5 px-3 hover:text-[#E6EDEA] hover:bg-[#1A211E] transition-colors";
 
 const primaryBtn =
-  "bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors";
+  "bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors";
 
 function fmtDate(v?: string | null): string {
   if (!v) return "—";
@@ -44,11 +44,11 @@ function fmtNum(v: number | null | undefined): string {
 
 /** A signed delta, already oriented so positive means the member improved. */
 function Delta({ value, unit }: { value: number | null; unit: string }) {
-  if (value === null || value === undefined) return <span className="text-[#8A97B2]">—</span>;
-  if (Math.abs(value) < 0.005) return <span className="text-[#8A97B2]">no change</span>;
+  if (value === null || value === undefined) return <span className="text-[#8A9791]">—</span>;
+  if (Math.abs(value) < 0.005) return <span className="text-[#8A9791]">no change</span>;
   const better = value > 0;
   return (
-    <span className={better ? "text-[#22D38C]" : "text-[#F87171]"}>
+    <span className={better ? "text-[#34D399]" : "text-[#F87171]"}>
       {better ? "▲" : "▼"} {fmtNum(Math.abs(value))} {unit}
     </span>
   );
@@ -56,9 +56,9 @@ function Delta({ value, unit }: { value: number | null; unit: string }) {
 
 function TargetBar({ pct }: { pct: number }) {
   return (
-    <div className="h-1.5 w-full rounded-full bg-[#1A2540] overflow-hidden">
+    <div className="h-1.5 w-full rounded-full bg-[#1A211E] overflow-hidden">
       <div
-        className="h-full rounded-full bg-[#22D38C] transition-[width] duration-500"
+        className="h-full rounded-full bg-[#34D399] transition-[width] duration-500"
         style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
       />
     </div>
@@ -80,20 +80,20 @@ function SeriesRow({
   const [draft, setDraft] = useState(series.target !== null ? String(series.target) : "");
 
   return (
-    <div className="py-3 border-b border-[#1A2540] last:border-0">
+    <div className="py-3 border-b border-[#1A211E] last:border-0">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <div className="flex items-baseline gap-2">
-          <span className="text-[#E6EDF7] text-sm font-medium">{series.metric}</span>
-          <span className="text-[#E6EDF7] text-lg font-bold tabular-nums">
+          <span className="text-[#E6EDEA] text-sm font-medium">{series.metric}</span>
+          <span className="text-[#E6EDEA] text-lg font-bold tabular-nums">
             {fmtNum(series.current)}
           </span>
-          <span className="text-[#8A97B2] text-xs">{series.unit}</span>
+          <span className="text-[#8A9791] text-xs">{series.unit}</span>
         </div>
         <div className="flex items-center gap-4 text-xs">
-          <span className="text-[#8A97B2]">
+          <span className="text-[#8A9791]">
             since last <Delta value={series.change_since_last} unit={series.unit} />
           </span>
-          <span className="text-[#8A97B2]">
+          <span className="text-[#8A9791]">
             since first <Delta value={series.change_since_first} unit={series.unit} />
           </span>
         </div>
@@ -106,15 +106,15 @@ function SeriesRow({
               {series.percent_to_target !== null ? (
                 <TargetBar pct={series.percent_to_target} />
               ) : (
-                <p className="text-xs text-[#8A97B2]">
+                <p className="text-xs text-[#8A9791]">
                   target {fmtNum(series.target)} {series.unit} — no reading yet to measure from
                 </p>
               )}
             </div>
-            <span className="text-xs text-[#8A97B2] shrink-0">
+            <span className="text-xs text-[#8A9791] shrink-0">
               target {fmtNum(series.target)} {series.unit}
               {series.percent_to_target !== null && (
-                <span className="text-[#22D38C]"> · {fmtNum(series.percent_to_target)}% there</span>
+                <span className="text-[#34D399]"> · {fmtNum(series.percent_to_target)}% there</span>
               )}
               {series.target_date ? ` · by ${fmtDate(series.target_date)}` : ""}
             </span>
@@ -179,7 +179,7 @@ function SeriesRow({
       </div>
 
       {series.readings.length > 1 && (
-        <p className="mt-2 text-xs text-[#8A97B2] tabular-nums">
+        <p className="mt-2 text-xs text-[#8A9791] tabular-nums">
           {series.readings
             .slice(-6)
             .map((r) => `${fmtNum(r.value)} (${fmtDate(r.date).slice(0, 6)})`)
@@ -327,7 +327,7 @@ export default function ProgressPanel({ memberId }: { memberId: string }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24 text-[#8A97B2] text-sm">Loading…</div>
+      <div className="flex items-center justify-center py-24 text-[#8A9791] text-sm">Loading…</div>
     );
   }
 
@@ -339,11 +339,11 @@ export default function ProgressPanel({ memberId }: { memberId: string }) {
   ].filter((g) => g.rows.length > 0);
 
   return (
-    <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden mt-6">
-      <div className="px-4 py-3 border-b border-[#1E2D45] flex items-center justify-between gap-3 flex-wrap">
+    <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden mt-6">
+      <div className="px-4 py-3 border-b border-[#232D28] flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <p className="text-[#E6EDF7] font-semibold text-sm">Fitness & Progress</p>
-          <p className="text-xs text-[#8A97B2] mt-0.5">
+          <p className="text-[#E6EDEA] font-semibold text-sm">Fitness & Progress</p>
+          <p className="text-xs text-[#8A9791] mt-0.5">
             {progress?.assessment_count
               ? `${progress.assessment_count} assessment${
                   progress.assessment_count === 1 ? "" : "s"
@@ -371,13 +371,13 @@ export default function ProgressPanel({ memberId }: { memberId: string }) {
           </div>
         )}
         {notice && (
-          <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C] mb-4">
+          <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399] mb-4">
             {notice}
           </div>
         )}
 
         {recording && (
-          <form onSubmit={handleRecord} className="mb-6 pb-6 border-b border-[#1E2D45]">
+          <form onSubmit={handleRecord} className="mb-6 pb-6 border-b border-[#232D28]">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div>
                 <label className={labelClass} htmlFor="asm-height">
@@ -447,7 +447,7 @@ export default function ProgressPanel({ memberId }: { memberId: string }) {
             <button type="submit" className={primaryBtn} disabled={busy}>
               {busy ? "Saving…" : "Save assessment"}
             </button>
-            <p className="text-xs text-[#8A97B2] mt-2">
+            <p className="text-xs text-[#8A9791] mt-2">
               Blank fields are simply not recorded. BMI is calculated for you.
             </p>
           </form>
@@ -459,11 +459,11 @@ export default function ProgressPanel({ memberId }: { memberId: string }) {
             been measured — reload in a moment.
           </p>
         ) : series.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">Nothing measured yet.</p>
+          <p className="p-8 text-center text-sm text-[#8A9791]">Nothing measured yet.</p>
         ) : (
           grouped.map((g) => (
             <div key={g.label} className="mb-4 last:mb-0">
-              <p className="text-xs uppercase tracking-wider text-[#8A97B2] mb-1">{g.label}</p>
+              <p className="text-xs uppercase tracking-wider text-[#8A9791] mb-1">{g.label}</p>
               {g.rows.map((s) => (
                 <SeriesRow
                   key={s.metric}

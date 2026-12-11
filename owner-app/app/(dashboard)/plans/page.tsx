@@ -9,9 +9,9 @@ type SearchParams = Promise<SearchParamsObj>;
 function activeBadge(isActive: 0 | 1): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   if (isActive === 1) {
-    return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+    return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
   }
-  return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+  return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
 }
 
 function formatCurrency(value?: number): string {
@@ -46,51 +46,51 @@ export default async function PlansPage({
     <div>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Membership Plans</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Membership Plans</h1>
         <a
           href="/plans/new"
-          className="inline-flex items-center px-4 py-2 bg-[#22D38C] text-[#0B1220] text-sm font-semibold rounded-lg hover:bg-[#5EEAD4] transition-colors"
+          className="inline-flex items-center px-4 py-2 bg-[#34D399] text-[#0B100E] text-sm font-semibold rounded-lg hover:bg-[#6EE7B7] transition-colors"
         >
           Add Plan
         </a>
       </div>
 
       {/* Table */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {plans.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No membership plans found</p>
             <p className="text-sm mt-1">Add your first plan to get started.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Plan Name
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Duration (Days)
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Amount
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Status
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {plans.map((plan) => (
                   <tr
                     key={plan.name}
-                    className="border-b border-[#1E2D45] hover:bg-[#1A2540] transition-colors cursor-pointer"
+                    className="border-b border-[#232D28] hover:bg-[#1A211E] transition-colors cursor-pointer"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/plans/${encodeURIComponent(plan.name)}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7] font-medium"
+                        className="block w-full h-full text-sm text-[#E6EDEA] font-medium"
                       >
                         {plan.plan_name}
                       </a>
@@ -98,7 +98,7 @@ export default async function PlansPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/plans/${encodeURIComponent(plan.name)}`}
-                        className="block w-full h-full text-sm text-[#8A97B2]"
+                        className="block w-full h-full text-sm text-[#8A9791]"
                       >
                         {plan.duration_in_days ?? "—"}
                       </a>
@@ -106,7 +106,7 @@ export default async function PlansPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/plans/${encodeURIComponent(plan.name)}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7]"
+                        className="block w-full h-full text-sm text-[#E6EDEA]"
                       >
                         {formatCurrency(plan.amount)}
                       </a>

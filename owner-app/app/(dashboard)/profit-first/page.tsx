@@ -42,10 +42,10 @@ function pctSigned(v: number | null | undefined): string {
 // Underfunding Profit/Owner's Pay/Tax is the concern; OVERspending OpEx is the
 // concern. Colour the gap accordingly instead of by raw sign.
 function gapColor(row: AssessmentRow): string {
-  if (row.gap === null || row.gap === undefined) return "text-[#8A97B2]";
+  if (row.gap === null || row.gap === undefined) return "text-[#8A9791]";
   const attention =
     row.bucket === "Operating Expenses" ? row.gap > 0 : row.gap < 0;
-  return attention ? "text-[#F87171]" : "text-[#22D38C]";
+  return attention ? "text-[#F87171]" : "text-[#34D399]";
 }
 
 // ── page ────────────────────────────────────────────────────────────────────
@@ -93,22 +93,22 @@ export default async function ProfitFirstPage({
           {(dash.reserves ?? []).map((r) => (
             <div
               key={r.role}
-              className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-4"
+              className="bg-[#131A17] border border-[#232D28] rounded-xl p-4"
             >
-              <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1 truncate">
+              <p className="text-[#8A9791] text-xs uppercase tracking-wider mb-1 truncate">
                 {r.role} reserve
               </p>
-              <p className="text-[#E6EDF7] text-xl font-bold tabular-nums">
+              <p className="text-[#E6EDEA] text-xl font-bold tabular-nums">
                 {money(r.balance)}
               </p>
             </div>
           ))}
         </div>
       )}
-      <p className="text-[#8A97B2] text-xs">
+      <p className="text-[#8A9791] text-xs">
         {dash.next_sweep_date ? (
           <>
-            Next sweep: <span className="text-[#E6EDF7]">{dash.next_sweep_date}</span> · allocation
+            Next sweep: <span className="text-[#E6EDEA]">{dash.next_sweep_date}</span> · allocation
             days {dash.allocation_days}
             {dash.auto_create ? " · auto-create on" : ""}
           </>
@@ -122,8 +122,8 @@ export default async function ProfitFirstPage({
   const header = (
     <div className="mb-6 flex items-start justify-between flex-wrap gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Profit First</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Profit First</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Instant Assessment — where your money actually goes vs. where Profit First
           says it should.
         </p>
@@ -131,13 +131,13 @@ export default async function ProfitFirstPage({
       <div className="flex gap-2">
         <Link
           href="/profit-first/reports"
-          className="text-sm font-medium px-3 py-2 rounded-lg text-[#E6EDF7] bg-[#1A2540] border border-[#1E2D45] hover:bg-[#22304d] transition-colors whitespace-nowrap"
+          className="text-sm font-medium px-3 py-2 rounded-lg text-[#E6EDEA] bg-[#1A211E] border border-[#232D28] hover:bg-[#2c3531] transition-colors whitespace-nowrap"
         >
           Reports →
         </Link>
         <Link
           href="/profit-first/sweeps"
-          className="text-sm font-medium px-3 py-2 rounded-lg text-[#E6EDF7] bg-[#1A2540] border border-[#1E2D45] hover:bg-[#22304d] transition-colors whitespace-nowrap"
+          className="text-sm font-medium px-3 py-2 rounded-lg text-[#E6EDEA] bg-[#1A211E] border border-[#232D28] hover:bg-[#2c3531] transition-colors whitespace-nowrap"
         >
           Sweeps →
         </Link>
@@ -151,9 +151,9 @@ export default async function ProfitFirstPage({
     return (
       <div>
         {header}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-8 text-center">
-          <p className="text-[#E6EDF7] text-lg font-medium">Only the owner sees Profit First here</p>
-          <p className="text-[#8A97B2] text-sm mt-2 max-w-md mx-auto">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-8 text-center">
+          <p className="text-[#E6EDEA] text-lg font-medium">Only the owner sees Profit First here</p>
+          <p className="text-[#8A9791] text-sm mt-2 max-w-md mx-auto">
             {extractFrappeError(res.data) ??
               "It covers the whole gym, and your login is limited to your own branch."}
           </p>
@@ -167,13 +167,13 @@ export default async function ProfitFirstPage({
     return (
       <div>
         {header}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-8 text-center">
-          <p className="text-[#E6EDF7] text-lg font-medium">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-8 text-center">
+          <p className="text-[#E6EDEA] text-lg font-medium">
             Profit First isn’t enabled yet
           </p>
-          <p className="text-[#8A97B2] text-sm mt-2 max-w-md mx-auto">
+          <p className="text-[#8A9791] text-sm mt-2 max-w-md mx-auto">
             Turn it on and configure your allocation accounts and Real-Revenue
-            tier bands in <span className="text-[#E6EDF7]">Profit First Settings</span>{" "}
+            tier bands in <span className="text-[#E6EDEA]">Profit First Settings</span>{" "}
             (admin), then your Instant Assessment will appear here.
           </p>
         </div>
@@ -202,8 +202,8 @@ export default async function ProfitFirstPage({
               href={`/profit-first?window=${encodeURIComponent(w)}`}
               className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${
                 active
-                  ? "text-[#E6EDF7] bg-[#1A2540] border border-[#1E2D45]"
-                  : "text-[#8A97B2] hover:text-[#E6EDF7] hover:bg-[#1A2540]"
+                  ? "text-[#E6EDEA] bg-[#1A211E] border border-[#232D28]"
+                  : "text-[#8A9791] hover:text-[#E6EDEA] hover:bg-[#1A211E]"
               }`}
             >
               {w}
@@ -213,29 +213,29 @@ export default async function ProfitFirstPage({
       </div>
 
       {/* Real Revenue header card */}
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5 mb-5">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5 mb-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">
+            <p className="text-[#8A9791] text-xs uppercase tracking-wider mb-1">
               Real Revenue
             </p>
             <p
               className={`text-2xl sm:text-3xl font-bold ${
-                (a.real_revenue ?? 0) < 0 ? "text-[#F87171]" : "text-[#E6EDF7]"
+                (a.real_revenue ?? 0) < 0 ? "text-[#F87171]" : "text-[#E6EDEA]"
               }`}
             >
               {money(a.real_revenue)}
             </p>
-            <p className="text-[#8A97B2] text-xs mt-1">
+            <p className="text-[#8A9791] text-xs mt-1">
               Top-Line {money(a.topline)} − Pass-Through {money(a.passthrough)}
             </p>
           </div>
           <div className="flex flex-col items-end gap-1.5 text-xs">
-            <span className="text-[#8A97B2]">
+            <span className="text-[#8A9791]">
               {a.basis} basis · {a.period_label}
             </span>
             {a.tier_code && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[rgba(34,211,140,0.12)] text-[#22D38C] font-medium">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[rgba(52,211,153,0.12)] text-[#34D399] font-medium">
                 Tier {a.tier_code}
                 {a.tier_provisional ? " · provisional" : ""}
               </span>
@@ -246,8 +246,8 @@ export default async function ProfitFirstPage({
 
       {/* Notice (RR ≤ 0 / no tiers) */}
       {a.notice && (
-        <div className="bg-[rgba(138,151,178,0.06)] border border-[#1E2D45] rounded-xl p-4 mb-5">
-          <p className="text-[#8A97B2] text-sm">{a.notice}</p>
+        <div className="bg-[rgba(138,151,145,0.06)] border border-[#232D28] rounded-xl p-4 mb-5">
+          <p className="text-[#8A9791] text-sm">{a.notice}</p>
         </div>
       )}
 
@@ -265,11 +265,11 @@ export default async function ProfitFirstPage({
 
       {/* Assessment table */}
       {a.applicable && rows.length > 0 && (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden mb-5">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden mb-5">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Account</th>
                   <th className="text-right font-medium px-4 py-3">Actual ₹</th>
                   <th className="text-right font-medium px-4 py-3">CAP %</th>
@@ -283,30 +283,30 @@ export default async function ProfitFirstPage({
                 {rows.map((row) => (
                   <tr
                     key={row.bucket}
-                    className="border-b border-[#1A2540] last:border-0"
+                    className="border-b border-[#1A211E] last:border-0"
                   >
                     <td className="px-4 py-3">
-                      <span className="text-[#E6EDF7] font-medium">{row.bucket}</span>
+                      <span className="text-[#E6EDEA] font-medium">{row.bucket}</span>
                       {row.bucket === "Profit" && (
-                        <span className="block text-[#8A97B2] text-xs mt-0.5">
+                        <span className="block text-[#8A9791] text-xs mt-0.5">
                           Undistributed cash (residual)
                         </span>
                       )}
                     </td>
                     <td
                       className={`px-4 py-3 text-right tabular-nums ${
-                        row.actual < 0 ? "text-[#F87171]" : "text-[#E6EDF7]"
+                        row.actual < 0 ? "text-[#F87171]" : "text-[#E6EDEA]"
                       }`}
                     >
                       {money(row.actual)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#8A97B2]">
+                    <td className="px-4 py-3 text-right tabular-nums text-[#8A9791]">
                       {pct(row.cap_pct)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#8A97B2]">
+                    <td className="px-4 py-3 text-right tabular-nums text-[#8A9791]">
                       {pct(row.tap_pct)}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#E6EDF7]">
+                    <td className="px-4 py-3 text-right tabular-nums text-[#E6EDEA]">
                       {money(row.target)}
                     </td>
                     <td className={`px-4 py-3 text-right tabular-nums ${gapColor(row)}`}>
@@ -325,8 +325,8 @@ export default async function ProfitFirstPage({
 
       {/* Pass-through breakdown */}
       {breakdown.length > 0 && (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5 mb-5">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-3">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-5 mb-5">
+          <p className="text-[#8A9791] text-xs uppercase tracking-wider mb-3">
             Pass-Through excluded from Real Revenue
           </p>
           <ul className="space-y-1.5">
@@ -335,8 +335,8 @@ export default async function ProfitFirstPage({
                 key={b.category}
                 className="flex items-center justify-between text-sm"
               >
-                <span className="text-[#E6EDF7] truncate mr-2">{b.category}</span>
-                <span className="text-[#8A97B2] tabular-nums shrink-0">
+                <span className="text-[#E6EDEA] truncate mr-2">{b.category}</span>
+                <span className="text-[#8A9791] tabular-nums shrink-0">
                   {money(b.amount)}
                 </span>
               </li>
@@ -345,7 +345,7 @@ export default async function ProfitFirstPage({
         </div>
       )}
 
-      <p className="text-[#8A97B2] text-xs">
+      <p className="text-[#8A9791] text-xs">
         Read-only and advisory. This assessment moves no money and posts no ledger
         entries. The Profit row is a residual (Real Revenue minus recorded
         expenses) and overstates true profit until Owner’s Pay and Tax spend are

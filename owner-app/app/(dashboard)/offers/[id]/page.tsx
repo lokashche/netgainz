@@ -74,12 +74,12 @@ export default function OfferDetailPage({ params }: { params: Params }) {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
-        <a href="/offers" className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors">
+        <a href="/offers" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Back to Offers
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">{offer?.offer_name ?? id}</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">{offer?.offer_name ?? id}</h1>
         {offer?.disabled === 1 && (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[rgba(138,151,178,0.15)] text-[#8A97B2]">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[rgba(138,151,145,0.15)] text-[#8A9791]">
             Ended
           </span>
         )}
@@ -92,10 +92,10 @@ export default function OfferDetailPage({ params }: { params: Params }) {
       )}
 
       {usage && (
-        <div className="mb-4 rounded-xl border border-[#1E2D45] bg-[#111A2E] p-4 text-sm">
-          <div className="flex flex-wrap gap-x-6 gap-y-1 text-[#8FA3BF]">
+        <div className="mb-4 rounded-xl border border-[#232D28] bg-[#131A17] p-4 text-sm">
+          <div className="flex flex-wrap gap-x-6 gap-y-1 text-[#9CAAA4]">
             <span>
-              Given to <span className="text-[#E6EDF7]">{usage.times_used}</span>{" "}
+              Given to <span className="text-[#E6EDEA]">{usage.times_used}</span>{" "}
               {usage.times_used === 1 ? "member" : "members"}
             </span>
             <span>
@@ -105,7 +105,7 @@ export default function OfferDetailPage({ params }: { params: Params }) {
             </span>
           </div>
           {usage.memberships.length > 0 && (
-            <p className="mt-2 text-xs text-[#8A97B2]">
+            <p className="mt-2 text-xs text-[#8A9791]">
               Most recent: {usage.memberships.slice(0, 3).map((m) => m.member_name || m.name).join(", ")}
             </p>
           )}
@@ -115,8 +115,8 @@ export default function OfferDetailPage({ params }: { params: Params }) {
       {initial ? (
         <OfferForm offerName={id} initial={initial}>
           {offer?.disabled !== 1 && (
-            <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-4 flex items-center justify-between gap-4">
-              <p className="text-sm text-[#8FA3BF]">
+            <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-4 flex items-center justify-between gap-4">
+              <p className="text-sm text-[#9CAAA4]">
                 Stop giving this offer out. Members already on it are not re-priced.
               </p>
               <button
@@ -131,7 +131,7 @@ export default function OfferDetailPage({ params }: { params: Params }) {
           )}
         </OfferForm>
       ) : (
-        !error && <p className="text-sm text-[#8A97B2]">Loading…</p>
+        !error && <p className="text-sm text-[#8A9791]">Loading…</p>
       )}
     </div>
   );

@@ -3,9 +3,9 @@
 import { useBranches } from "@/lib/useBranches";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 /**
  * Stage 10.2 — which branch a record belongs to.
@@ -43,7 +43,7 @@ export default function BranchSelect({
           </option>
         ))}
       </select>
-      {hint && <p className="text-[#8A97B2] text-xs mt-1">{hint}</p>}
+      {hint && <p className="text-[#8A9791] text-xs mt-1">{hint}</p>}
     </div>
   );
 }

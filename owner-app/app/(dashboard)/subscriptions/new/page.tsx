@@ -78,9 +78,9 @@ const MONTHS = [
 
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 function NewSubscriptionForm() {
   const router = useRouter();
@@ -182,13 +182,13 @@ function NewSubscriptionForm() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/subscriptions" className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors">
+        <Link href="/subscriptions" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Back to Subscriptions
         </Link>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Add Subscription</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Add Subscription</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
         {error && (
           <div className="rounded-lg bg-[rgba(248,113,113,0.1)] border border-[#F87171] px-4 py-3 text-sm text-[#F87171]">
             {error}
@@ -279,7 +279,7 @@ function NewSubscriptionForm() {
         {/* WP-11: dates and status are all derived from the ERPNext Sales Invoice
             generated on enrolment. Money is recorded afterwards on the membership
             page ("Record a Payment"), which posts a Payment Entry. */}
-        <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-4 text-sm text-[#8FA3BF]">
+        <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-4 text-sm text-[#9CAAA4]">
           Leave Price blank and this member pays the plan&rsquo;s rate; enter a figure and
           they pay that instead — the invoice follows whichever applies. On save the
           first invoice is raised automatically; record the payment from the
@@ -288,10 +288,10 @@ function NewSubscriptionForm() {
         </div>
 
         {/* Free trial */}
-        <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-4 space-y-3">
+        <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-4 space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-sm font-semibold text-[#E6EDF7]">Free trial</h3>
-            <span className="text-xs text-[#8A97B2]">Uses the plan&rsquo;s setting by default</span>
+            <h3 className="text-sm font-semibold text-[#E6EDEA]">Free trial</h3>
+            <span className="text-xs text-[#8A9791]">Uses the plan&rsquo;s setting by default</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -307,17 +307,17 @@ function NewSubscriptionForm() {
                 className={inputClass}
               />
             </div>
-            <label className="flex items-center gap-2 text-sm text-[#E6EDF7] sm:pt-6">
+            <label className="flex items-center gap-2 text-sm text-[#E6EDEA] sm:pt-6">
               <input
                 type="checkbox"
                 checked={skipTrial}
                 onChange={(e) => setSkipTrial(e.target.checked)}
-                className="accent-[#22D38C]"
+                className="accent-[#34D399]"
               />
               No free trial for this member
             </label>
           </div>
-          <p className="text-xs text-[#8A97B2]">
+          <p className="text-xs text-[#8A9791]">
             Nothing is invoiced while a trial runs. The first invoice is raised the day it
             ends, at the full rate — you don&rsquo;t have to do anything.
           </p>
@@ -358,7 +358,7 @@ function NewSubscriptionForm() {
           />
         </div>
 
-        <p className="text-xs text-[#8A97B2]">
+        <p className="text-xs text-[#8A9791]">
           Balance due, status, and next renewal are calculated automatically on save.
         </p>
 
@@ -367,13 +367,13 @@ function NewSubscriptionForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+            className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
             {submitting ? "Saving…" : "Save Subscription"}
           </button>
           <Link
             href="/subscriptions"
-            className="px-6 py-2.5 text-sm text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+            className="px-6 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
           >
             Cancel
           </Link>

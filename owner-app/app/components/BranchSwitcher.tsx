@@ -46,7 +46,7 @@ export default function BranchSwitcher({ className = "" }: { className?: string 
       aria-label="Branch"
       value={value}
       onChange={(e) => change(e.target.value)}
-      className={`text-sm rounded-lg px-2.5 py-2 bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] focus:outline-none focus:ring-2 focus:ring-[#22D38C] max-w-[8rem] sm:max-w-[11rem] truncate ${className}`}
+      className={`text-sm rounded-lg px-2.5 py-2 bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] focus:outline-none focus:ring-2 focus:ring-[#34D399] max-w-[8rem] sm:max-w-[11rem] truncate ${className}`}
     >
       <option value="">All branches</option>
       {branches.map((b) => (

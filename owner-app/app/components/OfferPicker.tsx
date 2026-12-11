@@ -128,7 +128,7 @@ export default function OfferPicker({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-[#8A97B2]">
+          <p className="mt-1 text-xs text-[#8A9791]">
             Choosing an offer fills in the discount below. What a member was given never
             changes afterwards, even if the offer is edited or ended.
           </p>
@@ -157,14 +157,14 @@ export default function OfferPicker({
             type="button"
             onClick={applyCode}
             disabled={checking || !code.trim()}
-            className="px-4 py-2 text-sm rounded-lg bg-[#1A2540] text-[#E6EDF7] border border-[#1E2D45] hover:bg-[#22D38C] hover:text-[#0B1220] disabled:opacity-50 transition-colors whitespace-nowrap"
+            className="px-4 py-2 text-sm rounded-lg bg-[#1A211E] text-[#E6EDEA] border border-[#232D28] hover:bg-[#34D399] hover:text-[#0B100E] disabled:opacity-50 transition-colors whitespace-nowrap"
           >
             {checking ? "Checking…" : "Apply"}
           </button>
         </div>
         {codeError && <p className="mt-1 text-xs text-[#F87171]">{codeError}</p>}
         {redeemed && (
-          <p className="mt-1 text-xs text-[#22D38C]">
+          <p className="mt-1 text-xs text-[#34D399]">
             {redeemed.coupon_code} applied — {redeemed.offer_name}:{" "}
             {redeemed.discount_type === "Percentage"
               ? `${redeemed.discount_value}% off`

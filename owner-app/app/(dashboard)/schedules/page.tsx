@@ -36,8 +36,8 @@ function fmtTime(t?: string): string {
 function activeBadge(active: 0 | 1): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   return active === 1
-    ? `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`
-    : `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+    ? `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`
+    : `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
 }
 
 export default async function SchedulesPage({
@@ -92,15 +92,15 @@ export default async function SchedulesPage({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-2">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">{singular} Schedules</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">{singular} Schedules</h1>
         <a
           href="/schedules/new"
-          className="inline-flex items-center px-4 py-2 bg-[#22D38C] text-[#0B1220] text-sm font-semibold rounded-lg hover:bg-[#5EEAD4] transition-colors"
+          className="inline-flex items-center px-4 py-2 bg-[#34D399] text-[#0B100E] text-sm font-semibold rounded-lg hover:bg-[#6EE7B7] transition-colors"
         >
           New Schedule
         </a>
       </div>
-      <p className="text-sm text-[#8A97B2] mb-6">
+      <p className="text-sm text-[#8A9791] mb-6">
         Define a recurring {singular.toLowerCase()} once — the upcoming sessions are created
         automatically.
       </p>
@@ -112,19 +112,19 @@ export default async function SchedulesPage({
           name="q"
           defaultValue={q}
           placeholder="Search by title…"
-          className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C]"
+          className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399]"
         />
         <button
           type="submit"
-          className="px-3 py-2 text-sm bg-[#1A2540] text-[#E6EDF7] border border-[#1E2D45] hover:bg-[#22D38C] hover:text-[#0B1220] rounded-lg transition-colors"
+          className="px-3 py-2 text-sm bg-[#1A211E] text-[#E6EDEA] border border-[#232D28] hover:bg-[#34D399] hover:text-[#0B100E] rounded-lg transition-colors"
         >
           Search
         </button>
       </form>
 
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {schedules.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No schedules yet</p>
             <p className="text-sm mt-1">
               Create one to auto-generate recurring {singular.toLowerCase()} sessions.
@@ -132,46 +132,46 @@ export default async function SchedulesPage({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Title
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Coach
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Time
                   </th>
-                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Days
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Active
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {schedules.map((s) => (
-                  <tr key={s.name} className="hover:bg-[#1A2540] transition-colors cursor-pointer">
+                  <tr key={s.name} className="hover:bg-[#1A211E] transition-colors cursor-pointer">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#E6EDF7]">
+                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#E6EDEA]">
                         {s.title}
                       </a>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#8A97B2]">
+                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#8A9791]">
                         {s.coach ?? "—"}
                       </a>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#E6EDF7]">
+                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#E6EDEA]">
                         {fmtTime(s.start_time)}
                       </a>
                     </td>
                     <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
-                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#8A97B2]">
+                      <a href={`/schedules/${s.name}`} className="block w-full h-full text-sm text-[#8A9791]">
                         {daysSummary(s)}
                       </a>
                     </td>

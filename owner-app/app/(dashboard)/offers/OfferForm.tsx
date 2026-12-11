@@ -6,9 +6,9 @@ import { extractFrappeError } from "@/lib/frappe";
 import type { MembershipPlan, Offer, OfferDuration } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const DURATIONS: { value: OfferDuration; hint: string }[] = [
   { value: "First invoice only", hint: "A joining offer — the next invoice bills the full rate." },
@@ -141,7 +141,7 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8 space-y-5"
+      className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5"
     >
       {error && (
         <div className="rounded-lg bg-[rgba(248,113,113,0.1)] border border-[#F87171] px-4 py-3 text-sm text-[#F87171]">
@@ -149,7 +149,7 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
         </div>
       )}
       {saved && (
-        <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C]">
+        <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399]">
           Saved. Members already on this offer keep the rate they were given.
         </div>
       )}
@@ -167,7 +167,7 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
           disabled={Boolean(offerName)}
         />
         {offerName && (
-          <p className="mt-1 text-xs text-[#8A97B2]">
+          <p className="mt-1 text-xs text-[#8A9791]">
             The name is how memberships refer to this offer, so it cannot be changed here.
           </p>
         )}
@@ -234,7 +234,7 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
             </option>
           ))}
         </select>
-        {durationHint && <p className="mt-1 text-xs text-[#8A97B2]">{durationHint}</p>}
+        {durationHint && <p className="mt-1 text-xs text-[#8A9791]">{durationHint}</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -270,38 +270,38 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
             placeholder="No limit"
             className={inputClass}
           />
-          <p className="mt-1 text-xs text-[#8A97B2]">e.g. 50 for &ldquo;first 50 members&rdquo;.</p>
+          <p className="mt-1 text-xs text-[#8A9791]">e.g. 50 for &ldquo;first 50 members&rdquo;.</p>
         </div>
       </div>
 
       <div>
         <label className={labelClass}>Plans</label>
-        <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-3 space-y-2">
+        <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-3 space-y-2">
           {plans.length === 0 ? (
-            <p className="text-sm text-[#8A97B2]">No active plans yet.</p>
+            <p className="text-sm text-[#8A9791]">No active plans yet.</p>
           ) : (
             plans.map((plan) => (
-              <label key={plan.name} className="flex items-center gap-2 text-sm text-[#E6EDF7]">
+              <label key={plan.name} className="flex items-center gap-2 text-sm text-[#E6EDEA]">
                 <input
                   type="checkbox"
                   checked={values.plans.includes(plan.name)}
                   onChange={() => togglePlan(plan.name)}
-                  className="accent-[#22D38C]"
+                  className="accent-[#34D399]"
                 />
                 {plan.plan_name}
               </label>
             ))
           )}
-          <p className="text-xs text-[#8A97B2] pt-1">
+          <p className="text-xs text-[#8A9791] pt-1">
             Tick none to run the offer on every plan.
           </p>
         </div>
       </div>
 
-      <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-4 space-y-4">
+      <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-4 space-y-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#E6EDF7]">Coupon code</h3>
-          <span className="text-xs text-[#8A97B2]">Optional</span>
+          <h3 className="text-sm font-semibold text-[#E6EDEA]">Coupon code</h3>
+          <span className="text-xs text-[#8A9791]">Optional</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -326,7 +326,7 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
             />
           </div>
         </div>
-        <p className="text-xs text-[#8A97B2]">
+        <p className="text-xs text-[#8A9791]">
           Give the offer a code and it stops appearing in the list at enrolment — a member
           has to quote the code to get it. Capitals and spaces do not matter.
         </p>
@@ -338,13 +338,13 @@ export default function OfferForm({ offerName, initial, children }: OfferFormPro
         <button
           type="submit"
           disabled={submitting}
-          className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+          className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
         >
           {submitting ? "Saving…" : offerName ? "Save Offer" : "Create Offer"}
         </button>
         <a
           href="/offers"
-          className="px-6 py-2.5 text-sm text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+          className="px-6 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
         >
           Cancel
         </a>

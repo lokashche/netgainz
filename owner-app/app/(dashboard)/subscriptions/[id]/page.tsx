@@ -29,36 +29,36 @@ type Params = Promise<{ id: string }>;
 const PAYMENT_MODES = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const readonlyClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm bg-[#0B1220] border border-[#1E2D45] text-[#8A97B2]";
+  "w-full px-3 py-2.5 rounded-lg text-sm bg-[#0B100E] border border-[#232D28] text-[#8A9791]";
 
 function statusBadge(status: SubscriptionStatus): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   switch (status) {
     case "Paid":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
     case "Trial":
       // On a free trial: training, not yet billed.
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Pending":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     case "Overdue":
       return `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`;
     case "Partial":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Cancelled":
       // OP-3: terminal — billing stopped, nothing renews.
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     case "Written Off":
       // Not "Paid": nobody paid. The receivable was given up as uncollectable.
       return `${base} bg-[rgba(251,191,36,0.15)] text-[#FBBF24]`;
     default: {
       const _exhaustive: never = status;
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2] /* ${_exhaustive} */`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791] /* ${_exhaustive} */`;
     }
   }
 }
@@ -479,7 +479,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24 text-[#8A97B2] text-sm">
+      <div className="flex items-center justify-center py-24 text-[#8A9791] text-sm">
         Loading…
       </div>
     );
@@ -488,45 +488,45 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/subscriptions" className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors">
+        <Link href="/subscriptions" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Back to Subscriptions
         </Link>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Subscription</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Subscription</h1>
       </div>
 
       {/* Read-only info row */}
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-4 mb-6 flex flex-wrap items-center gap-4">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-4 mb-6 flex flex-wrap items-center gap-4">
         <div>
-          <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">Sub ID</p>
-          <span className="font-mono text-[#5EEAD4] text-sm">{subName}</span>
+          <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">Sub ID</p>
+          <span className="font-mono text-[#6EE7B7] text-sm">{subName}</span>
         </div>
         <div>
-          <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">Status</p>
+          <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">Status</p>
           <span className={statusBadge(subStatus)}>{subStatus}</span>
         </div>
         <div>
-          <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">Balance Due</p>
-          <span className={`text-lg font-bold ${balanceDue > 0 ? "text-[#F87171]" : "text-[#22D38C]"}`}>
+          <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">Balance Due</p>
+          <span className={`text-lg font-bold ${balanceDue > 0 ? "text-[#F87171]" : "text-[#34D399]"}`}>
             {formatCurrency(balanceDue)}
           </span>
         </div>
         {overdueDays > 0 && (
           <div>
-            <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">Overdue Days</p>
+            <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">Overdue Days</p>
             <span className="text-[#F87171] font-semibold text-sm">{overdueDays} days</span>
           </div>
         )}
         {(refundCtx?.credited ?? 0) > 0 && (
           <div>
-            <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">Refunded</p>
-            <span className="text-[#5EEAD4] font-semibold text-sm">
+            <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">Refunded</p>
+            <span className="text-[#6EE7B7] font-semibold text-sm">
               {formatCurrency(refundCtx?.credited)}
             </span>
           </div>
         )}
         {(writeOffCtx?.written_off ?? 0) > 0 && (
           <div>
-            <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">Written Off</p>
+            <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">Written Off</p>
             <span className="text-[#FBBF24] font-semibold text-sm">
               {formatCurrency(writeOffCtx?.written_off)}
             </span>
@@ -534,8 +534,8 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
         )}
         {(advance?.balance ?? 0) > 0 && (
           <div>
-            <p className="text-xs text-[#8A97B2] uppercase tracking-wider mb-1">On Account</p>
-            <span className="text-[#22D38C] font-semibold text-sm">
+            <p className="text-xs text-[#8A9791] uppercase tracking-wider mb-1">On Account</p>
+            <span className="text-[#34D399] font-semibold text-sm">
               {formatCurrency(advance?.balance)}
             </span>
           </div>
@@ -571,14 +571,14 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
         {error && (
           <div className="rounded-lg bg-[rgba(248,113,113,0.1)] border border-[#F87171] px-4 py-3 text-sm text-[#F87171]">
             {error}
           </div>
         )}
         {success && (
-          <div className="rounded-lg bg-[rgba(34,211,140,0.1)] border border-[#22D38C] px-4 py-3 text-sm text-[#22D38C]">
+          <div className="rounded-lg bg-[rgba(52,211,153,0.1)] border border-[#34D399] px-4 py-3 text-sm text-[#34D399]">
             Subscription updated successfully.
           </div>
         )}
@@ -619,8 +619,8 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
         </div>
 
         {trialEndsOn && (
-          <div className="rounded-lg border border-[#5EEAD4] bg-[rgba(94,234,212,0.08)] p-4 text-sm text-[#8FA3BF]">
-            Free trial until <span className="text-[#E6EDF7]">{trialEndsOn}</span>. Nothing is
+          <div className="rounded-lg border border-[#6EE7B7] bg-[rgba(110,231,183,0.08)] p-4 text-sm text-[#9CAAA4]">
+            Free trial until <span className="text-[#E6EDEA]">{trialEndsOn}</span>. Nothing is
             invoiced while it runs — the first invoice is raised the next day, at the full
             rate, automatically.
           </div>
@@ -646,18 +646,18 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
           labelClassName={labelClass}
         />
 
-        <p className="text-xs text-[#8A97B2]">
+        <p className="text-xs text-[#8A9791]">
           A changed discount applies to the NEXT invoice — one already raised keeps the
           figures it was billed at.
         </p>
 
         {discountHistory.length > 0 && (
-          <div className="rounded-lg border border-[#1E2D45] bg-[#0F1B2D] p-4">
-            <h3 className="text-sm font-semibold text-[#E6EDF7] mb-2">Discount history</h3>
-            <ul className="space-y-2 text-sm text-[#8FA3BF]">
+          <div className="rounded-lg border border-[#232D28] bg-[#0F1512] p-4">
+            <h3 className="text-sm font-semibold text-[#E6EDEA] mb-2">Discount history</h3>
+            <ul className="space-y-2 text-sm text-[#9CAAA4]">
               {discountHistory.map((h) => (
                 <li key={h.name} className="flex flex-wrap gap-x-2">
-                  <span className="text-[#E6EDF7]">{h.action}</span>
+                  <span className="text-[#E6EDEA]">{h.action}</span>
                   <span>
                     {h.action === "Removed"
                       ? `${h.previous_type ?? ""} ${h.previous_value ?? ""}`.trim()
@@ -666,19 +666,19 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
                       ? ` (was ${h.previous_value})`
                       : ""}
                   </span>
-                  {h.offer && <span className="text-[#5EEAD4]">via {h.offer}</span>}
+                  {h.offer && <span className="text-[#6EE7B7]">via {h.offer}</span>}
                   {h.approved === 1 && <span className="text-[#FBBF24]">owner-approved</span>}
-                  <span className="text-[#8A97B2]">
+                  <span className="text-[#8A9791]">
                     · {h.granted_by ?? "—"} · {h.creation?.slice(0, 16)}
                   </span>
-                  {h.reason && <span className="w-full text-xs text-[#8A97B2]">{h.reason}</span>}
+                  {h.reason && <span className="w-full text-xs text-[#8A9791]">{h.reason}</span>}
                 </li>
               ))}
             </ul>
           </div>
         )}
 
-        <hr className="border-[#1E2D45]" />
+        <hr className="border-[#232D28]" />
 
         {/* Collected so far / dates — all derived from the invoice, not editable */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -696,7 +696,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
           </div>
         </div>
 
-        <hr className="border-[#1E2D45]" />
+        <hr className="border-[#232D28]" />
 
         {/* WP-10: this member's own payment terms, changeable after they joined */}
         <PaymentTermsPanel
@@ -707,12 +707,12 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
 
         {/* Installment schedule — the same obligations the backend bills against */}
         {obligations.length > 1 && (
-          <div className="rounded-lg border border-[#1E2D45] p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-[#E5EDF7]">Installments</h3>
+          <div className="rounded-lg border border-[#232D28] p-4 space-y-3">
+            <h3 className="text-sm font-semibold text-[#E6EDEA]">Installments</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-[#8FA3BF]">
+                  <tr className="text-left text-[#9CAAA4]">
                     <th className="py-1 pr-4 font-medium">#</th>
                     <th className="py-1 pr-4 font-medium">Due</th>
                     <th className="py-1 pr-4 font-medium text-right">Amount</th>
@@ -725,8 +725,8 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
                     const overdue =
                       !paid && !!o.due_date && new Date(o.due_date) < new Date();
                     return (
-                      <tr key={o.idx} className="border-t border-[#1E2D45]">
-                        <td className="py-2 pr-4 text-[#8FA3BF]">{o.idx}</td>
+                      <tr key={o.idx} className="border-t border-[#232D28]">
+                        <td className="py-2 pr-4 text-[#9CAAA4]">{o.idx}</td>
                         <td className="py-2 pr-4">{o.due_date ?? "—"}</td>
                         <td className="py-2 pr-4 text-right">
                           {formatCurrency(o.amount)}
@@ -735,10 +735,10 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
                           <span
                             className={
                               paid
-                                ? "text-[#22D38C]"
+                                ? "text-[#34D399]"
                                 : overdue
                                   ? "text-[#F87171]"
-                                  : "text-[#8FA3BF]"
+                                  : "text-[#9CAAA4]"
                             }
                           >
                             {paid ? "Paid" : overdue ? "Overdue" : "Due"}
@@ -754,11 +754,11 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
         )}
 
         {/* Record a payment — posts a real Payment Entry */}
-        <div className="rounded-lg border border-[#1E2D45] p-4 space-y-4">
+        <div className="rounded-lg border border-[#232D28] p-4 space-y-4">
           <div className="flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold text-[#E5EDF7]">Record a Payment</h3>
+            <h3 className="text-sm font-semibold text-[#E6EDEA]">Record a Payment</h3>
             {balanceDue > 0 && (
-              <span className="text-xs text-[#8FA3BF]">
+              <span className="text-xs text-[#9CAAA4]">
                 {formatCurrency(balanceDue)} outstanding
               </span>
             )}
@@ -806,12 +806,12 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
 
           {/* Paying ahead: the excess is parked on the member's account and is
               claimed by the next period's invoice. It is not revenue until then. */}
-          <label className="flex items-center gap-2 text-sm text-[#8FA3BF]">
+          <label className="flex items-center gap-2 text-sm text-[#9CAAA4]">
             <input
               type="checkbox"
               checked={payAhead}
               onChange={(e) => setPayAhead(e.target.checked)}
-              className="accent-[#22D38C]"
+              className="accent-[#34D399]"
             />
             Member is paying ahead — keep anything over the balance on their account
           </label>
@@ -821,7 +821,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
               type="button"
               onClick={handleRecordPayment}
               disabled={paying || (balanceDue <= 0 && !payAhead) || !payAmount || !payDate}
-              className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+              className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
             >
               {paying ? "Recording…" : "Record Payment"}
             </button>
@@ -831,7 +831,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
                 type="button"
                 onClick={handleApplyAdvance}
                 disabled={advanceBusy || balanceDue <= 0}
-                className="border border-[#22D38C] text-[#22D38C] rounded-lg py-2 px-4 text-sm hover:bg-[rgba(34,211,140,0.1)] disabled:opacity-50 transition-colors"
+                className="border border-[#34D399] text-[#34D399] rounded-lg py-2 px-4 text-sm hover:bg-[rgba(52,211,153,0.1)] disabled:opacity-50 transition-colors"
               >
                 {advanceBusy
                   ? "Applying…"
@@ -841,7 +841,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
           </div>
 
           {(advance?.advances?.length ?? 0) > 0 && (
-            <p className="text-xs text-[#8FA3BF]">
+            <p className="text-xs text-[#9CAAA4]">
               On account:{" "}
               {advance?.advances
                 .map((a) => `${formatCurrency(a.unapplied)} taken ${a.posting_date}`)
@@ -854,10 +854,10 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
         {/* Give money back — a credit note, plus the cash when there is any to
             return. Owner-only; the backend enforces that too. */}
         {caps?.can_refund && refundCtx?.sales_invoice && (
-          <div className="rounded-lg border border-[#1E2D45] p-4 space-y-4">
+          <div className="rounded-lg border border-[#232D28] p-4 space-y-4">
             <div className="flex items-baseline justify-between">
-              <h3 className="text-sm font-semibold text-[#E5EDF7]">Refund or Waive</h3>
-              <span className="text-xs text-[#8FA3BF]">
+              <h3 className="text-sm font-semibold text-[#E6EDEA]">Refund or Waive</h3>
+              <span className="text-xs text-[#9CAAA4]">
                 {formatCurrency(refundCtx.refundable)} still creditable
               </span>
             </div>
@@ -897,16 +897,16 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-[#8FA3BF]">
+            <label className="flex items-center gap-2 text-sm text-[#9CAAA4]">
               <input
                 type="checkbox"
                 checked={refundCash}
                 onChange={(e) => setRefundCash(e.target.checked)}
-                className="accent-[#22D38C]"
+                className="accent-[#34D399]"
               />
               Hand the cash back (leave off to only cancel the charge)
             </label>
-            <p className="text-xs text-[#8FA3BF]">
+            <p className="text-xs text-[#9CAAA4]">
               {refundCtx.collected > 0
                 ? "Money that leaves the bank also leaves your Profit First figures for that date."
                 : "Nothing has been collected on this invoice, so this only cancels the charge — no cash moves."}
@@ -923,7 +923,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
                 Number(refundAmount) <= 0 ||
                 refundCtx.refundable <= 0
               }
-              className="border border-[#5EEAD4] text-[#5EEAD4] rounded-lg py-2 px-5 text-sm hover:bg-[rgba(94,234,212,0.1)] disabled:opacity-50 transition-colors"
+              className="border border-[#6EE7B7] text-[#6EE7B7] rounded-lg py-2 px-5 text-sm hover:bg-[rgba(110,231,183,0.1)] disabled:opacity-50 transition-colors"
             >
               {refunding ? "Recording…" : "Record Refund"}
             </button>
@@ -932,10 +932,10 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
 
         {/* Give up on dues that will never arrive. A loss, not a collection. */}
         {caps?.can_write_off && (writeOffCtx?.outstanding ?? 0) > 0 && (
-          <div className="rounded-lg border border-[#1E2D45] p-4 space-y-4">
+          <div className="rounded-lg border border-[#232D28] p-4 space-y-4">
             <div className="flex items-baseline justify-between">
-              <h3 className="text-sm font-semibold text-[#E5EDF7]">Write Off Uncollectable Dues</h3>
-              <span className="text-xs text-[#8FA3BF]">
+              <h3 className="text-sm font-semibold text-[#E6EDEA]">Write Off Uncollectable Dues</h3>
+              <span className="text-xs text-[#9CAAA4]">
                 {formatCurrency(writeOffCtx?.outstanding)} outstanding
               </span>
             </div>
@@ -966,7 +966,7 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
               </div>
             </div>
 
-            <p className="text-xs text-[#8FA3BF]">
+            <p className="text-xs text-[#9CAAA4]">
               Books the balance as a bad-debt expense and stops chasing it. No money
               is collected, so your Profit First figures do not change.
             </p>
@@ -1001,13 +1001,13 @@ export default function SubscriptionDetailPage({ params }: { params: Params }) {
             <button
               type="submit"
               disabled={submitting}
-              className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+              className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
             >
               {submitting ? "Saving…" : "Save Changes"}
             </button>
             <Link
               href="/subscriptions"
-              className="px-5 py-2 text-sm text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+              className="px-5 py-2 text-sm text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
             >
               Cancel
             </Link>

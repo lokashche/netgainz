@@ -61,7 +61,7 @@ function Collect({ row, onDone }: { row: DueRow; onDone: () => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#22D38C] text-[#0B1220] hover:bg-[#1CB877]"
+        className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#34D399] text-[#0B100E] hover:bg-[#2BC389]"
       >
         Collect
       </button>
@@ -74,13 +74,13 @@ function Collect({ row, onDone }: { row: DueRow; onDone: () => void }) {
         type="number"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
-        className="w-24 px-2 py-1.5 rounded-md text-xs bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7]"
+        className="w-24 px-2 py-1.5 rounded-md text-xs bg-[#1A211E] border border-[#232D28] text-[#E6EDEA]"
         aria-label="Amount"
       />
       <select
         value={mode}
         onChange={(e) => setMode(e.target.value)}
-        className="px-2 py-1.5 rounded-md text-xs bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7]"
+        className="px-2 py-1.5 rounded-md text-xs bg-[#1A211E] border border-[#232D28] text-[#E6EDEA]"
         aria-label="Payment mode"
       >
         {PAYMENT_MODES.map((m) => (
@@ -93,7 +93,7 @@ function Collect({ row, onDone }: { row: DueRow; onDone: () => void }) {
         type="button"
         onClick={submit}
         disabled={busy}
-        className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#22D38C] text-[#0B1220] disabled:opacity-40"
+        className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[#34D399] text-[#0B100E] disabled:opacity-40"
       >
         {busy ? "…" : "Save"}
       </button>
@@ -103,7 +103,7 @@ function Collect({ row, onDone }: { row: DueRow; onDone: () => void }) {
           setOpen(false);
           setError("");
         }}
-        className="px-2 py-1.5 rounded-md text-xs text-[#8A97B2] hover:text-[#E6EDF7]"
+        className="px-2 py-1.5 rounded-md text-xs text-[#8A9791] hover:text-[#E6EDEA]"
       >
         Cancel
       </button>
@@ -131,23 +131,23 @@ function Bucket({
 }) {
   if (!rows.length) return null;
   return (
-    <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden mb-6">
+    <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden mb-6">
       <div
-        className="px-4 py-3 border-b border-[#1E2D45] flex items-baseline justify-between gap-3 flex-wrap"
+        className="px-4 py-3 border-b border-[#232D28] flex items-baseline justify-between gap-3 flex-wrap"
         style={{ backgroundColor: `${accent}1F` }}
       >
         <div>
           <h2 className="text-sm font-semibold" style={{ color: accent }}>
             {title} ({rows.length})
           </h2>
-          <p className="text-[#8A97B2] text-xs mt-0.5">{blurb}</p>
+          <p className="text-[#8A9791] text-xs mt-0.5">{blurb}</p>
         </div>
-        <span className="text-lg font-bold text-[#E6EDF7] tabular-nums">{money(total)}</span>
+        <span className="text-lg font-bold text-[#E6EDEA] tabular-nums">{money(total)}</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+            <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
               <th className="text-left font-medium px-4 py-3">Member</th>
               <th className="text-left font-medium px-4 py-3">Due</th>
               {showLate && (
@@ -161,20 +161,20 @@ function Bucket({
             {rows.map((r, i) => (
               <tr
                 key={`${r.membership}-${r.due_date}-${i}`}
-                className="border-b border-[#1E2D45] last:border-0"
+                className="border-b border-[#232D28] last:border-0"
               >
                 <td className="px-4 py-3">
                   <Link
                     href={`/subscriptions/${encodeURIComponent(r.membership)}`}
-                    className="text-[#E6EDF7] hover:text-[#22D38C]"
+                    className="text-[#E6EDEA] hover:text-[#34D399]"
                   >
                     {r.member_name ?? r.member}
                   </Link>
                   {r.membership_plan && (
-                    <span className="text-[#8A97B2] text-xs"> · {r.membership_plan}</span>
+                    <span className="text-[#8A9791] text-xs"> · {r.membership_plan}</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-[#8A97B2] whitespace-nowrap">
+                <td className="px-4 py-3 text-[#8A9791] whitespace-nowrap">
                   {fmtDate(r.due_date)}
                 </td>
                 {showLate && (
@@ -185,7 +185,7 @@ function Bucket({
                     {r.days_late} days
                   </td>
                 )}
-                <td className="px-4 py-3 text-right text-[#E6EDF7] tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 text-right text-[#E6EDEA] tabular-nums whitespace-nowrap">
                   {money(r.outstanding)}
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -227,8 +227,8 @@ export default function CollectionsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-[#E6EDF7] mb-1">Money to collect</h1>
-      <p className="text-[#8A97B2] text-sm mb-6">
+      <h1 className="text-2xl font-bold text-[#E6EDEA] mb-1">Money to collect</h1>
+      <p className="text-[#8A9791] text-sm mb-6">
         One line per payment, not per member — someone paying in parts owes you several
         times over.
       </p>
@@ -239,12 +239,12 @@ export default function CollectionsPage() {
         </div>
       )}
 
-      {loading && !error && <p className="text-[#8A97B2] text-sm">Loading…</p>}
+      {loading && !error && <p className="text-[#8A9791] text-sm">Loading…</p>}
 
       {nothingOwed && (
-        <div className="bg-[rgba(34,211,140,0.06)] border border-[rgba(34,211,140,0.25)] rounded-xl p-6">
-          <p className="text-[#22D38C] font-semibold text-sm">Nothing outstanding.</p>
-          <p className="text-[#8A97B2] text-sm mt-1">
+        <div className="bg-[rgba(52,211,153,0.06)] border border-[rgba(52,211,153,0.25)] rounded-xl p-6">
+          <p className="text-[#34D399] font-semibold text-sm">Nothing outstanding.</p>
+          <p className="text-[#8A9791] text-sm mt-1">
             Every payment due so far has been collected.
           </p>
         </div>
@@ -272,7 +272,7 @@ export default function CollectionsPage() {
           />
           <Bucket
             title={`Coming up (next ${data.within_days} days)`}
-            accent="#5EEAD4"
+            accent="#6EE7B7"
             blurb="Not owed yet — here so nothing takes you by surprise."
             rows={data.due_soon}
             total={data.total_due_soon}

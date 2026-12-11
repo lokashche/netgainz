@@ -17,16 +17,16 @@ import type {
 // each person, so those have to exist first or every row fails on a broken link.
 // The server enforces it — this screen just makes it obvious.
 
-const CARD = "bg-[#111A2E] border border-[#1E2D45] rounded-xl";
+const CARD = "bg-[#131A17] border border-[#232D28] rounded-xl";
 const BTN =
   "px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
 
 function statusColour(status: string): string {
-  if (status === "Complete") return "#22D38C";
+  if (status === "Complete") return "#34D399";
   if (status === "Failed") return "#F87171";
   if (status === "Partial") return "#FBBF24";
-  if (status === "Importing") return "#5EEAD4";
-  return "#8A97B2";
+  if (status === "Importing") return "#6EE7B7";
+  return "#8A9791";
 }
 
 function ProblemList({ problems }: { problems: DataLoadProblem[] }) {
@@ -35,19 +35,19 @@ function ProblemList({ problems }: { problems: DataLoadProblem[] }) {
     <ul className="mt-3 space-y-2">
       {problems.map((p, i) => {
         const isError = p.kind === "error";
-        const colour = isError ? "#F87171" : "#8A97B2";
+        const colour = isError ? "#F87171" : "#8A9791";
         return (
           <li
             key={i}
             className="text-sm rounded-lg px-3 py-2"
             style={{
-              backgroundColor: isError ? "rgba(248,113,113,0.08)" : "rgba(138,151,178,0.08)",
+              backgroundColor: isError ? "rgba(248,113,113,0.08)" : "rgba(138,151,145,0.08)",
               color: colour,
             }}
           >
             {p.message}
             {p.rows.length > 0 && (
-              <span className="text-[#8A97B2]">
+              <span className="text-[#8A9791]">
                 {" "}
                 (line{p.rows.length === 1 ? "" : "s"}{" "}
                 {p.rows.slice(0, 12).join(", ")}
@@ -148,10 +148,10 @@ function StepCard({
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-[#1E2D45] text-[#8A97B2] text-xs flex items-center justify-center font-semibold">
+            <span className="w-6 h-6 rounded-full bg-[#232D28] text-[#8A9791] text-xs flex items-center justify-center font-semibold">
               {index + 1}
             </span>
-            <h2 className="text-[#E6EDF7] font-semibold">{step.label}</h2>
+            <h2 className="text-[#E6EDEA] font-semibold">{step.label}</h2>
             <span
               className="text-xs px-2 py-0.5 rounded-full"
               style={{
@@ -162,11 +162,11 @@ function StepCard({
               {step.status}
             </span>
           </div>
-          {step.blurb && <p className="text-[#8A97B2] text-sm mt-2">{step.blurb}</p>}
+          {step.blurb && <p className="text-[#8A9791] text-sm mt-2">{step.blurb}</p>}
         </div>
         <div className="text-right">
-          <p className="text-[#E6EDF7] text-2xl font-bold">{step.loaded}</p>
-          <p className="text-[#8A97B2] text-xs">in the system</p>
+          <p className="text-[#E6EDEA] text-2xl font-bold">{step.loaded}</p>
+          <p className="text-[#8A9791] text-xs">in the system</p>
         </div>
       </div>
 
@@ -179,7 +179,7 @@ function StepCard({
           </p>
           <ul className="mt-2 space-y-1">
             {(step.failures ?? []).slice(0, 8).map((f, i) => (
-              <li key={i} className="text-[#8A97B2] text-xs">
+              <li key={i} className="text-[#8A9791] text-xs">
                 line {f.rows}: {f.message}
               </li>
             ))}
@@ -195,13 +195,13 @@ function StepCard({
           type="file"
           accept=".csv,text/csv"
           onChange={(e) => pick(e.target.files?.[0] ?? null)}
-          className="text-sm text-[#8A97B2] file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#1E2D45] file:text-[#E6EDF7] hover:file:bg-[#26364F]"
+          className="text-sm text-[#8A9791] file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#232D28] file:text-[#E6EDEA] hover:file:bg-[#2C3531]"
         />
         <button
           type="button"
           onClick={doCheck}
           disabled={!content || checking}
-          className={`${BTN} bg-[#1E2D45] text-[#E6EDF7] hover:bg-[#26364F]`}
+          className={`${BTN} bg-[#232D28] text-[#E6EDEA] hover:bg-[#2C3531]`}
         >
           {checking ? "Checking…" : "Check the file"}
         </button>
@@ -209,7 +209,7 @@ function StepCard({
           type="button"
           onClick={doLoad}
           disabled={blocked || loading}
-          className={`${BTN} bg-[#22D38C] text-[#0B1220] hover:bg-[#1CB877]`}
+          className={`${BTN} bg-[#34D399] text-[#0B100E] hover:bg-[#2BC389]`}
           title={blocked ? "Check the file first" : undefined}
         >
           {loading ? "Loading…" : "Load"}
@@ -218,7 +218,7 @@ function StepCard({
 
       {check && (
         <div className="mt-3">
-          <p className="text-sm" style={{ color: check.ok ? "#22D38C" : "#F87171" }}>
+          <p className="text-sm" style={{ color: check.ok ? "#34D399" : "#F87171" }}>
             {check.ok
               ? `Ready — ${check.total_rows} rows, nothing wrong with them.`
               : `${check.total_rows} rows read, and this needs fixing first:`}
@@ -227,10 +227,10 @@ function StepCard({
         </div>
       )}
 
-      {note && <p className="mt-3 text-[#22D38C] text-sm">{note}</p>}
+      {note && <p className="mt-3 text-[#34D399] text-sm">{note}</p>}
       {error && <p className="mt-3 text-[#F87171] text-sm">{error}</p>}
       {step.required_columns?.length ? (
-        <p className="mt-3 text-[#8A97B2] text-xs">
+        <p className="mt-3 text-[#8A9791] text-xs">
           Required columns: {step.required_columns.join(", ")}
         </p>
       ) : null}
@@ -266,8 +266,8 @@ export default function DataLoadPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold text-[#E6EDF7] mb-1">Load your records</h1>
-      <p className="text-[#8A97B2] text-sm mb-6">
+      <h1 className="text-2xl font-bold text-[#E6EDEA] mb-1">Load your records</h1>
+      <p className="text-[#8A9791] text-sm mb-6">
         Upload the gym&apos;s own lists as CSV files, in this order. Each file is checked
         before anything is written, and uploading the same file twice is safe — rows
         already loaded are left alone.
@@ -280,7 +280,7 @@ export default function DataLoadPage() {
       )}
 
       {steps === null && !error ? (
-        <p className="text-[#8A97B2] text-sm">Loading…</p>
+        <p className="text-[#8A9791] text-sm">Loading…</p>
       ) : (
         <>
           {steps?.map((s, i) => (

@@ -19,7 +19,7 @@ import type {
 } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
 function fmtTime(v: string | null | undefined): string {
   if (!v) return "—";
@@ -46,13 +46,13 @@ function memberBadge(status: MemberStatus): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   switch (status) {
     case "Active":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
     case "Frozen":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     case "Inactive":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     default:
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
   }
 }
 
@@ -158,8 +158,8 @@ export default function CheckInPage() {
   return (
     <div className="max-w-2xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Check-in</h1>
-        <p className="text-sm text-[#8A97B2] mt-1">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Check-in</h1>
+        <p className="text-sm text-[#8A9791] mt-1">
           Search by name, member code or phone — one tap records the visit.
         </p>
       </div>
@@ -184,7 +184,7 @@ export default function CheckInPage() {
           className={`rounded-lg border px-4 py-3 text-sm mb-4 ${
             banner.alert
               ? "bg-[rgba(248,113,113,0.1)] border-[#F87171] text-[#F87171]"
-              : "bg-[rgba(34,211,140,0.1)] border-[#22D38C] text-[#22D38C]"
+              : "bg-[rgba(52,211,153,0.1)] border-[#34D399] text-[#34D399]"
           }`}
         >
           <p className="font-medium">
@@ -213,7 +213,7 @@ export default function CheckInPage() {
       )}
 
       {/* Search */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] p-6">
         <input
           type="text"
           autoFocus
@@ -226,11 +226,11 @@ export default function CheckInPage() {
         {q.trim() && (
           <div className="mt-4">
             {searching ? (
-              <p className="text-sm text-[#8A97B2]">Searching…</p>
+              <p className="text-sm text-[#8A9791]">Searching…</p>
             ) : results.length === 0 ? (
-              <p className="text-sm text-[#8A97B2]">No members match.</p>
+              <p className="text-sm text-[#8A9791]">No members match.</p>
             ) : (
-              <ul className="divide-y divide-[#1E2D45]">
+              <ul className="divide-y divide-[#232D28]">
                 {results.map((r) => (
                   <li
                     key={r.name}
@@ -240,20 +240,20 @@ export default function CheckInPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <Link
                           href={`/members/${r.name}`}
-                          className="text-sm font-medium text-[#E6EDF7] hover:text-[#22D38C] truncate"
+                          className="text-sm font-medium text-[#E6EDEA] hover:text-[#34D399] truncate"
                         >
                           {r.full_name}
                         </Link>
                         <span className={memberBadge(r.status)}>{r.status}</span>
                       </div>
-                      <p className="text-xs text-[#8A97B2] mt-0.5">
+                      <p className="text-xs text-[#8A9791] mt-0.5">
                         <span className="font-mono">{r.name}</span>
                         {r.phone ? ` · ${r.phone}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       {r.checked_in_today && (
-                        <span className="text-xs text-[#5EEAD4]">
+                        <span className="text-xs text-[#6EE7B7]">
                           In since {fmtTime(r.checked_in_today)}
                         </span>
                       )}
@@ -261,7 +261,7 @@ export default function CheckInPage() {
                         type="button"
                         onClick={() => checkIn(r)}
                         disabled={busy}
-                        className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+                        className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
                       >
                         {r.checked_in_today ? "Check in again" : "Check in"}
                       </button>
@@ -275,23 +275,23 @@ export default function CheckInPage() {
       </div>
 
       {/* Today's visits */}
-      <div className="mt-6 bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#1E2D45] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="text-sm font-semibold text-[#E6EDF7]">
+      <div className="mt-6 bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#232D28] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 className="text-sm font-semibold text-[#E6EDEA]">
             Today&apos;s visits ({visits.length})
           </h2>
-          <Link href="/churn-risk" className="text-[#5EEAD4] text-xs hover:underline">
+          <Link href="/churn-risk" className="text-[#6EE7B7] text-xs hover:underline">
             Who hasn&apos;t been coming? →
           </Link>
         </div>
         {visitsLoading ? (
-          <p className="p-4 text-sm text-[#8A97B2]">Loading…</p>
+          <p className="p-4 text-sm text-[#8A9791]">Loading…</p>
         ) : visits.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[#8A97B2]">
+          <p className="p-8 text-center text-sm text-[#8A9791]">
             No check-ins yet today.
           </p>
         ) : (
-          <ul className="divide-y divide-[#1A2540]">
+          <ul className="divide-y divide-[#1A211E]">
             {visits.map((v) => (
               <li
                 key={v.name}
@@ -299,11 +299,11 @@ export default function CheckInPage() {
               >
                 <Link
                   href={`/members/${v.member}`}
-                  className="text-[#E6EDF7] hover:text-[#22D38C] truncate mr-2"
+                  className="text-[#E6EDEA] hover:text-[#34D399] truncate mr-2"
                 >
                   {v.member_name ?? v.member}
                 </Link>
-                <span className="text-[#8A97B2] text-xs shrink-0 tabular-nums">
+                <span className="text-[#8A9791] text-xs shrink-0 tabular-nums">
                   {fmtTime(v.timestamp)}
                   {v.source && v.source !== "Front Desk" ? ` · ${v.source}` : ""}
                 </span>

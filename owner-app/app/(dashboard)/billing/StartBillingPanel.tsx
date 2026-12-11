@@ -9,8 +9,8 @@ const NEXT_PERIOD = "Next period";
 const CURRENT_PERIOD = "Current period";
 const CALENDAR_MONTH = "Calendar month";
 
-const card = "bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5";
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const card = "bg-[#131A17] border border-[#232D28] rounded-xl p-5";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 function formatCurrency(value?: number): string {
   if (value === undefined || value === null) return "—";
@@ -122,10 +122,10 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
 
   const result = committed ?? preview;
   const stats = [
-    { label: "Ready", value: readiness.ready_count, tone: "text-[#22D38C]" },
+    { label: "Ready", value: readiness.ready_count, tone: "text-[#34D399]" },
     { label: "Needs a price", value: readiness.blocked_count, tone: "text-[#FBBF24]" },
-    { label: "Already billing", value: readiness.already_billing_count, tone: "text-[#8FA3BF]" },
-    { label: "With warnings", value: readiness.warning_count, tone: "text-[#5EEAD4]" },
+    { label: "Already billing", value: readiness.already_billing_count, tone: "text-[#9CAAA4]" },
+    { label: "With warnings", value: readiness.warning_count, tone: "text-[#6EE7B7]" },
   ];
 
   return (
@@ -148,14 +148,14 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
 
       {/* When should the first invoice land */}
       <div className={`${card} mb-6 space-y-3`}>
-        <h2 className="text-sm font-semibold text-[#E5EDF7]">When should billing start?</h2>
+        <h2 className="text-sm font-semibold text-[#E6EDEA]">When should billing start?</h2>
         {START_OPTIONS.map((option) => (
           <label
             key={option.value}
             className={`flex gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
               startMode === option.value
-                ? "border-[#22D38C] bg-[rgba(34,211,140,0.06)]"
-                : "border-[#1E2D45] hover:border-[#2A3D5C]"
+                ? "border-[#34D399] bg-[rgba(52,211,153,0.06)]"
+                : "border-[#232D28] hover:border-[#2C3531]"
             }`}
           >
             <input
@@ -167,17 +167,17 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
                 setStartMode(option.value);
                 setPreview(null);
               }}
-              className="mt-1 accent-[#22D38C]"
+              className="mt-1 accent-[#34D399]"
             />
             <span>
-              <span className="block text-sm text-[#E6EDF7]">{option.title}</span>
-              <span className="block text-xs text-[#8FA3BF] mt-0.5">{option.blurb}</span>
+              <span className="block text-sm text-[#E6EDEA]">{option.title}</span>
+              <span className="block text-xs text-[#9CAAA4] mt-0.5">{option.blurb}</span>
             </span>
           </label>
         ))}
 
         {startMode === CALENDAR_MONTH && (
-          <label className="flex items-center gap-2 text-sm text-[#8FA3BF] pl-1">
+          <label className="flex items-center gap-2 text-sm text-[#9CAAA4] pl-1">
             <input
               type="checkbox"
               checked={billPartMonth}
@@ -185,7 +185,7 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
                 setBillPartMonth(e.target.checked);
                 setPreview(null);
               }}
-              className="accent-[#22D38C]"
+              className="accent-[#34D399]"
             />
             Also charge the days left in this month (uncheck to let them run free
             until the 1st)
@@ -197,7 +197,7 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
             type="button"
             onClick={() => run(true)}
             disabled={busy}
-            className="border border-[#5EEAD4] text-[#5EEAD4] rounded-lg py-2 px-5 text-sm hover:bg-[rgba(94,234,212,0.1)] disabled:opacity-50 transition-colors"
+            className="border border-[#6EE7B7] text-[#6EE7B7] rounded-lg py-2 px-5 text-sm hover:bg-[rgba(110,231,183,0.1)] disabled:opacity-50 transition-colors"
           >
             {busy ? "Working…" : "Preview"}
           </button>
@@ -205,12 +205,12 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
             type="button"
             onClick={() => run(false)}
             disabled={busy || !preview || preview.started_count === 0}
-            className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+            className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-5 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
             Start billing{selected.size > 0 ? ` (${selected.size} selected)` : ""}
           </button>
           {!preview && !committed && (
-            <span className="text-xs text-[#8FA3BF] self-center">
+            <span className="text-xs text-[#9CAAA4] self-center">
               Preview first — nothing is created until you do.
             </span>
           )}
@@ -221,8 +221,8 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
       {readiness.ready.length > 0 && (
         <div className={`${card} mb-6`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-            <h2 className="text-sm font-semibold text-[#E5EDF7]">Ready to bill</h2>
-            <span className="text-xs text-[#8FA3BF]">
+            <h2 className="text-sm font-semibold text-[#E6EDEA]">Ready to bill</h2>
+            <span className="text-xs text-[#9CAAA4]">
               {selected.size > 0
                 ? `${selected.size} selected`
                 : "Nothing ticked — the whole gym will be switched on"}
@@ -233,21 +233,21 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
                     setSelected(new Set());
                     setPreview(null);
                   }}
-                  className="ml-3 underline hover:text-[#E6EDF7]"
+                  className="ml-3 underline hover:text-[#E6EDEA]"
                 >
                   clear
                 </button>
               )}
             </span>
           </div>
-          <p className="text-sm text-[#8FA3BF] mb-3">
+          <p className="text-sm text-[#9CAAA4] mb-3">
             Tick members to switch on just those — useful for trying it with one
             person first.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[#8FA3BF]">
+                <tr className="text-left text-[#9CAAA4]">
                   <th className="py-1 pr-3 font-medium w-8"> </th>
                   <th className="py-1 pr-4 font-medium">Member</th>
                   <th className="py-1 pr-4 font-medium text-right">Price</th>
@@ -267,23 +267,23 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
                         ? row.current_period_start
                         : row.next_period_start;
                   return (
-                    <tr key={row.membership} className="border-t border-[#1E2D45]">
+                    <tr key={row.membership} className="border-t border-[#232D28]">
                       <td className="py-2 pr-3">
                         <input
                           type="checkbox"
                           checked={selected.has(row.membership)}
                           onChange={() => toggle(row.membership)}
-                          className="accent-[#22D38C]"
+                          className="accent-[#34D399]"
                           aria-label={`Select ${row.member_name}`}
                         />
                       </td>
-                      <td className="py-2 pr-4 text-[#E6EDF7]">{row.member_name}</td>
+                      <td className="py-2 pr-4 text-[#E6EDEA]">{row.member_name}</td>
                       <td className="py-2 pr-4 text-right">{formatCurrency(row.price)}</td>
                       <td className="py-2 pr-4">{firstInvoice}</td>
                       {startMode === CALENDAR_MONTH && billPartMonth && (
-                        <td className="py-2 pr-4 text-right text-[#5EEAD4]">
+                        <td className="py-2 pr-4 text-right text-[#6EE7B7]">
                           {formatCurrency(row.part_month_amount)}
-                          <span className="text-xs text-[#8FA3BF]"> ({row.part_month_days}d)</span>
+                          <span className="text-xs text-[#9CAAA4]"> ({row.part_month_days}d)</span>
                         </td>
                       )}
                       <td className="py-2 text-xs text-[#FBBF24]">{row.warnings.join("; ")}</td>
@@ -299,10 +299,10 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
       {/* What happened / would happen */}
       {result && (
         <div className={`${card} mb-6`}>
-          <h2 className="text-sm font-semibold text-[#E5EDF7] mb-1">
+          <h2 className="text-sm font-semibold text-[#E6EDEA] mb-1">
             {result.dry_run ? "Preview" : "Done"}
           </h2>
-          <p className="text-sm text-[#8FA3BF] mb-3">
+          <p className="text-sm text-[#9CAAA4] mb-3">
             {result.dry_run
               ? `${result.started_count} membership(s) would start billing. Nothing has been created yet.`
               : `${result.started_count} membership(s) are now billing.`}
@@ -314,7 +314,7 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[#8FA3BF]">
+                <tr className="text-left text-[#9CAAA4]">
                   <th className="py-1 pr-4 font-medium">Member</th>
                   <th className="py-1 pr-4 font-medium text-right">Price</th>
                   <th className="py-1 pr-4 font-medium">First invoice</th>
@@ -323,8 +323,8 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
               </thead>
               <tbody>
                 {result.started.slice(0, 50).map((row) => (
-                  <tr key={row.membership} className="border-t border-[#1E2D45]">
-                    <td className="py-2 pr-4 text-[#E6EDF7]">{row.member_name}</td>
+                  <tr key={row.membership} className="border-t border-[#232D28]">
+                    <td className="py-2 pr-4 text-[#E6EDEA]">{row.member_name}</td>
                     <td className="py-2 pr-4 text-right">{formatCurrency(row.price)}</td>
                     <td className="py-2 pr-4">{row.first_invoice_on}</td>
                     <td className="py-2 text-xs text-[#FBBF24]">{row.warnings.join("; ")}</td>
@@ -333,7 +333,7 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
               </tbody>
             </table>
             {result.started.length > 50 && (
-              <p className="text-xs text-[#8FA3BF] mt-2">
+              <p className="text-xs text-[#9CAAA4] mt-2">
                 …and {result.started.length - 50} more.
               </p>
             )}
@@ -353,14 +353,14 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
       {/* The worklist */}
       {readiness.blocked.length > 0 && (
         <div className={card}>
-          <h2 className="text-sm font-semibold text-[#E5EDF7] mb-1">Cannot bill yet</h2>
-          <p className="text-sm text-[#8FA3BF] mb-3">
+          <h2 className="text-sm font-semibold text-[#E6EDEA] mb-1">Cannot bill yet</h2>
+          <p className="text-sm text-[#9CAAA4] mb-3">
             Fix these and preview again. Most just need a price on the membership.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[#8FA3BF]">
+                <tr className="text-left text-[#9CAAA4]">
                   <th className="py-1 pr-4 font-medium">Member</th>
                   <th className="py-1 pr-4 font-medium">Plan</th>
                   <th className="py-1 font-medium">Why</th>
@@ -368,16 +368,16 @@ export default function StartBillingPanel({ readiness }: { readiness: BillingRea
               </thead>
               <tbody>
                 {readiness.blocked.map((row) => (
-                  <tr key={row.membership} className="border-t border-[#1E2D45]">
+                  <tr key={row.membership} className="border-t border-[#232D28]">
                     <td className="py-2 pr-4">
                       <a
                         href={`/subscriptions/${encodeURIComponent(row.membership)}`}
-                        className="text-[#5EEAD4] hover:underline"
+                        className="text-[#6EE7B7] hover:underline"
                       >
                         {row.member_name}
                       </a>
                     </td>
-                    <td className="py-2 pr-4 text-[#8FA3BF]">{row.membership_plan ?? "—"}</td>
+                    <td className="py-2 pr-4 text-[#9CAAA4]">{row.membership_plan ?? "—"}</td>
                     <td className="py-2 text-[#FBBF24]">{row.blocked_reason}</td>
                   </tr>
                 ))}

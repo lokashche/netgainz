@@ -25,14 +25,14 @@ function pct(v: number | null | undefined): string {
 }
 
 const th = "px-4 py-2 font-medium text-right whitespace-nowrap";
-const td = "px-4 py-2 text-right whitespace-nowrap text-[#E6EDF7]";
+const td = "px-4 py-2 text-right whitespace-nowrap text-[#E6EDEA]";
 
 function Card({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
-    <section className="bg-[#111A2E] border border-[#1E2D45] rounded-xl mb-6 overflow-x-auto">
+    <section className="bg-[#131A17] border border-[#232D28] rounded-xl mb-6 overflow-x-auto">
       <div className="px-5 pt-4">
-        <p className="text-[#E6EDF7] font-semibold">{title}</p>
-        <p className="text-[#8A97B2] text-xs mt-1">{note}</p>
+        <p className="text-[#E6EDEA] font-semibold">{title}</p>
+        <p className="text-[#8A9791] text-xs mt-1">{note}</p>
       </div>
       <div className="mt-3">{children}</div>
     </section>
@@ -57,10 +57,10 @@ export default async function PFReportsPage() {
     <div>
       <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Profit First Reports</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">The last 12 months — is the money going where Profit First says it should?</p>
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Profit First Reports</h1>
+          <p className="text-sm text-[#8A9791] mt-1">The last 12 months — is the money going where Profit First says it should?</p>
         </div>
-        <Link href="/profit-first" className="text-sm text-[#5EEAD4] hover:underline">
+        <Link href="/profit-first" className="text-sm text-[#6EE7B7] hover:underline">
           ← Profit First
         </Link>
       </div>
@@ -70,7 +70,7 @@ export default async function PFReportsPage() {
           {extractFrappeError(data) ?? `Could not load (${status})`}
         </div>
       ) : !r.enabled ? (
-        <p className="text-[#8A97B2] text-sm">Profit First is not switched on yet.</p>
+        <p className="text-[#8A9791] text-sm">Profit First is not switched on yet.</p>
       ) : (
         <>
           <Card
@@ -79,7 +79,7 @@ export default async function PFReportsPage() {
           >
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+                <tr className="text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                   <th className="px-4 py-2 font-medium text-left">Month</th>
                   <th className={th}>Real Revenue</th>
                   <th className={th}>Health</th>
@@ -90,8 +90,8 @@ export default async function PFReportsPage() {
               </thead>
               <tbody>
                 {r.trend?.map((m) => (
-                  <tr key={m.month} className="border-b border-[#1E2D45]">
-                    <td className="px-4 py-2 text-[#E6EDF7] whitespace-nowrap">{m.month}</td>
+                  <tr key={m.month} className="border-b border-[#232D28]">
+                    <td className="px-4 py-2 text-[#E6EDEA] whitespace-nowrap">{m.month}</td>
                     <td className={td}>{money(m.real_revenue)}</td>
                     <td className={td}>{m.applicable ? m.tier_code ?? "—" : "—"}</td>
                     {BUCKETS.map((b) => (
@@ -108,11 +108,11 @@ export default async function PFReportsPage() {
           {r.sweeps && (
             <Card title="Allocations (sweeps)" note="Every time money was set aside into the Profit First accounts.">
               {r.sweeps.length === 0 ? (
-                <p className="px-5 pb-4 text-sm text-[#8A97B2]">No sweeps in the last 12 months.</p>
+                <p className="px-5 pb-4 text-sm text-[#8A9791]">No sweeps in the last 12 months.</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+                    <tr className="text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                       <th className="px-4 py-2 font-medium text-left">Date</th>
                       <th className={th}>Status</th>
                       <th className={th}>Real Revenue</th>
@@ -123,9 +123,9 @@ export default async function PFReportsPage() {
                   </thead>
                   <tbody>
                     {r.sweeps.map((s) => (
-                      <tr key={s.name} className="border-b border-[#1E2D45]">
+                      <tr key={s.name} className="border-b border-[#232D28]">
                         <td className="px-4 py-2 whitespace-nowrap">
-                          <Link href={`/profit-first/sweeps/${encodeURIComponent(s.name)}`} className="text-[#5EEAD4] hover:underline">
+                          <Link href={`/profit-first/sweeps/${encodeURIComponent(s.name)}`} className="text-[#6EE7B7] hover:underline">
                             {s.sweep_date}
                           </Link>
                         </td>
@@ -145,11 +145,11 @@ export default async function PFReportsPage() {
           {r.reserves && (
             <Card title="Reserve balances" note="What sits in each Profit First account at each month end.">
               {r.reserves.length === 0 ? (
-                <p className="px-5 pb-4 text-sm text-[#8A97B2]">The Profit First accounts are not set up yet.</p>
+                <p className="px-5 pb-4 text-sm text-[#8A9791]">The Profit First accounts are not set up yet.</p>
               ) : (
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+                    <tr className="text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                       <th className="px-4 py-2 font-medium text-left">Month end</th>
                       {BUCKETS.map((b) => (
                         <th key={b} className={th}>{b}</th>
@@ -158,8 +158,8 @@ export default async function PFReportsPage() {
                   </thead>
                   <tbody>
                     {r.reserves.map((m) => (
-                      <tr key={m.month} className="border-b border-[#1E2D45]">
-                        <td className="px-4 py-2 text-[#E6EDF7] whitespace-nowrap">{m.month}</td>
+                      <tr key={m.month} className="border-b border-[#232D28]">
+                        <td className="px-4 py-2 text-[#E6EDEA] whitespace-nowrap">{m.month}</td>
                         {BUCKETS.map((b) => (
                           <td key={b} className={td}>{money(m.balances[b])}</td>
                         ))}
@@ -175,7 +175,7 @@ export default async function PFReportsPage() {
             <Card title="Tax: set aside vs paid" note="Tax moved into the Tax account by approved sweeps, against tax actually paid (Tax-bucket expenses).">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+                  <tr className="text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                     <th className="px-4 py-2 font-medium text-left">Month</th>
                     <th className={th}>Set aside</th>
                     <th className={th}>Paid</th>
@@ -183,8 +183,8 @@ export default async function PFReportsPage() {
                 </thead>
                 <tbody>
                   {r.tax.map((m) => (
-                    <tr key={m.month} className="border-b border-[#1E2D45]">
-                      <td className="px-4 py-2 text-[#E6EDF7] whitespace-nowrap">{m.month}</td>
+                    <tr key={m.month} className="border-b border-[#232D28]">
+                      <td className="px-4 py-2 text-[#E6EDEA] whitespace-nowrap">{m.month}</td>
                       <td className={td}>{money(m.set_aside)}</td>
                       <td className={td}>{money(m.paid)}</td>
                     </tr>

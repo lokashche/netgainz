@@ -39,7 +39,7 @@ export default function NewSweepButton() {
           value={window}
           onChange={(e) => setWindow(e.target.value)}
           disabled={busy}
-          className="text-sm bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#22D38C]"
+          className="text-sm bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#34D399]"
         >
           <option value="Trailing 12 Months">Trailing 12 Months</option>
           <option value="This Month">This Month</option>
@@ -48,7 +48,7 @@ export default function NewSweepButton() {
           type="button"
           onClick={create}
           disabled={busy}
-          className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+          className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
         >
           {busy ? "Creating…" : "New proposal"}
         </button>

@@ -21,9 +21,9 @@ async function fetchCategories(q: string): Promise<LinkFieldOption[]> {
 }
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const FREQUENCIES: ExpenseFrequency[] = ["Monthly", "Quarterly", "Annually"];
 
@@ -159,7 +159,7 @@ export default function ExpenseDetailPage() {
   if (loading) {
     return (
       <div className="max-w-2xl">
-        <p className="text-[#8A97B2] text-sm">Loading…</p>
+        <p className="text-[#8A9791] text-sm">Loading…</p>
       </div>
     );
   }
@@ -167,39 +167,39 @@ export default function ExpenseDetailPage() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
-        <a href="/expenses" className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors">
+        <a href="/expenses" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Back to Expenses
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Edit Expense</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Edit Expense</h1>
       </div>
 
       {/* Read-only info row */}
       {expense && (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-4 mb-6 flex flex-wrap items-center gap-4">
-          <span className="font-mono text-[#5EEAD4] text-sm">{expense.name}</span>
-          <span className="text-[#22D38C] text-2xl font-bold">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl p-4 mb-6 flex flex-wrap items-center gap-4">
+          <span className="font-mono text-[#6EE7B7] text-sm">{expense.name}</span>
+          <span className="text-[#34D399] text-2xl font-bold">
             ₹{formatAmount(expense.amount)}
           </span>
           {expense.is_recurring === 1 ? (
-            <span className="bg-[rgba(94,234,212,0.15)] text-[#5EEAD4] text-xs font-medium px-2.5 py-0.5 rounded-full">
+            <span className="bg-[rgba(110,231,183,0.15)] text-[#6EE7B7] text-xs font-medium px-2.5 py-0.5 rounded-full">
               Recurring
             </span>
           ) : (
-            <span className="bg-[rgba(138,151,178,0.15)] text-[#8A97B2] text-xs font-medium px-2.5 py-0.5 rounded-full">
+            <span className="bg-[rgba(138,151,145,0.15)] text-[#8A9791] text-xs font-medium px-2.5 py-0.5 rounded-full">
               One-time
             </span>
           )}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
         {error && (
           <div className="bg-[rgba(248,113,113,0.1)] border border-[#F87171] text-[#F87171] rounded-lg p-3 text-sm">
             {error}
           </div>
         )}
         {success && (
-          <div className="bg-[rgba(34,211,140,0.1)] border border-[#22D38C] text-[#22D38C] rounded-lg p-3 text-sm">
+          <div className="bg-[rgba(52,211,153,0.1)] border border-[#34D399] text-[#34D399] rounded-lg p-3 text-sm">
             {success}
           </div>
         )}
@@ -261,9 +261,9 @@ export default function ExpenseDetailPage() {
             id="is_recurring"
             checked={is_recurring}
             onChange={(e) => setIsRecurring(e.target.checked)}
-            className="w-4 h-4 rounded accent-[#22D38C] cursor-pointer"
+            className="w-4 h-4 rounded accent-[#34D399] cursor-pointer"
           />
-          <label htmlFor="is_recurring" className="text-sm text-[#E6EDF7] cursor-pointer">
+          <label htmlFor="is_recurring" className="text-sm text-[#E6EDEA] cursor-pointer">
             Recurring expense
           </label>
         </div>
@@ -301,7 +301,7 @@ export default function ExpenseDetailPage() {
           <button
             type="submit"
             disabled={submitting || deleting}
-            className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+            className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
             {submitting ? "Saving…" : "Save Changes"}
           </button>
@@ -315,7 +315,7 @@ export default function ExpenseDetailPage() {
           </button>
           <a
             href="/expenses"
-            className="px-6 py-2.5 text-sm text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+            className="px-6 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
           >
             Cancel
           </a>

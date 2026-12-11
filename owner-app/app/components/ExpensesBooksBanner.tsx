@@ -50,7 +50,7 @@ export default function ExpensesBooksBanner() {
           type="button"
           onClick={putInBooks}
           disabled={busy}
-          className="bg-[#FBBF24] text-[#0B1220] font-semibold rounded-lg py-2 px-4 text-sm disabled:opacity-50"
+          className="bg-[#FBBF24] text-[#0B100E] font-semibold rounded-lg py-2 px-4 text-sm disabled:opacity-50"
         >
           {busy ? "Putting them in…" : "Put them in my books"}
         </button>

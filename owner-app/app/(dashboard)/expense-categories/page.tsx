@@ -33,45 +33,45 @@ export default async function ExpenseCategoriesPage({
     <div>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Expense Categories</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Expense Categories</h1>
         <a
           href="/expense-categories/new"
-          className="inline-flex items-center px-4 py-2 bg-[#22D38C] text-[#0B1220] text-sm font-semibold rounded-lg hover:bg-[#5EEAD4] transition-colors"
+          className="inline-flex items-center px-4 py-2 bg-[#34D399] text-[#0B100E] text-sm font-semibold rounded-lg hover:bg-[#6EE7B7] transition-colors"
         >
           Add Category
         </a>
       </div>
 
       {/* Table */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {categories.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No expense categories yet</p>
             <p className="text-sm mt-1">Add your first category to start tracking expenses.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Category Name
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Description
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {categories.map((cat) => (
                   <tr
                     key={cat.name}
-                    className="border-b border-[#1E2D45] hover:bg-[#1A2540] transition-colors cursor-pointer"
+                    className="border-b border-[#232D28] hover:bg-[#1A211E] transition-colors cursor-pointer"
                   >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/expense-categories/${encodeURIComponent(cat.name)}`}
-                        className="block w-full h-full text-sm font-medium text-[#22D38C] hover:text-[#5EEAD4] transition-colors"
+                        className="block w-full h-full text-sm font-medium text-[#34D399] hover:text-[#6EE7B7] transition-colors"
                       >
                         {cat.category_name}
                       </a>
@@ -79,7 +79,7 @@ export default async function ExpenseCategoriesPage({
                     <td className="px-6 py-4">
                       <a
                         href={`/expense-categories/${encodeURIComponent(cat.name)}`}
-                        className="block w-full h-full text-sm text-[#8A97B2]"
+                        className="block w-full h-full text-sm text-[#8A9791]"
                       >
                         {cat.description ?? "—"}
                       </a>

@@ -23,10 +23,10 @@ function statusBadge(docstatus: DocStatus) {
   const base =
     "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   if (docstatus === 1)
-    return { cls: `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`, label: "Posted" };
+    return { cls: `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`, label: "Posted" };
   if (docstatus === 2)
     return { cls: `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`, label: "Cancelled" };
-  return { cls: `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`, label: "Draft" };
+  return { cls: `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`, label: "Draft" };
 }
 
 export default async function SweepsPage({
@@ -70,13 +70,13 @@ export default async function SweepsPage({
           <div className="flex items-center gap-3">
             <Link
               href="/profit-first"
-              className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors"
+              className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors"
             >
               ← Profit First
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7] mt-1">Sweeps</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA] mt-1">Sweeps</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             Propose a bi-monthly allocation, review it, then approve to post it to
             the ledger. Nothing moves until you approve.
           </p>
@@ -97,10 +97,10 @@ export default async function SweepsPage({
         </div>
       )}
 
-      <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
+      <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-hidden">
         {sweeps.length === 0 ? (
-          <div className="p-8 text-center text-[#8A97B2]">
-            <p className="text-lg font-medium text-[#E6EDF7]">No sweeps yet</p>
+          <div className="p-8 text-center text-[#8A9791]">
+            <p className="text-lg font-medium text-[#E6EDEA]">No sweeps yet</p>
             <p className="text-sm mt-1">
               Create a proposal to see the suggested allocation for this period.
             </p>
@@ -109,7 +109,7 @@ export default async function SweepsPage({
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[#8A97B2] text-xs uppercase tracking-wider border-b border-[#1E2D45]">
+                <tr className="text-[#8A9791] text-xs uppercase tracking-wider border-b border-[#232D28]">
                   <th className="text-left font-medium px-4 py-3">Sweep</th>
                   <th className="text-left font-medium px-4 py-3">Date</th>
                   <th className="text-left font-medium px-4 py-3">Period</th>
@@ -124,22 +124,22 @@ export default async function SweepsPage({
                   return (
                     <tr
                       key={s.name}
-                      className="border-b border-[#1A2540] last:border-0 hover:bg-[#1A2540] transition-colors"
+                      className="border-b border-[#1A211E] last:border-0 hover:bg-[#1A211E] transition-colors"
                     >
                       <td className="px-4 py-3">
                         <Link
                           href={`/profit-first/sweeps/${s.name}`}
-                          className="text-[#22D38C] hover:underline font-medium"
+                          className="text-[#34D399] hover:underline font-medium"
                         >
                           {s.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-[#E6EDF7]">{s.sweep_date ?? "—"}</td>
-                      <td className="px-4 py-3 text-[#8A97B2]">{s.period_label ?? "—"}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-[#E6EDF7]">
+                      <td className="px-4 py-3 text-[#E6EDEA]">{s.sweep_date ?? "—"}</td>
+                      <td className="px-4 py-3 text-[#8A9791]">{s.period_label ?? "—"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-[#E6EDEA]">
                         {money(s.real_revenue)}
                       </td>
-                      <td className="px-4 py-3 text-center text-[#8A97B2]">
+                      <td className="px-4 py-3 text-center text-[#8A9791]">
                         {s.tier_code ?? "—"}
                       </td>
                       <td className="px-4 py-3 text-center">

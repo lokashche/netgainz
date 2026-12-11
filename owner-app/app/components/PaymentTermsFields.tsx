@@ -92,10 +92,10 @@ export default function PaymentTermsFields({
   const set = (patch: Partial<TermsDraft>) => onChange({ ...value, ...patch });
 
   return (
-    <div className="rounded-lg border border-[#1E2D45] bg-[#111A2E] p-4">
+    <div className="rounded-lg border border-[#232D28] bg-[#131A17] p-4">
       <div className="flex items-baseline justify-between gap-3 flex-wrap mb-3">
-        <h3 className="text-sm font-semibold text-[#E6EDF7]">How they pay</h3>
-        <span className="text-xs text-[#8A97B2]">{describeTerms(value, planSummary)}</span>
+        <h3 className="text-sm font-semibold text-[#E6EDEA]">How they pay</h3>
+        <span className="text-xs text-[#8A9791]">{describeTerms(value, planSummary)}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -193,9 +193,9 @@ export default function PaymentTermsFields({
         </div>
       </div>
 
-      <p className="text-xs text-[#8A97B2] mt-3">
+      <p className="text-xs text-[#8A9791] mt-3">
         Leave these alone and the member follows the plan. Change them and this member
-        alone pays differently. <span className="text-[#A9B6CE]">Months</span> means the
+        alone pays differently. <span className="text-[#C2CEC9]">Months</span> means the
         same day next month, so a member who joins on the 31st is never pushed into the
         month after.
       </p>

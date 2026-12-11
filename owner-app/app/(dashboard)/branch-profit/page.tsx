@@ -52,27 +52,27 @@ export default async function BranchProfitPage({
       href={value ? `/branch-profit?month=${value}` : "/branch-profit"}
       className={
         offset === value
-          ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap bg-[#22D38C] text-[#0B1220]"
-          : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap text-[#8A97B2] hover:text-[#E6EDF7]"
+          ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap bg-[#34D399] text-[#0B100E]"
+          : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap text-[#8A9791] hover:text-[#E6EDEA]"
       }
     >
       {text}
     </Link>
   );
 
-  const profitClass = (v: number) => (v < 0 ? "text-[#F87171]" : "text-[#22D38C]");
+  const profitClass = (v: number) => (v < 0 ? "text-[#F87171]" : "text-[#34D399]");
 
   return (
     <div className="max-w-4xl">
       <div className="mb-6 flex items-end justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Profit by Branch</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
+          <h1 className="text-2xl font-bold text-[#E6EDEA]">Profit by Branch</h1>
+          <p className="text-sm text-[#8A9791] mt-1">
             {label} · what each branch earned (invoiced) and spent. The dashboard shows cash
             received, so its income can differ.
           </p>
         </div>
-        <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg">
+        <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg">
           {tab("This month", 0)}
           {tab("Last month", -1)}
           {tab("2 months ago", -2)}
@@ -84,10 +84,10 @@ export default async function BranchProfitPage({
           {extractFrappeError(data) ?? `Could not load (${status})`}
         </div>
       ) : (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-x-auto">
+        <div className="bg-[#131A17] border border-[#232D28] rounded-xl overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wider text-[#8A97B2] border-b border-[#1E2D45]">
+              <tr className="text-left text-xs uppercase tracking-wider text-[#8A9791] border-b border-[#232D28]">
                 <th className="px-5 py-3 font-medium">Branch</th>
                 <th className="px-5 py-3 font-medium text-right">Earned</th>
                 <th className="px-5 py-3 font-medium text-right">Spent</th>
@@ -96,18 +96,18 @@ export default async function BranchProfitPage({
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.branch ?? "-"} className="border-b border-[#1E2D45]">
-                  <td className="px-5 py-3 text-[#E6EDF7]">{r.branch ?? "Not tied to a branch"}</td>
-                  <td className="px-5 py-3 text-right text-[#E6EDF7]">{money(r.earned)}</td>
-                  <td className="px-5 py-3 text-right text-[#E6EDF7]">{money(r.spent)}</td>
+                <tr key={r.branch ?? "-"} className="border-b border-[#232D28]">
+                  <td className="px-5 py-3 text-[#E6EDEA]">{r.branch ?? "Not tied to a branch"}</td>
+                  <td className="px-5 py-3 text-right text-[#E6EDEA]">{money(r.earned)}</td>
+                  <td className="px-5 py-3 text-right text-[#E6EDEA]">{money(r.spent)}</td>
                   <td className={`px-5 py-3 text-right font-semibold ${profitClass(r.profit)}`}>{money(r.profit)}</td>
                 </tr>
               ))}
               {rows.length > 1 && (
                 <tr className="font-semibold">
-                  <td className="px-5 py-3 text-[#E6EDF7]">All branches</td>
-                  <td className="px-5 py-3 text-right text-[#E6EDF7]">{money(total.earned)}</td>
-                  <td className="px-5 py-3 text-right text-[#E6EDF7]">{money(total.spent)}</td>
+                  <td className="px-5 py-3 text-[#E6EDEA]">All branches</td>
+                  <td className="px-5 py-3 text-right text-[#E6EDEA]">{money(total.earned)}</td>
+                  <td className="px-5 py-3 text-right text-[#E6EDEA]">{money(total.spent)}</td>
                   <td className={`px-5 py-3 text-right ${profitClass(total.profit)}`}>{money(total.profit)}</td>
                 </tr>
               )}

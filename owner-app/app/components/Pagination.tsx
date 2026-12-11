@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { PAGE_SIZES, buildHref, type SearchParamsObj } from "@/lib/pagination";
 
-const NAV = "inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-md border border-[#1E2D45] bg-[#1A2540] text-[#E6EDF7] hover:bg-[#22D38C] hover:text-[#0B1220] transition-colors";
-const NAV_OFF = "inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-md border border-[#1E2D45] bg-[#141E33] text-[#4C5A73] cursor-not-allowed";
+const NAV = "inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-md border border-[#232D28] bg-[#1A211E] text-[#E6EDEA] hover:bg-[#34D399] hover:text-[#0B100E] transition-colors";
+const NAV_OFF = "inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium rounded-md border border-[#232D28] bg-[#151D19] text-[#5B6763] cursor-not-allowed";
 
 export default function Pagination({
   basePath,
@@ -32,27 +32,27 @@ export default function Pagination({
     buildHref(basePath, searchParams, { page: n === 1 ? undefined : n });
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[#1E2D45] bg-[#0F1728]">
-      <p className="text-xs text-[#8A97B2]">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[#232D28] bg-[#0F1512]">
+      <p className="text-xs text-[#8A9791]">
         Showing{" "}
-        <span className="text-[#E6EDF7] font-medium">
+        <span className="text-[#E6EDEA] font-medium">
           {from}–{to}
         </span>{" "}
-        of <span className="text-[#E6EDF7] font-medium">{total}</span> {noun}
+        of <span className="text-[#E6EDEA] font-medium">{total}</span> {noun}
       </p>
 
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-[#8A97B2]">Rows</span>
-          <div className="flex gap-0.5 bg-[#1A2540] p-0.5 rounded-md">
+          <span className="text-xs text-[#8A9791]">Rows</span>
+          <div className="flex gap-0.5 bg-[#1A211E] p-0.5 rounded-md">
             {PAGE_SIZES.map((size) => (
               <Link
                 key={size}
                 href={buildHref(basePath, searchParams, { size, page: undefined })}
                 className={
                   size === pageSize
-                    ? "inline-flex items-center justify-center min-w-[2rem] px-2 py-1 text-xs font-semibold rounded bg-[#22D38C] text-[#0B1220]"
-                    : "inline-flex items-center justify-center min-w-[2rem] px-2 py-1 text-xs font-medium rounded text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+                    ? "inline-flex items-center justify-center min-w-[2rem] px-2 py-1 text-xs font-semibold rounded bg-[#34D399] text-[#0B100E]"
+                    : "inline-flex items-center justify-center min-w-[2rem] px-2 py-1 text-xs font-medium rounded text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
                 }
               >
                 {size}
@@ -73,9 +73,9 @@ export default function Pagination({
               </span>
             )}
 
-            <span className="text-xs text-[#8A97B2] px-1 whitespace-nowrap">
-              Page <span className="text-[#E6EDF7] font-medium">{page}</span> of{" "}
-              <span className="text-[#E6EDF7] font-medium">{lastPage}</span>
+            <span className="text-xs text-[#8A9791] px-1 whitespace-nowrap">
+              Page <span className="text-[#E6EDEA] font-medium">{page}</span> of{" "}
+              <span className="text-[#E6EDEA] font-medium">{lastPage}</span>
             </span>
 
             {page < lastPage ? (

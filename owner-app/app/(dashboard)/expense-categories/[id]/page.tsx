@@ -6,9 +6,9 @@ import { useRouter, useParams } from "next/navigation";
 import type { ExpenseCategory, PFBucket } from "@/lib/types";
 
 const inputClass =
-  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C] appearance-none";
+  "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
-const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A97B2]";
+const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
 
 const PF_BUCKETS: PFBucket[] = [
   "Operating Expenses",
@@ -114,7 +114,7 @@ export default function ExpenseCategoryDetailPage() {
   if (loading) {
     return (
       <div className="max-w-2xl">
-        <p className="text-[#8A97B2] text-sm">Loading…</p>
+        <p className="text-[#8A9791] text-sm">Loading…</p>
       </div>
     );
   }
@@ -122,22 +122,22 @@ export default function ExpenseCategoryDetailPage() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
-        <a href="/expense-categories" className="text-sm text-[#8A97B2] hover:text-[#22D38C] transition-colors">
+        <a href="/expense-categories" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Back to Categories
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">
           {category?.category_name ?? decodeURIComponent(id)}
         </h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-[#111A2E] rounded-xl border border-[#1E2D45] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
         {error && (
           <div className="bg-[rgba(248,113,113,0.1)] border border-[#F87171] text-[#F87171] rounded-lg p-3 text-sm">
             {error}
           </div>
         )}
         {success && (
-          <div className="bg-[rgba(34,211,140,0.1)] border border-[#22D38C] text-[#22D38C] rounded-lg p-3 text-sm">
+          <div className="bg-[rgba(52,211,153,0.1)] border border-[#34D399] text-[#34D399] rounded-lg p-3 text-sm">
             {success}
           </div>
         )}
@@ -145,10 +145,10 @@ export default function ExpenseCategoryDetailPage() {
         {/* Category Name — read-only (it is the document ID) */}
         <div>
           <label className={labelClass}>Category Name</label>
-          <div className="w-full px-3 py-2.5 rounded-lg text-sm bg-[#1A2540] border border-[#1E2D45] text-[#8A97B2] select-none">
+          <div className="w-full px-3 py-2.5 rounded-lg text-sm bg-[#1A211E] border border-[#232D28] text-[#8A9791] select-none">
             {category?.category_name ?? "—"}
           </div>
-          <p className="text-[#8A97B2] text-xs mt-1">Category name cannot be changed after creation.</p>
+          <p className="text-[#8A9791] text-xs mt-1">Category name cannot be changed after creation.</p>
         </div>
 
         {/* Profit First bucket */}
@@ -165,9 +165,9 @@ export default function ExpenseCategoryDetailPage() {
               </option>
             ))}
           </select>
-          <p className="text-[#8A97B2] text-xs mt-1">
+          <p className="text-[#8A9791] text-xs mt-1">
             How expenses here roll up in the Instant Assessment. Choose{" "}
-            <span className="text-[#E6EDF7]">Pass-Through</span> for resold
+            <span className="text-[#E6EDEA]">Pass-Through</span> for resold
             supplements, third-party trainer payouts or merchandise (excluded from
             Real Revenue).
           </p>
@@ -190,7 +190,7 @@ export default function ExpenseCategoryDetailPage() {
           <button
             type="submit"
             disabled={submitting || deleting}
-            className="bg-[#22D38C] text-[#0B1220] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#5EEAD4] disabled:opacity-50 transition-colors"
+            className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
             {submitting ? "Saving…" : "Save Changes"}
           </button>
@@ -204,7 +204,7 @@ export default function ExpenseCategoryDetailPage() {
           </button>
           <a
             href="/expense-categories"
-            className="px-6 py-2.5 text-sm text-[#8A97B2] hover:text-[#E6EDF7] transition-colors"
+            className="px-6 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA] transition-colors"
           >
             Cancel
           </a>
