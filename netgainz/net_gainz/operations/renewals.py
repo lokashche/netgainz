@@ -153,17 +153,30 @@ def notify_due_renewals():
 
 
 def _owner_users() -> list:
-	"""Enabled users holding the System Manager role (the gym's owner/staff)."""
+	"""Who the daily reminders are for: every enabled login that runs the whole
+	business — a Gym Owner or a System Manager who is not limited to a branch.
+
+	It used to be System Manager alone, which predates the Gym Owner role: an owner
+	whose login was made from the Staff screen holds Gym Owner and nothing else, and
+	was told nothing. That mattered little while the reminders only sat in a list;
+	it matters now that they are pushed to the owner's phone.
+
+	A login limited to some branches is left out on purpose. Every digest covers the
+	whole business, so sending it to a branch manager would show them other
+	branches' members and money."""
 	rows = frappe.get_all(
 		"Has Role",
-		filters={"role": "System Manager", "parenttype": "User"},
-		fields=["parent"],
+		filters={"role": ["in", [permissions.GYM_OWNER, permissions.SYSTEM_MANAGER]], "parenttype": "User"},
+		pluck="parent",
 		limit_page_length=0,
 	)
 	users = []
-	for r in rows:
-		if r.parent in ("Administrator", "Guest"):
+	for user in sorted(set(rows)):
+		if user in ("Administrator", "Guest"):
 			continue
-		if frappe.db.get_value("User", r.parent, "enabled"):
-			users.append(r.parent)
+		if not frappe.db.get_value("User", user, "enabled"):
+			continue
+		if branch_mod.is_branch_limited(user):
+			continue
+		users.append(user)
 	return users

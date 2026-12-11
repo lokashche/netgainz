@@ -5,6 +5,8 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, today
 
+from netgainz.net_gainz import permissions
+from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.operations import renewals
 
 
@@ -60,3 +62,53 @@ class TestRenewals(FrappeTestCase):
 	def test_reminder_disabled_returns_none(self):
 		frappe.db.set_single_value("Business Settings", "renewal_reminders_enabled", 0)
 		self.assertIsNone(renewals.notify_due_renewals())
+
+
+def _login(email, *roles):
+	"""A login holding exactly these roles. Rolled back with the test."""
+	if not frappe.db.exists("User", email):
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": email.split("@")[0], "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+	frappe.get_doc("User", email).add_roles(*roles)
+	return email
+
+
+class TestReminderRecipients(FrappeTestCase):
+	"""Who the daily reminders are addressed to — every digest shares this list."""
+
+	def test_an_owner_without_system_manager_is_reminded(self):
+		# The login the Staff screen makes for an owner: Gym Owner and nothing else.
+		owner = _login("reminders-owner@example.com", permissions.GYM_OWNER)
+		self.assertIn(owner, renewals._owner_users())
+
+	def test_a_system_manager_is_still_reminded(self):
+		admin = _login("reminders-admin@example.com", permissions.SYSTEM_MANAGER)
+		self.assertIn(admin, renewals._owner_users())
+
+	def test_a_login_limited_to_a_branch_is_left_out(self):
+		# The digests cover the whole business; a branch manager must not be sent
+		# other branches' members and money.
+		manager = _login("reminders-branch@example.com", permissions.GYM_OWNER)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": manager,
+				"allow": "Business Branch",
+				"for_value": branch_mod.ensure_default_branch(),
+			}
+		).insert(ignore_permissions=True)
+		self.assertNotIn(manager, renewals._owner_users())
+
+	def test_front_desk_staff_are_not_reminded(self):
+		staff = _login("reminders-staff@example.com", permissions.GYM_STAFF)
+		self.assertNotIn(staff, renewals._owner_users())
+
+	def test_a_disabled_login_is_not_reminded(self):
+		gone = _login("reminders-gone@example.com", permissions.GYM_OWNER)
+		frappe.db.set_value("User", gone, "enabled", 0)
+		self.assertNotIn(gone, renewals._owner_users())
+
+	def test_nobody_is_listed_twice(self):
+		both = _login("reminders-both@example.com", permissions.GYM_OWNER, permissions.SYSTEM_MANAGER)
+		self.assertEqual(renewals._owner_users().count(both), 1)
