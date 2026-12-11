@@ -18,14 +18,14 @@ function statusBadge(status: MemberStatus): string {
   const base = "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
   switch (status) {
     case "Active":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
+      return `${base} bg-[rgba(52,211,153,0.15)] text-[#34D399]`;
     case "Inactive":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791]`;
     case "Frozen":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return `${base} bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]`;
     default: {
       const _exhaustive: never = status;
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2] /* ${_exhaustive} */`;
+      return `${base} bg-[rgba(138,151,145,0.15)] text-[#8A9791] /* ${_exhaustive} */`;
     }
   }
 }
@@ -73,18 +73,18 @@ export default async function MembersPage({
     <div>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDF7]">Members</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Members</h1>
         <div className="flex items-center gap-3">
           <a
             href={buildHref("/api/members/export", {}, { status: status || undefined, q: q || undefined })}
             download
-            className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg border border-[#1E2D45] text-[#8A97B2] hover:text-[#E6EDF7] hover:border-[#22D38C] transition-colors"
+            className="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg border border-[#232D28] text-[#8A9791] hover:text-[#E6EDEA] hover:border-[#34D399] transition-colors"
           >
             Download CSV
           </a>
           <a
             href="/members/new"
-            className="inline-flex items-center px-4 py-2 bg-[#22D38C] text-[#0B1220] text-sm font-semibold rounded-lg hover:bg-[#5EEAD4] transition-colors"
+            className="inline-flex items-center px-4 py-2 bg-[#34D399] text-[#0B100E] text-sm font-semibold rounded-lg hover:bg-[#6EE7B7] transition-colors"
           >
             Add Member
           </a>
@@ -94,7 +94,7 @@ export default async function MembersPage({
       {/* Filters row */}
       <div className="flex flex-col sm:flex-row gap-4 mb-6">
         {/* Status tabs */}
-        <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
+        <div className="flex gap-1 bg-[#131A17] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
           {STATUS_TABS.map((tab) => {
             const isActive = status === tab.value;
             // Changing the filter changes the result set, so drop the page number.
@@ -108,8 +108,8 @@ export default async function MembersPage({
                 href={href}
                 className={
                   isActive
-                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#22D38C] text-[#0B1220]"
-                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A97B2] hover:text-[#E6EDF7]"
+                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#34D399] text-[#0B100E]"
+                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A9791] hover:text-[#E6EDEA]"
                 }
               >
                 {tab.label}
@@ -127,11 +127,11 @@ export default async function MembersPage({
             name="q"
             defaultValue={q}
             placeholder="Search by name or ID…"
-            className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A2540] border border-[#1E2D45] text-[#E6EDF7] placeholder:text-[#8A97B2] focus:ring-[#22D38C]"
+            className="flex-1 px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399]"
           />
           <button
             type="submit"
-            className="px-3 py-2 text-sm bg-[#1A2540] text-[#E6EDF7] border border-[#1E2D45] hover:bg-[#22D38C] hover:text-[#0B1220] rounded-lg transition-colors"
+            className="px-3 py-2 text-sm bg-[#1A211E] text-[#E6EDEA] border border-[#232D28] hover:bg-[#34D399] hover:text-[#0B100E] rounded-lg transition-colors"
           >
             Search
           </button>
@@ -139,41 +139,68 @@ export default async function MembersPage({
       </div>
 
       {/* Table */}
-      <div className="bg-[#111A2E] rounded-xl border border-[#1E2D45] overflow-hidden">
+      <div className="bg-[#131A17] rounded-xl border border-[#232D28] overflow-hidden">
         {members.length === 0 ? (
-          <div className="text-center py-16 text-[#8A97B2]">
+          <div className="text-center py-16 text-[#8A9791]">
             <p className="text-lg font-medium">No members found</p>
             <p className="text-sm mt-1">Try adjusting your search or filters.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#1E2D45]">
-              <thead className="bg-[#1A2540]">
+          <>
+          {/* Phone: one row per person, the whole row a tap target — no table
+              to scroll sideways. The table below is for tablet and up. */}
+          <ul className="md:hidden">
+            {members.map((member) => (
+              <li key={member.name} className="border-b border-[#E6EDEA]/[0.05] last:border-b-0">
+                <a
+                  href={`/members/${member.name}`}
+                  className="flex items-center gap-3 px-4 py-3 min-h-[60px] active:bg-[#E6EDEA]/[0.05]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] text-[#E6EDEA] truncate">
+                      {member.full_name}
+                    </span>
+                    <span className="block text-xs text-[#8A9791] truncate">
+                      <span className="font-mono">{member.name}</span>
+                      {member.phone ? ` · ${member.phone}` : ""}
+                    </span>
+                  </span>
+                  <span className={statusBadge(member.status)}>{member.status}</span>
+                  <span className="text-[#5B6763]" aria-hidden="true">
+                    ›
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block overflow-x-auto">
+            <table className="min-w-full divide-y divide-[#232D28]">
+              <thead className="bg-[#1A211E]">
                 <tr>
-                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="hidden sm:table-cell px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Member ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Full Name
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Phone
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A97B2] uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-[#8A9791] uppercase tracking-wider">
                     Status
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D45]">
+              <tbody className="divide-y divide-[#232D28]">
                 {members.map((member) => (
                   <tr
                     key={member.name}
-                    className="hover:bg-[#1A2540] transition-colors cursor-pointer"
+                    className="hover:bg-[#1A211E] transition-colors cursor-pointer"
                   >
                     <td className="hidden sm:table-cell px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/members/${member.name}`}
-                        className="block w-full h-full text-sm font-mono text-[#5EEAD4]"
+                        className="block w-full h-full text-sm font-mono text-[#6EE7B7]"
                       >
                         {member.name}
                       </a>
@@ -181,7 +208,7 @@ export default async function MembersPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/members/${member.name}`}
-                        className="block w-full h-full text-sm text-[#E6EDF7]"
+                        className="block w-full h-full text-sm text-[#E6EDEA]"
                       >
                         {member.full_name}
                       </a>
@@ -189,7 +216,7 @@ export default async function MembersPage({
                     <td className="px-6 py-4 whitespace-nowrap">
                       <a
                         href={`/members/${member.name}`}
-                        className="block w-full h-full text-sm text-[#8A97B2]"
+                        className="block w-full h-full text-sm text-[#8A9791]"
                       >
                         {member.phone ?? "—"}
                       </a>
@@ -204,6 +231,7 @@ export default async function MembersPage({
               </tbody>
             </table>
           </div>
+          </>
         )}
         {total > 0 && (
           <Pagination

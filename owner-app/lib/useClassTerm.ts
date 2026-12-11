@@ -23,8 +23,8 @@ export function useClassTerm(): ClassTerm {
       .then((body: { data?: GymSettings } | null) => {
         if (!alive || !body?.data) return;
         cached = {
-          singular: body.data.class_term_singular || "Class",
-          plural: body.data.class_term_plural || "Classes",
+          singular: body.data.session_term_singular || "Class",
+          plural: body.data.session_term_plural || "Classes",
         };
         setTerm(cached);
       })

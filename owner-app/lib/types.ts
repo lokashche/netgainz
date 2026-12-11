@@ -413,8 +413,26 @@ export type GymSettings = {
   complimentary_requires_owner?: 0 | 1;
   renewal_reminder_days?: number;
   renewal_reminders_enabled?: 0 | 1;
+  /** The app's own name for the session term (what `getGymSettings` returns). */
   class_term_singular?: string;
   class_term_plural?: string;
+  /** The backend's field names for the same term (Business Settings, since v0.7). */
+  session_term_singular?: string;
+  session_term_plural?: string;
+  member_term_singular?: string;
+  member_term_plural?: string;
+  /** What kind of business this is; picks the menu (see lib/nav.ts). */
+  vertical?: string;
+  /** Slot bookings for a turf / court / room, for a business that is not a turf. */
+  facility_bookings_enabled?: 0 | 1;
+  facility_term_singular?: string;
+  facility_term_plural?: string;
+  /** The booking price typed at the desk is what the customer pays, GST inside it. */
+  booking_prices_include_tax?: 0 | 1;
+  /** Drinks, snacks, supplements sold over the counter or from a machine. */
+  shop_enabled?: 0 | 1;
+  /** A turf that also sells memberships or runs coaching (a gym always does). */
+  memberships_enabled?: 0 | 1;
   class_auto_generate?: 0 | 1;
   class_schedule_horizon_days?: number;
   absence_alert_days?: number;
@@ -430,6 +448,327 @@ export type GymSettings = {
   dues_reminder_days?: number;
   dues_reminders_enabled?: 0 | 1;
   recurring_expenses_enabled?: 0 | 1;
+};
+
+// ── Slot bookings (a turf, court, pitch or room rented by the hour) ─────────
+
+export type FacilityDayType = "All days" | "Weekdays" | "Weekends";
+
+export type FacilityRate = {
+  name?: string;
+  day_type: FacilityDayType;
+  from_time: string;
+  to_time: string;
+  rate_per_hour: number;
+};
+
+export type Facility = {
+  name: string;
+  facility_name: string;
+  branch?: string;
+  kind?: string;
+  is_active: 0 | 1;
+  rate_per_hour: number;
+  slot_minutes: number;
+  opens_at: string;
+  closes_at: string;
+  gst_hsn_code?: string;
+  description?: string;
+  rates?: FacilityRate[];
+};
+
+export type BookingStatus = "Booked" | "Cancelled";
+
+export type BookingSource = "Walk-in" | "Phone" | "WhatsApp" | "Online App" | "Regular" | "Other";
+
+export type BookingRow = {
+  name: string;
+  start_time: string;
+  end_time: string;
+  starts_at: string;
+  ends_at: string;
+  duration_mins: number;
+  customer_name: string;
+  phone?: string | null;
+  member?: string | null;
+  /** The agreed price before tax. */
+  amount: number;
+  /** What the customer owes in all, tax included. */
+  grand_total: number;
+  /** The GST inside grand_total (0 for a business that is not registered). */
+  tax?: number;
+  paid: number;
+  balance: number;
+  status: BookingStatus;
+  source?: BookingSource;
+  /** The booking app it came through, if any (e.g. "Turf Town"). */
+  channel?: string | null;
+  notes?: string | null;
+};
+
+export type FacilityDay = {
+  name: string;
+  facility_name: string;
+  kind?: string | null;
+  branch?: string | null;
+  slot_minutes: number;
+  opens_at: string;
+  closes_at: string;
+  rate_per_hour: number;
+  bookings: BookingRow[];
+};
+
+export type BookingDayView = {
+  date: string;
+  facilities: FacilityDay[];
+  totals: { bookings: number; hours: number; value: number; collected: number; balance: number };
+};
+
+export type BookingQuote = {
+  amount: number;
+  /** True when `amount` already has GST inside it. */
+  includes_tax?: boolean;
+  hours: number;
+  breakdown: { from: string; to: string; minutes: number; rate_per_hour: number; amount: number }[];
+  clash: boolean;
+  clash_with?: string | null;
+};
+
+export type BookingResult = {
+  booking: string;
+  amount?: number;
+  grand_total?: number;
+  paid?: number;
+  balance?: number;
+  status?: BookingStatus;
+  refunded?: number;
+  kept?: number;
+};
+
+// ── Equipment: what the business owns and keeps for years ───────────────────
+
+export type EquipmentStatus = "In use" | "Under repair" | "Retired" | "Sold";
+
+export type EquipmentItem = {
+  name: string;
+  equipment_name: string;
+  category?: string | null;
+  branch?: string | null;
+  facility?: string | null;
+  quantity: number;
+  /** 1 = an asset kept for years; 0 = small gear tracked by count only. */
+  is_asset: 0 | 1;
+  purchase_date?: string | null;
+  purchase_cost: number;
+  vendor?: string | null;
+  serial_no?: string | null;
+  warranty_until?: string | null;
+  service_every_days?: number;
+  last_service_on?: string | null;
+  next_service_on?: string | null;
+  useful_life_years?: number;
+  status: EquipmentStatus;
+  age_months?: number | null;
+  /** Indicative: straight-line over its expected life. Not a tax figure. */
+  book_value: number;
+  repairs_total: number;
+  /** What to set aside each month to replace it when it wears out. */
+  monthly_reserve: number;
+  /** Plain phrases: "Service due in 5 days", "Warranty ends in 10 days"… */
+  attention: string[];
+  notes?: string | null;
+  /** Set once the purchase is in the books; cost and date are then fixed. */
+  purchase_expense?: string | null;
+};
+
+export type EquipmentList = {
+  items: EquipmentItem[];
+  totals: {
+    count: number;
+    cost: number;
+    book_value: number;
+    repairs_total: number;
+    monthly_reserve: number;
+    attention: number;
+  };
+  categories: string[];
+};
+
+export type EquipmentDetail = {
+  item: EquipmentItem;
+  history: {
+    date: string;
+    kind: "Purchase" | "Service" | "Repair" | "Sold" | "Retired";
+    amount: number;
+    vendor?: string | null;
+    notes?: string | null;
+    expense?: string | null;
+  }[];
+};
+
+// ── Shop: drinks, snacks, supplements from a fridge, counter or machine ─────
+
+export type ShopProduct = {
+  name: string;
+  product_name: string;
+  is_active: 0 | 1;
+  /** What the customer pays; GST is inside it. */
+  sell_price: number;
+  /** What one cost at the last stock-in. */
+  cost_price: number;
+  gst_rate: number;
+  gst_hsn_code?: string | null;
+  low_stock_at: number;
+  /** What the stock log says is on the shelf. Can be negative until a count. */
+  stock: number;
+  low: boolean;
+};
+
+export type ShopProducts = {
+  products: ShopProduct[];
+  /** GST rates this site can bill. */
+  tax_rates: number[];
+  stock_value: number;
+  low_count: number;
+};
+
+export type ShopSaleResult = {
+  sale: string;
+  total: number;
+  units: number;
+  warnings?: string[];
+};
+
+export type ShopToday = {
+  date: string;
+  total: number;
+  count: number;
+  by_mode: Record<string, number>;
+  sales: {
+    name: string;
+    time: string;
+    total: number;
+    payment_mode: string;
+    kind: "Counter" | "Count";
+    items_text: string;
+    member_name?: string | null;
+  }[];
+};
+
+export type ShopCountSheet = {
+  lines: { product: string; product_name: string; sell_price: number; expected: number }[];
+  last_count_on?: string | null;
+};
+
+export type ShopCountResult = {
+  count: string;
+  sold_units: number;
+  sold_value: number;
+  collected: number;
+  short: number;
+  loss_units: number;
+  loss_value: number;
+  surplus_units: number;
+  sale?: string | null;
+};
+
+export type ShopReport = {
+  since: string;
+  sales: number;
+  cost: number;
+  margin: number;
+  margin_pct: number | null;
+  loss_value: number;
+  stock_value: number;
+  products: {
+    product: string;
+    product_name: string;
+    units: number;
+    sales: number;
+    cost: number;
+    margin: number;
+  }[];
+};
+
+// ── Booking apps (Turf Town, Playo…): they take the money, then pay it out ──
+
+export type BookingChannel = {
+  name: string;
+  channel_name: string;
+  is_active: 0 | 1;
+  /** Their usual cut, used only to suggest the fee on a payout. */
+  commission_percent: number;
+  /** Money customers have paid in the app that has not reached the bank yet. */
+  held: number;
+  last_payout_on?: string | null;
+};
+
+export type BookingChannels = { channels: BookingChannel[]; held_total: number };
+
+export type ChannelStatement = {
+  channel: string;
+  channel_name: string;
+  held: number;
+  commission_percent?: number;
+  payments: {
+    payment_entry: string;
+    posting_date: string;
+    amount: number;
+    kind: "payment" | "refund";
+    booking?: string | null;
+    customer_name?: string | null;
+    facility_name?: string | null;
+    booking_date?: string | null;
+  }[];
+  payouts: {
+    name: string;
+    payout_date: string;
+    gross: number;
+    fees: number;
+    received: number;
+    reference?: string | null;
+  }[];
+};
+
+export type PayoutResult = {
+  payout: string;
+  gross: number;
+  fees: number;
+  received: number;
+  held_after: number;
+};
+
+export type OutstandingBookings = {
+  rows: {
+    name: string;
+    facility: string;
+    facility_name: string;
+    booking_date: string;
+    start_time: string;
+    customer_name: string;
+    phone?: string | null;
+    grand_total: number;
+    paid: number;
+    balance: number;
+    days_overdue: number;
+  }[];
+  total: number;
+};
+
+export type BookingReport = {
+  since: string;
+  facilities: {
+    facility: string;
+    facility_name: string;
+    bookings: number;
+    hours: number;
+    value: number;
+    collected: number;
+    cancelled: number;
+  }[];
+  by_weekday: { weekday: string; bookings: number; hours: number; value: number }[];
+  by_hour: { hour: number; bookings: number; hours: number }[];
+  totals: { bookings: number; hours: number; value: number; collected: number; cancelled?: number };
 };
 
 export type CancellationRefundPolicy = 'No refund' | 'Prorated unused days';

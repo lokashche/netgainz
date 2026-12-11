@@ -1,0 +1,201 @@
+/**
+ * The menu, built from what the business actually does.
+ *
+ * NetGainZ has three jobs a business can switch on, and the menu shows only the
+ * ones in use:
+ *
+ *   - **Memberships** — members, plans, fees, renewals, classes, coaches.
+ *   - **Bookings**    — a turf, court or room rented by the slot.
+ *   - **Shop**        — drinks, snacks, supplements over a counter.
+ *
+ * A **Gym** always has Memberships; Bookings and Shop are extras it can add.
+ * A **Sports Turf** always has Bookings; it gets Memberships only if it says it
+ * also sells them (a coaching academy, monthly teams). Without that, a turf
+ * owner sees eight or nine rows instead of thirty — the gym screens are not
+ * theirs to wade through.
+ *
+ * Nothing is removed from the app: a hidden screen still opens by its address.
+ */
+
+export type NavItem = { href: string; label: string };
+export type NavGroup = { key: string; label: string; items: NavItem[] };
+
+export type NavInput = {
+  vertical?: string;
+  bookingsEnabled?: boolean;
+  /** Drinks / snacks / supplements over the counter — any kind of business. */
+  shopEnabled?: boolean;
+  /** Only asked of a turf: does it also sell memberships or run coaching? */
+  membershipsEnabled?: boolean;
+  classTermSingular: string;
+  classTermPlural: string;
+  memberTermPlural: string;
+  facilityTermPlural: string;
+};
+
+export type Nav = {
+  /** Direct links shown before the groups on a wide screen. */
+  lead: NavItem[];
+  groups: NavGroup[];
+  /** Direct links shown after the groups. */
+  tail: NavItem[];
+  /** The four daily screens on a phone's bottom bar ("More" is added by the bar). */
+  tabs: NavItem[];
+  isTurf: boolean;
+};
+
+export const TURF_VERTICAL = "Sports Turf";
+
+/** Which of the three jobs this business has switched on. */
+export function modules(input: {
+  vertical?: string;
+  bookingsEnabled?: boolean;
+  shopEnabled?: boolean;
+  membershipsEnabled?: boolean;
+}) {
+  const isTurf = input.vertical === TURF_VERTICAL;
+  return {
+    isTurf,
+    bookings: isTurf || !!input.bookingsEnabled,
+    shop: !!input.shopEnabled,
+    memberships: !isTurf || !!input.membershipsEnabled,
+  };
+}
+
+export function buildNav(input: NavInput): Nav {
+  const on = modules(input);
+
+  const dashboard: NavItem = { href: "/dashboard", label: "Dashboard" };
+  const bookings: NavItem = { href: "/bookings", label: "Bookings" };
+  const shop: NavItem = { href: "/shop", label: "Shop" };
+  const facilities: NavItem = { href: "/facilities", label: input.facilityTermPlural };
+  const shopProducts: NavItem = { href: "/shop-products", label: "Shop Products" };
+  const payouts: NavItem = { href: "/payouts", label: "App Payouts" };
+  const expenses: NavItem = { href: "/expenses", label: "Expenses" };
+  // What the business owns: machines, the pitch, lights, gear. Every kind of business.
+  const equipment: NavItem = { href: "/equipment", label: "Equipment" };
+  const categories: NavItem = { href: "/expense-categories", label: "Categories" };
+  const branches: NavItem = { href: "/branches", label: "Branches" };
+  const staff: NavItem = { href: "/staff", label: "Staff" };
+  const tail: NavItem[] = [
+    { href: "/profit-first", label: "Profit First" },
+    // Stage 11.4: every report, one page.
+    { href: "/reports", label: "Reports" },
+  ];
+
+  const classes: NavItem[] = [
+    { href: "/classes", label: input.classTermPlural },
+    { href: "/schedules", label: `${input.classTermSingular} Schedules` },
+  ];
+
+  // ── A turf that does not sell memberships: the short menu ────────────────
+  if (on.isTurf && !on.memberships) {
+    return {
+      isTurf: true,
+      lead: [dashboard, bookings, ...(on.shop ? [shop] : [])],
+      groups: [
+        { key: "money", label: "Money", items: [expenses, payouts] },
+        {
+          key: "setup",
+          label: "Setup",
+          items: [
+            facilities,
+            ...(on.shop ? [shopProducts] : []),
+            equipment,
+            categories,
+            branches,
+            staff,
+          ],
+        },
+      ],
+      tail,
+      tabs: [
+        { href: "/dashboard", label: "Home" },
+        bookings,
+        on.shop ? shop : expenses,
+        { href: "/profit-first", label: "Profit" },
+      ],
+    };
+  }
+
+  // ── Everyone else: the membership menu, plus whichever extras are on ─────
+  const setup: NavItem[] = [
+    ...(on.bookings ? [facilities] : []),
+    { href: "/members", label: input.memberTermPlural },
+    { href: "/coaches", label: "Coaches" },
+    { href: "/programs", label: "Programs" },
+    { href: "/plans", label: "Plans" },
+    ...(on.shop ? [shopProducts] : []),
+    equipment,
+    { href: "/offers", label: "Offers" },
+    categories,
+    // Stage 10.1: the business's locations.
+    branches,
+    // Stage 10.4: logins, and which branches they may see.
+    staff,
+  ];
+
+  const cashflow: NavItem[] = [
+    { href: "/subscriptions", label: "Subscriptions" },
+    // Where the daily money reminder points: one line per unpaid part.
+    { href: "/collections", label: "Money to Collect" },
+    // Booking apps hold what customers pay them; this is where it is matched to the bank.
+    ...(on.bookings ? [payouts] : []),
+    expenses,
+    { href: "/discounts", label: "Discounts" },
+    // Go-live: members loaded from the business's own records are not billed
+    // until the owner switches them on here.
+    { href: "/billing", label: "Start Billing" },
+  ];
+
+  const operations: NavItem[] = on.isTurf
+    ? [
+        bookings,
+        ...(on.shop ? [shop] : []),
+        { href: "/enquiries", label: "Enquiries" },
+        ...classes,
+        { href: "/commissions", label: "Commissions" },
+        { href: "/renewals", label: "Renewals" },
+        { href: "/data-load", label: "Load Records" },
+      ]
+    : [
+        ...(on.bookings ? [bookings] : []),
+        ...(on.shop ? [shop] : []),
+        { href: "/enquiries", label: "Enquiries" },
+        { href: "/check-in", label: "Check-in" },
+        { href: "/packs", label: "Packs" },
+        { href: "/day-pass", label: "Day Pass" },
+        ...classes,
+        { href: "/attendance", label: "Attendance" },
+        { href: "/churn-risk", label: "Churn Risk" },
+        { href: "/assessments", label: "Assessments" },
+        { href: "/commissions", label: "Commissions" },
+        { href: "/renewals", label: "Renewals" },
+        // TL-1: loading the business's own register, in the owner app.
+        { href: "/data-load", label: "Load Records" },
+      ];
+
+  return {
+    isTurf: on.isTurf,
+    lead: [dashboard, ...(on.isTurf ? [bookings] : [])],
+    groups: [
+      { key: "setup", label: "Setup", items: setup },
+      { key: "cashflow", label: "Cashflow", items: cashflow },
+      { key: "operations", label: "Operations", items: operations },
+    ],
+    tail,
+    tabs: on.isTurf
+      ? [
+          { href: "/dashboard", label: "Home" },
+          bookings,
+          { href: "/collections", label: "Money" },
+          on.shop ? shop : expenses,
+        ]
+      : [
+          { href: "/dashboard", label: "Home" },
+          { href: "/collections", label: "Money" },
+          { href: "/check-in", label: "Check-in" },
+          { href: "/members", label: input.memberTermPlural },
+        ],
+  };
+}

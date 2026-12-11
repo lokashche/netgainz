@@ -210,6 +210,61 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
 
+  /* Slot rental: a calendar day with one slot taken, and a marked-out pitch. */
+  "/bookings": (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+      <path d="M3.5 10h17" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+      <rect x="7.5" y="13" width="4.5" height="4" rx="0.8" />
+    </>
+  ),
+  /* What the business owns: a dumbbell. */
+  "/equipment": (
+    <>
+      <path d="M6.5 7v10" />
+      <path d="M3.5 9.5v5" />
+      <path d="M17.5 7v10" />
+      <path d="M20.5 9.5v5" />
+      <path d="M6.5 12h11" />
+    </>
+  ),
+  /* The counter: a bottle and a can. */
+  "/shop": (
+    <>
+      <path d="M8 3h3v3.2l1.4 2.3V20a1 1 0 0 1-1 1H7.6a1 1 0 0 1-1-1V8.5L8 6.2z" />
+      <path d="M6.6 13h5.8" />
+      <rect x="15" y="10" width="5" height="11" rx="1.5" />
+      <path d="M15 13.5h5" />
+    </>
+  ),
+  "/shop-products": (
+    <>
+      <path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z" />
+      <path d="M3.5 8 12 12.5 20.5 8" />
+      <path d="M12 12.5v8" />
+    </>
+  ),
+  /* Money held by a booking app, on its way to the bank. */
+  "/payouts": (
+    <>
+      <rect x="3" y="4" width="11" height="16" rx="2" />
+      <path d="M7 16.5h3" />
+      <path d="M14 12h7" />
+      <path d="m18 9 3 3-3 3" />
+    </>
+  ),
+  "/facilities": (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M12 5v14" />
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M3 9.5h2.5v5H3" />
+      <path d="M21 9.5h-2.5v5H21" />
+    </>
+  ),
+
   "/settings": (
     <>
       <circle cx="12" cy="12" r="3" />

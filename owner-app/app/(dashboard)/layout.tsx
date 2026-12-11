@@ -14,13 +14,19 @@ export default async function DashboardLayout({
   const settings = await getGymSettings(session.frappeCookies);
 
   return (
-    <div className="min-h-screen bg-[#0B1220]">
+    <div className="min-h-screen bg-[#0B100E]">
       <NavBar
         fullName={session.fullName}
         classTermSingular={settings.class_term_singular ?? "Class"}
         classTermPlural={settings.class_term_plural ?? "Classes"}
+        memberTermPlural={settings.member_term_plural ?? "Members"}
+        facilityTermPlural={settings.facility_term_plural ?? "Turfs"}
+        vertical={settings.vertical}
+        bookingsEnabled={!!settings.facility_bookings_enabled}
+        shopEnabled={!!settings.shop_enabled}
+        membershipsEnabled={!!settings.memberships_enabled}
       />
-      <main className="bg-[#0B1220] min-h-screen px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6 max-w-7xl mx-auto">
+      <main className="bg-[#0B100E] min-h-screen px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6 max-w-7xl mx-auto">
         {children}
       </main>
     </div>

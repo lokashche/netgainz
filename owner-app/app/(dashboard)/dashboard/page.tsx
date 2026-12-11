@@ -3,10 +3,24 @@ import { getSession } from "@/lib/session";
 import { branchFilters, branchParam, currentBranch } from "@/lib/branchScope";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import NavIcon from "@/app/components/NavIcon";
+import { modules } from "@/lib/nav";
 import type {
   AssessmentsDue,
+  BookingChannels,
+  BookingDayView,
   ChurnRisk,
-  DiscountsThisMonth, FollowupsDue, IncomeForPeriod, Member, Subscription, SubscriptionStatus, GymExpense, RenewalsDue, SetupStatus } from "@/lib/types";
+  DiscountsThisMonth,
+  FollowupsDue,
+  GymExpense,
+  IncomeForPeriod,
+  Member,
+  OutstandingBookings,
+  RenewalsDue,
+  SetupStatus,
+  Subscription,
+  SubscriptionStatus,
+} from "@/lib/types";
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -17,39 +31,66 @@ function fmt(value: number): string {
   });
 }
 
+/** Whole rupees read cleaner at headline size; paise show only when there are any. */
+function money(value: number): string {
+  const whole = Math.abs(value % 1) < 0.005;
+  return value.toLocaleString("en-IN", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  });
+}
+
+/** Headline figures: whole rupees. The paise are on the screen behind each one. */
+function rupees(value: number): string {
+  return Math.round(value).toLocaleString("en-IN");
+}
+
 function formatShortDate(dateStr?: string): string {
   if (!dateStr) return "—";
   const d = new Date(dateStr);
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
-function statusBadge(status: SubscriptionStatus): string {
-  const base =
-    "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium";
+function clock(time?: string): string {
+  if (!time) return "";
+  const [h, m] = time.split(":").map(Number);
+  const hour = ((h + 11) % 12) + 1;
+  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
+}
+
+function statusTag(status: SubscriptionStatus): string {
   switch (status) {
     case "Paid":
-      return `${base} bg-[rgba(34,211,140,0.15)] text-[#22D38C]`;
     case "Trial":
-      // DS-4: on a free trial — training, not yet billed.
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
-    case "Pending":
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
-    case "Overdue":
-      return `${base} bg-[rgba(248,113,113,0.15)] text-[#F87171]`;
     case "Partial":
-      return `${base} bg-[rgba(94,234,212,0.15)] text-[#5EEAD4]`;
+      return "ng-tag ng-tag-on";
+    case "Overdue":
+      return "ng-tag ng-tag-danger";
     case "Written Off":
       // WP-8: settled as uncollectable, not collected.
-      return `${base} bg-[rgba(251,191,36,0.15)] text-[#FBBF24]`;
+      return "ng-tag ng-tag-warn";
+    case "Pending":
     case "Cancelled":
-      // OP-3: terminal — billing stopped.
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2]`;
+      return "ng-tag";
     default: {
       const _exhaustive: never = status;
-      return `${base} bg-[rgba(138,151,178,0.15)] text-[#8A97B2] /* ${_exhaustive} */`;
+      return `ng-tag /* ${_exhaustive} */`;
     }
   }
 }
+
+type UpNext = {
+  key: string;
+  href: string;
+  /** The screen whose icon this row carries. */
+  icon: string;
+  /** A row about money owed now gets the lit chip. */
+  on: boolean;
+  title: string;
+  sub: string;
+  amount?: number;
+  cta: string;
+};
 
 // ── page ────────────────────────────────────────────────────────────────────
 
@@ -62,11 +103,12 @@ export default async function DashboardPage({
 }) {
   const session = await getSession();
   if (!session.frappeCookies) redirect("/login");
+  const cookie = session.frappeCookies;
 
   // Stage 12.1: a brand-new site has no business yet — every figure below would fail.
   const setup = await frappeRequest<{ message: SetupStatus }>(
     "api/method/netgainz.net_gainz.onboarding.get_setup_status",
-    { sessionCookie: session.frappeCookies }
+    { sessionCookie: cookie }
   );
   if (setup.data?.message && !setup.data.message.company) redirect("/setup");
 
@@ -76,9 +118,21 @@ export default async function DashboardPage({
   const bq = branchParam(branch);
   const bf = branchFilters(branch);
 
-  const settings = await getGymSettings(session.frappeCookies);
+  const settings = await getGymSettings(cookie);
 
   const isCashBasis = settings.accounting_method === "Cash";
+  // Which of the three jobs this business has switched on. The home screen only
+  // talks about the ones in use: a turf that sells no memberships is not shown
+  // renewals, follow-ups or a list of subscriptions.
+  const on = modules({
+    vertical: settings.vertical,
+    bookingsEnabled: !!settings.facility_bookings_enabled,
+    shopEnabled: !!settings.shop_enabled,
+    membershipsEnabled: !!settings.memberships_enabled,
+  });
+  const isTurf = on.isTurf;
+  const bookingsOn = on.bookings;
+  const membershipsOn = on.memberships;
 
   // Period helpers — default to the current calendar month; ?month=<offset> shifts it
   // back (0 = this month, -1 = last month, …), so a backfilled month like July can be
@@ -90,16 +144,29 @@ export default async function DashboardPage({
   const currentMonthName = target.toLocaleString("en-US", { month: "long" }); // e.g. "July"
   const year = target.getFullYear();
   const monthIdx = target.getMonth(); // 0-indexed
-  const mm = String(monthIdx + 1).padStart(2, "0");
-  const monthStart = `${year}-${mm}-01`;
-  const lastDay = new Date(year, monthIdx + 1, 0).getDate();
-  const monthEnd = `${year}-${mm}-${String(lastDay).padStart(2, "0")}`;
+
+  // The six months ending with the one being shown: the "In and out" chart and
+  // the small trend bars on each figure. The last entry IS the month shown.
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(year, monthIdx - (5 - i), 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const last = new Date(y, d.getMonth() + 1, 0).getDate();
+    return {
+      key: `${y}-${m}`,
+      label: d.toLocaleString("en-US", { month: "short" }),
+      start: `${y}-${m}-01`,
+      end: `${y}-${m}-${String(last).padStart(2, "0")}`,
+    };
+  });
+  const monthStart = months[5].start;
+  const monthEnd = months[5].end;
 
   // DS-6: what has been given away in discounts in the month being shown. Owner-only
   // on the backend, so a staff session simply gets nothing back and the line is not shown.
   const discountsRes = await frappeRequest<{ message: DiscountsThisMonth }>(
     `api/method/netgainz.net_gainz.accounting.discount_report.discounts_this_month?start=${monthStart}&end=${monthEnd}${bq}`,
-    { sessionCookie: session.frappeCookies }
+    { sessionCookie: cookie }
   );
   const discountsGiven = discountsRes.data?.message;
 
@@ -112,19 +179,26 @@ export default async function DashboardPage({
     JSON.stringify([["status", "=", "Active"], ...bf])
   )}&limit=500`;
 
-  // 2. Income this month — read from the books (Payment Entries / Sales Invoices) by
-  //    the backend, never summed here from Membership.fee_collected / tariff: those are
-  //    deprecated fields nothing writes, so real payments used to show as ₹0.
-  //    - Cash basis: money received this month (the same figure Profit First uses)
-  //    - Accrual basis: membership fees billed this month
-  const incomePath = `api/method/netgainz.net_gainz.accounting.income_report.get_income?start=${monthStart}&end=${monthEnd}${bq}`;
+  // 2. Income, month by month — read from the books (Payment Entries / Sales Invoices)
+  //    by the backend, never summed here from Membership.fee_collected / tariff: those
+  //    are deprecated fields nothing writes, so real payments used to show as ₹0.
+  //    - Cash basis: money received in the month (the same figure Profit First uses)
+  //    - Accrual basis: fees billed in the month
+  const incomePath = (start: string, end: string) =>
+    `api/method/netgainz.net_gainz.accounting.income_report.get_income?start=${start}&end=${end}${bq}`;
 
-  // 3. Expenses this month
-  const expensesMonthPath = `api/resource/Expense?fields=${encodeURIComponent(
+  // 3. Expenses across the six months. docstatus < 2 keeps drafts and submitted
+  //    expenses and drops cancelled ones — the same rule Profit First reads by, so
+  //    an expense that was cancelled and re-entered is not counted twice.
+  const expensesPath = `api/resource/Expense?fields=${encodeURIComponent(
     JSON.stringify(["name", "amount", "date"])
   )}&filters=${encodeURIComponent(
-    JSON.stringify([["date", "between", [monthStart, monthEnd]], ...bf])
-  )}&limit=500`;
+    JSON.stringify([
+      ["date", "between", [months[0].start, monthEnd]],
+      ["docstatus", "<", 2],
+      ...bf,
+    ])
+  )}&limit=5000`;
 
   // 4. Overdue subscriptions
   const overdueSubsPath = `api/resource/Membership?fields=${encodeURIComponent(
@@ -159,10 +233,15 @@ export default async function DashboardPage({
 
   // ── Parallel fetch ────────────────────────────────────────────────────────
 
+  type OwedSub = Pick<
+    Subscription,
+    "name" | "member_name" | "balance_due" | "month" | "membership_plan"
+  >;
+
   const [
     membersRes,
-    incomeRes,
-    expensesMonthRes,
+    incomeSeries,
+    expensesRes,
     overdueSubsRes,
     partialSubsRes,
     recentSubsRes,
@@ -171,147 +250,355 @@ export default async function DashboardPage({
     churnRes,
     followupsRes,
     assessmentsRes,
+    dayViewRes,
+    owedBookingsRes,
+    channelsRes,
   ] = await Promise.all([
-    frappeRequest<{ data: Pick<Member, "name">[] }>(membersPath, {
-      sessionCookie: session.frappeCookies,
+    membershipsOn
+      ? frappeRequest<{ data: Pick<Member, "name">[] }>(membersPath, { sessionCookie: cookie })
+      : Promise.resolve(null),
+    Promise.all(
+      months.map((m) =>
+        frappeRequest<{ message: IncomeForPeriod }>(incomePath(m.start, m.end), {
+          sessionCookie: cookie,
+        })
+      )
+    ),
+    frappeRequest<{ data: Pick<GymExpense, "name" | "amount" | "date">[] }>(expensesPath, {
+      sessionCookie: cookie,
     }),
-    frappeRequest<{ message: IncomeForPeriod }>(incomePath, {
-      sessionCookie: session.frappeCookies,
-    }),
-    frappeRequest<{ data: Pick<GymExpense, "name" | "amount" | "date">[] }>(
-      expensesMonthPath,
-      { sessionCookie: session.frappeCookies }
-    ),
+    membershipsOn
+      ? frappeRequest<{ data: OwedSub[] }>(overdueSubsPath, { sessionCookie: cookie })
+      : Promise.resolve(null),
+    membershipsOn
+      ? frappeRequest<{ data: OwedSub[] }>(partialSubsPath, { sessionCookie: cookie })
+      : Promise.resolve(null),
+    membershipsOn
+      ? frappeRequest<{
+          data: Pick<
+            Subscription,
+            "name" | "member_name" | "membership_plan" | "month" | "balance_due" | "status"
+          >[];
+        }>(recentSubsPath, { sessionCookie: cookie })
+      : Promise.resolve(null),
     frappeRequest<{
-      data: Pick<
-        Subscription,
-        "name" | "member_name" | "balance_due" | "month" | "membership_plan"
-      >[];
-    }>(overdueSubsPath, { sessionCookie: session.frappeCookies }),
-    frappeRequest<{
-      data: Pick<
-        Subscription,
-        "name" | "member_name" | "balance_due" | "month" | "membership_plan"
-      >[];
-    }>(partialSubsPath, { sessionCookie: session.frappeCookies }),
-    frappeRequest<{
-      data: Pick<
-        Subscription,
-        "name" | "member_name" | "membership_plan" | "month" | "balance_due" | "status"
-      >[];
-    }>(recentSubsPath, { sessionCookie: session.frappeCookies }),
-    frappeRequest<{ data: Pick<GymExpense, "name" | "date" | "category" | "amount" | "vendor">[] }>(
-      recentExpensesPath,
-      { sessionCookie: session.frappeCookies }
-    ),
-    frappeRequest<{ message: RenewalsDue }>(
-      `api/method/netgainz.net_gainz.operations.renewals.get_renewals_due${branchParam(branch, "?")}`,
-      { sessionCookie: session.frappeCookies }
-    ),
-    frappeRequest<{ message: ChurnRisk }>(
-      `api/method/netgainz.net_gainz.operations.checkin.get_churn_risk${branchParam(branch, "?")}`,
-      { sessionCookie: session.frappeCookies }
-    ),
-    frappeRequest<{ message: FollowupsDue }>(
-      `api/method/netgainz.net_gainz.operations.enquiries.get_followups_due${branchParam(branch, "?")}`,
-      { sessionCookie: session.frappeCookies }
-    ),
-    frappeRequest<{ message: AssessmentsDue }>(
-      `api/method/netgainz.net_gainz.operations.assessments.get_assessments_due${branchParam(branch, "?")}`,
-      { sessionCookie: session.frappeCookies }
-    ),
+      data: Pick<GymExpense, "name" | "date" | "category" | "amount" | "vendor">[];
+    }>(recentExpensesPath, { sessionCookie: cookie }),
+    membershipsOn
+      ? frappeRequest<{ message: RenewalsDue }>(
+          `api/method/netgainz.net_gainz.operations.renewals.get_renewals_due${branchParam(branch, "?")}`,
+          { sessionCookie: cookie }
+        )
+      : Promise.resolve(null),
+    // Churn and re-assessment are gym questions; a turf has no check-in desk.
+    isTurf
+      ? Promise.resolve(null)
+      : frappeRequest<{ message: ChurnRisk }>(
+          `api/method/netgainz.net_gainz.operations.checkin.get_churn_risk${branchParam(branch, "?")}`,
+          { sessionCookie: cookie }
+        ),
+    membershipsOn
+      ? frappeRequest<{ message: FollowupsDue }>(
+          `api/method/netgainz.net_gainz.operations.enquiries.get_followups_due${branchParam(branch, "?")}`,
+          { sessionCookie: cookie }
+        )
+      : Promise.resolve(null),
+    isTurf
+      ? Promise.resolve(null)
+      : frappeRequest<{ message: AssessmentsDue }>(
+          `api/method/netgainz.net_gainz.operations.assessments.get_assessments_due${branchParam(branch, "?")}`,
+          { sessionCookie: cookie }
+        ),
+    // Slot bookings: today's sheet, and every balance still owed on a booking.
+    bookingsOn
+      ? frappeRequest<{ message: BookingDayView }>(
+          `api/method/netgainz.net_gainz.operations.bookings.day_view${branchParam(branch, "?")}`,
+          { sessionCookie: cookie }
+        )
+      : Promise.resolve(null),
+    bookingsOn
+      ? frappeRequest<{ message: OutstandingBookings }>(
+          `api/method/netgainz.net_gainz.operations.bookings.outstanding_bookings${branchParam(branch, "?")}`,
+          { sessionCookie: cookie }
+        )
+      : Promise.resolve(null),
+    // Money customers paid through a booking app that has not reached the bank yet.
+    bookingsOn
+      ? frappeRequest<{ message: BookingChannels }>(
+          "api/method/netgainz.net_gainz.operations.channels.list_channels",
+          { sessionCookie: cookie }
+        )
+      : Promise.resolve(null),
   ]);
 
   // ── Extract arrays ────────────────────────────────────────────────────────
 
-  const members = membersRes.data?.data ?? [];
-  const income = incomeRes.data?.message;
-  const expensesMonthList = expensesMonthRes.data?.data ?? [];
-  const overdue = overdueSubsRes.data?.data ?? [];
-  const partial = partialSubsRes.data?.data ?? [];
-  const recentSubs = recentSubsRes.data?.data ?? [];
+  const members = membersRes?.data?.data ?? [];
+  const expensesList = expensesRes.data?.data ?? [];
+  const overdue = overdueSubsRes?.data?.data ?? [];
+  const partial = partialSubsRes?.data?.data ?? [];
+  const recentSubs = recentSubsRes?.data?.data ?? [];
   const recentExpenses = recentExpensesRes.data?.data ?? [];
 
-  const renewals = renewalsRes.data?.message;
+  const renewals = renewalsRes?.data?.message;
   const renewalsDueSoon = renewals?.due_soon ?? [];
   const renewalsOverdue = renewals?.overdue ?? [];
-  const renewalsWithin = renewals?.within_days ?? 7;
-  const showRenewals = renewalsDueSoon.length > 0 || renewalsOverdue.length > 0;
 
   // OP-1: active members drifting away — the earliest churn signal there is.
-  const churn = churnRes.data?.message;
+  const churn = churnRes?.data?.message;
   const churnAbsent = churn?.absent ?? [];
   const churnThreshold = churn?.threshold_days ?? 14;
-  const showChurn = churnAbsent.length > 0;
 
   // OP-5: re-assessments the gym has let slip. Deliberately overdue-only — at a
   // 90-day cadence a "due soon" card would be permanently lit and become wallpaper.
-  const assessments = assessmentsRes.data?.message;
-  const assessmentsOverdue = assessments?.overdue ?? [];
-  const showAssessments = assessmentsOverdue.length > 0;
+  const assessmentsOverdue = assessmentsRes?.data?.message?.overdue ?? [];
 
   // OP-2: enquiry follow-ups whose date has arrived — today's selling work.
-  const followups = followupsRes.data?.message;
+  const followups = followupsRes?.data?.message;
   const followupsDue = [...(followups?.overdue ?? []), ...(followups?.due_today ?? [])];
-  const showFollowups = followupsDue.length > 0;
+
+  const dayView = dayViewRes?.data?.message;
+  const owedBookings = owedBookingsRes?.data?.message;
+  const heldByApps = Number(channelsRes?.data?.message?.held_total) || 0;
+  const appsSetUp = (channelsRes?.data?.message?.channels ?? []).length > 0;
+  // A business that takes bookings but has nothing to book yet: show the way in.
+  const needsSetup = bookingsOn && !!dayView && dayView.facilities.length === 0;
+  const facilityWord = (settings.facility_term_singular || "Turf").toLowerCase();
+  const todaysBookings = (dayView?.facilities ?? [])
+    .flatMap((f) => f.bookings.map((b) => ({ ...b, facility_name: f.facility_name })))
+    .filter((b) => b.status !== "Cancelled")
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 
   // ── Derived values ────────────────────────────────────────────────────────
 
   const activeMembersCount: number = members.length;
 
-  const totalIncome: number = Number(income?.income) || 0;
-
-  const totalExpenses: number = expensesMonthList.reduce(
-    (sum, e) => sum + (Number(e.amount) || 0),
-    0
+  const incomeByMonth = incomeSeries.map((r) => Number(r.data?.message?.income) || 0);
+  const expensesByMonth = months.map((m) =>
+    expensesList
+      .filter((e) => (e.date ?? "").startsWith(m.key))
+      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
   );
+  const keptByMonth = months.map((_, i) => incomeByMonth[i] - expensesByMonth[i]);
 
+  const totalIncome: number = incomeByMonth[5];
+  const totalExpenses: number = expensesByMonth[5];
   const netPosition: number = totalIncome - totalExpenses;
 
-  const totalOverdue: number = overdue.reduce(
-    (sum, s) => sum + (Number(s.balance_due) || 0),
-    0
+  const totalOverdue: number = overdue.reduce((sum, s) => sum + (Number(s.balance_due) || 0), 0);
+  const totalPartial: number = partial.reduce((sum, s) => sum + (Number(s.balance_due) || 0), 0);
+  const bookingBalance: number = Number(owedBookings?.total) || 0;
+  const bookingsOwing = owedBookings?.rows ?? [];
+
+  const toCollect = totalOverdue + totalPartial + bookingBalance;
+  const owingCount = overdue.length + partial.length + bookingsOwing.length;
+  // Of everything due this month, how much has actually arrived.
+  const recovered =
+    totalIncome + toCollect > 0 ? Math.round((100 * totalIncome) / (totalIncome + toCollect)) : 0;
+
+  const stages = [
+    ...(membershipsOn
+      ? [
+          { name: "Overdue", count: overdue.length, lit: overdue.length > 0 },
+          { name: "Part-paid", count: partial.length, lit: partial.length > 0 },
+        ]
+      : []),
+    ...(bookingsOn
+      ? [
+          { name: "Bookings unpaid", count: bookingsOwing.length, lit: bookingsOwing.length > 0 },
+          {
+            name: "Bookings today",
+            count: dayView?.totals.bookings ?? 0,
+            lit: (dayView?.totals.bookings ?? 0) > 0,
+          },
+        ]
+      : []),
+    ...(membershipsOn
+      ? [
+          {
+            name: "Renewals due",
+            count: renewalsDueSoon.length + renewalsOverdue.length,
+            lit: renewalsOverdue.length > 0,
+          },
+        ]
+      : []),
+  ];
+
+  // The few things worth doing first, money before everything else.
+  const upNext: UpNext[] = [
+    ...bookingsOwing.slice(0, membershipsOn ? 2 : 5).map((b) => ({
+      key: `bk-${b.name}`,
+      href: "/bookings",
+      icon: "/bookings",
+      on: true,
+      title: b.customer_name,
+      sub: `${b.facility_name} · ${formatShortDate(b.booking_date)} · balance unpaid`,
+      amount: b.balance,
+      cta: "Collect",
+    })),
+    ...overdue.slice(0, 3).map((s) => ({
+      key: `od-${s.name}`,
+      href: `/subscriptions/${s.name}`,
+      icon: "/collections",
+      on: true,
+      title: s.member_name ?? s.name,
+      sub: [s.membership_plan, s.month ? `${s.month} unpaid` : "unpaid"].filter(Boolean).join(" · "),
+      amount: Number(s.balance_due) || 0,
+      cta: "Collect",
+    })),
+    ...partial.slice(0, 1).map((s) => ({
+      key: `pt-${s.name}`,
+      href: `/subscriptions/${s.name}`,
+      icon: "/collections",
+      on: false,
+      title: s.member_name ?? s.name,
+      sub: [s.membership_plan, "part-paid"].filter(Boolean).join(" · "),
+      amount: Number(s.balance_due) || 0,
+      cta: "Collect",
+    })),
+    ...[...renewalsOverdue, ...renewalsDueSoon].slice(0, 2).map((r) => ({
+      key: `rn-${r.subscription}`,
+      href: `/members/${r.member}`,
+      icon: "/renewals",
+      on: r.days_until < 0,
+      title: r.member_name ?? r.member,
+      sub: [
+        r.membership_plan,
+        r.days_until < 0 ? `lapsed ${Math.abs(r.days_until)} days ago` : `renews in ${r.days_until} days`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      cta: "Renew",
+    })),
+    ...followupsDue.slice(0, 2).map((f) => ({
+      key: `fu-${f.enquiry}`,
+      href: `/enquiries/${f.enquiry}`,
+      icon: "/enquiries",
+      on: false,
+      title: f.full_name,
+      sub:
+        f.days_overdue > 0
+          ? `enquiry · follow-up ${f.days_overdue} days late`
+          : "enquiry · follow up today",
+      cta: "Call",
+    })),
+    ...churnAbsent.slice(0, 1).map((r) => ({
+      key: `ch-${r.member}`,
+      href: `/members/${r.member}`,
+      icon: "/churn-risk",
+      on: false,
+      title: r.member_name ?? r.member,
+      sub: r.never_visited ? "never checked in" : `not seen for ${r.days_absent} days`,
+      cta: "Reach out",
+    })),
+    ...assessmentsOverdue.slice(0, 1).map((r) => ({
+      key: `as-${r.member}`,
+      href: `/members/${r.member}`,
+      icon: "/assessments",
+      on: false,
+      title: r.member_name ?? r.member,
+      sub: `re-assessment ${Math.abs(r.days_until)} days late`,
+      cta: "Measure",
+    })),
+  ].slice(0, 7);
+
+  // Everything else that is waiting, as counts — one tap to the full list.
+  const waiting = [
+    { label: "Renewals", count: renewalsDueSoon.length + renewalsOverdue.length, href: "/renewals" },
+    { label: "Follow-ups", count: followupsDue.length, href: "/enquiries" },
+    { label: `Not seen ${churnThreshold}+ days`, count: churnAbsent.length, href: "/churn-risk" },
+    { label: "Assessments late", count: assessmentsOverdue.length, href: "/assessments" },
+  ].filter((w) => w.count > 0);
+
+  // ── Presentation ──────────────────────────────────────────────────────────
+
+  const hour = Number(
+    now.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false })
   );
-
-  const totalPartial: number = partial.reduce(
-    (sum, s) => sum + (Number(s.balance_due) || 0),
-    0
-  );
-
-  const showAlertRow: boolean = overdue.length > 0 || partial.length > 0;
-
-  // ── Net position styling ──────────────────────────────────────────────────
-
-  const netColor: string =
-    netPosition > 0
-      ? "text-[#22D38C]"
-      : netPosition < 0
-      ? "text-[#F87171]"
-      : "text-[#8A97B2]";
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = (session.fullName || "").trim().split(/\s+/)[0] || "there";
 
   const netFormatted: string =
     netPosition > 0
-      ? `+₹${fmt(netPosition)}`
+      ? `+₹${rupees(netPosition)}`
       : netPosition < 0
-      ? `-₹${fmt(Math.abs(netPosition))}`
-      : `₹${fmt(0)}`;
+      ? `-₹${rupees(Math.abs(netPosition))}`
+      : "₹0";
+
+  const spark = (series: number[]) => {
+    const max = Math.max(...series.map((v) => Math.abs(v)), 1);
+    return series.map((v, i) => ({
+      h: Math.max(3, Math.round((Math.abs(v) / max) * 30)),
+      lit: i === series.length - 1,
+    }));
+  };
+
+  const stats = [
+    isTurf
+      ? {
+          label: "Bookings today",
+          value: String(dayView?.totals.bookings ?? 0),
+          note: dayView ? `${money(dayView.totals.hours)} hours on the sheet` : "no bookings yet",
+          tone: "text-[#E6EDEA]",
+          bars: null,
+        }
+      : {
+          label: `Active ${(settings.member_term_plural ?? "Members").toLowerCase()}`,
+          value: String(activeMembersCount),
+          note: "on the books",
+          tone: "text-[#E6EDEA]",
+          bars: null,
+        },
+    {
+      label: `${isCashBasis ? "Received" : "Billed"} in ${currentMonthName}`,
+      value: `₹${rupees(totalIncome)}`,
+      note:
+        totalIncome > 0
+          ? `${months[4].label} was ₹${rupees(incomeByMonth[4])}`
+          : `nothing recorded yet · ${months[4].label} was ₹${rupees(incomeByMonth[4])}`,
+      tone: "text-[#34D399]",
+      bars: spark(incomeByMonth),
+    },
+    {
+      label: `Spent in ${currentMonthName}`,
+      value: `₹${rupees(totalExpenses)}`,
+      note:
+        totalExpenses > 0
+          ? `${months[4].label} was ₹${rupees(expensesByMonth[4])}`
+          : `no expenses entered for ${currentMonthName} yet`,
+      tone: "text-[#E6EDEA]",
+      bars: spark(expensesByMonth),
+    },
+    {
+      label: `Kept in ${currentMonthName}`,
+      value: netFormatted,
+      note: "received − spent",
+      tone:
+        netPosition > 0 ? "text-[#34D399]" : netPosition < 0 ? "text-[#F87171]" : "text-[#8A9791]",
+      bars: spark(keptByMonth),
+    },
+  ];
+
+  const chartMax = Math.max(...incomeByMonth, ...expensesByMonth, 1);
+  const ring = Math.round((recovered / 100) * 327);
 
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div>
-      {/* Page header */}
-      <div className="mb-6 flex items-end justify-between flex-wrap gap-2">
-        <div>
-          <h1 className="text-2xl font-bold text-[#E6EDF7]">Dashboard</h1>
-          <p className="text-sm text-[#8A97B2] mt-1">
-            {isCashBasis ? "Cash basis" : "Accrual basis"} · {currentMonthName} {year}
+    <div className="flex flex-col gap-5 sm:gap-7">
+      {/* Greeting, and which month is on screen */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-[22px] sm:text-[26px] font-medium text-[#E6EDEA] leading-tight">
+            {greeting}, {firstName}
+          </h1>
+          <p className="text-[13px] text-[#8A9791] mt-0.5">
+            {currentMonthName} {year} · {isCashBasis ? "cash basis" : "accrual basis"}
             {branch ? ` · ${branch} only` : ""}
           </p>
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Month selector — shift the whole dashboard to a past month */}
-          <div className="flex gap-1 bg-[#111A2E] p-1 rounded-lg overflow-x-auto ng-noscrollbar">
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-[#232D28] overflow-x-auto ng-noscrollbar min-w-0">
             {[
               { label: "This month", value: 0 },
               { label: "Last month", value: -1 },
@@ -320,415 +607,477 @@ export default async function DashboardPage({
               <Link
                 key={tab.value}
                 href={tab.value ? `/dashboard?month=${tab.value}` : "/dashboard"}
-                className={
+                aria-current={monthOffset === tab.value ? "page" : undefined}
+                className={`px-3 min-h-[40px] text-[13px] whitespace-nowrap shrink-0 flex items-center border-l border-[#232D28] first:border-l-0 transition-colors ${
                   monthOffset === tab.value
-                    ? "px-3 py-2.5 sm:py-1.5 text-sm font-semibold rounded-md whitespace-nowrap shrink-0 flex items-center bg-[#22D38C] text-[#0B1220]"
-                    : "px-3 py-2.5 sm:py-1.5 text-sm font-medium rounded-md whitespace-nowrap shrink-0 flex items-center text-[#8A97B2] hover:text-[#E6EDF7]"
-                }
+                    ? "text-[#34D399] shadow-[inset_0_0_0_1px_#34D399] bg-[#34D399]/[0.08]"
+                    : "text-[#8A9791] hover:text-[#E6EDEA] hover:bg-[#E6EDEA]/[0.05]"
+                }`}
               >
                 {tab.label}
               </Link>
             ))}
           </div>
-          <a
-            href="/settings"
-            className="text-xs text-[#8A97B2] hover:text-[#22D38C] transition-colors"
+          <Link
+            href={isTurf ? "/bookings" : "/collections"}
+            className="ng-btn ng-btn-primary hidden sm:inline-flex text-[13px]"
           >
-            Change basis →
-          </a>
+            <span aria-hidden="true" className="text-base leading-none">+</span>
+            {isTurf ? "New booking" : "Record payment"}
+          </Link>
         </div>
       </div>
 
-      {/* ── KPI Row ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Card 1 — Active Members */}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">
-            Active Members
-          </p>
-          <p className="text-[#E6EDF7] text-2xl sm:text-3xl font-bold">{activeMembersCount}</p>
-          <p className="text-[#8A97B2] text-xs mt-1">registered</p>
+      {/* First day: nothing to book yet. Three steps, in the order they are needed. */}
+      {needsSetup && (
+        <section className="ng-card p-4 sm:p-6 flex flex-col gap-4">
+          <div>
+            <div className="ng-kicker !text-[#34D399]">Get set up</div>
+            <h2 className="text-lg font-medium text-[#E6EDEA] mt-1.5">
+              Three steps and you can take your first booking
+            </h2>
+          </div>
+          <ol className="flex flex-col gap-2">
+            {[
+              {
+                n: 1,
+                title: `Add your ${facilityWord}`,
+                body: "Its name, the price for an hour and when it is open.",
+                href: "/facilities",
+                cta: `Add ${facilityWord}`,
+                done: false,
+                main: true,
+              },
+              {
+                n: 2,
+                title: "Add the booking apps you use",
+                body: "Only if customers also book and pay through an app such as Turf Town.",
+                href: "/payouts",
+                cta: appsSetUp ? "Done" : "Add an app",
+                done: appsSetUp,
+                main: false,
+              },
+              {
+                n: 3,
+                title: "Take a booking",
+                body: "Tap a free slot on the day sheet, take the advance, done.",
+                href: "/bookings",
+                cta: "Open bookings",
+                done: false,
+                main: false,
+              },
+            ].map((step) => (
+              <li
+                key={step.n}
+                className="flex items-center gap-3 sm:gap-4 rounded-lg bg-[#0F1512] px-3.5 py-3"
+              >
+                <span
+                  className={`ng-chip font-mono text-sm ${step.main || step.done ? "ng-chip-on" : ""}`}
+                >
+                  {step.done ? "✓" : step.n}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] text-[#E6EDEA]">{step.title}</div>
+                  <div className="text-xs text-[#8A9791]">{step.body}</div>
+                </div>
+                <Link
+                  href={step.href}
+                  className={`ng-btn ${step.main ? "ng-btn-primary" : "ng-btn-secondary"} text-[13px]`}
+                >
+                  {step.cta}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* The one number that matters today */}
+      <section className="ng-hero flex flex-col gap-6 p-5 sm:p-9 md:flex-row md:items-center md:gap-11">
+        <div className="flex flex-col gap-3 flex-1 min-w-0">
+          <div className="ng-kicker !text-[#34D399]">To collect</div>
+          <div className="font-mono text-[40px] sm:text-[52px] leading-none tracking-[-0.025em] text-[#E6EDEA]">
+            ₹{rupees(toCollect)}
+          </div>
+          <div className="text-sm text-[#8A9791]">
+            {toCollect > 0
+              ? `across ${owingCount} unpaid ${owingCount === 1 ? "payment" : "payments"}`
+              : "Every payment due so far has been collected."}
+          </div>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <Link
+              href={membershipsOn ? "/collections" : "/bookings"}
+              className="ng-btn ng-btn-primary flex-1 sm:flex-none !min-h-[44px] px-[18px]"
+            >
+              {membershipsOn
+                ? toCollect > 0
+                  ? "Start collecting"
+                  : "Money to collect"
+                : toCollect > 0
+                ? "Collect balances"
+                : "Open bookings"}
+              <span aria-hidden="true">→</span>
+            </Link>
+            {!membershipsOn ? (
+              <Link href="/expenses/new" className="ng-btn ng-btn-ghost !min-h-[44px]">
+                Add an expense
+              </Link>
+            ) : bookingsOn ? (
+              <Link href="/bookings" className="ng-btn ng-btn-ghost !min-h-[44px]">
+                Today&apos;s bookings
+              </Link>
+            ) : (
+              <Link href="/renewals" className="ng-btn ng-btn-ghost !min-h-[44px]">
+                Renewals
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* Card 2 — Income This Month */}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">
-            Income This Month
-          </p>
-          <p className="text-[#22D38C] text-2xl sm:text-3xl font-bold">₹{fmt(totalIncome)}</p>
-          <p className="text-[#8A97B2] text-xs mt-1">
-            {isCashBasis ? "received in " : "billed in "}
-            {currentMonthName}
-          </p>
+        <div className="flex items-center gap-6 sm:gap-7">
+          <div className="relative w-[104px] h-[104px] sm:w-28 sm:h-28 flex-none">
+            <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#1A211E" strokeWidth="10" />
+              <circle
+                cx="60"
+                cy="60"
+                r="52"
+                fill="none"
+                stroke="#34D399"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={`${ring} 327`}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+              <span className="font-mono text-xl text-[#E6EDEA]">{recovered}%</span>
+              <span className="text-[9px] tracking-[0.08em] uppercase text-[#8A9791]">
+                collected
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 flex-1 min-w-[150px]">
+            {stages.map((st) => (
+              <div key={st.name} className="flex items-center gap-2.5">
+                <span
+                  className={`w-[7px] h-[7px] flex-none rounded-full ${
+                    st.lit ? "bg-[#34D399]" : "bg-[#434D49]"
+                  }`}
+                />
+                <span className="text-[13px] text-[#8A9791]">{st.name}</span>
+                <span className="font-mono ml-auto text-[13px] text-[#E6EDEA]">{st.count}</span>
+              </div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {/* Card 3 — Expenses This Month */}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">
-            Expenses This Month
-          </p>
-          <p className="text-[#F87171] text-2xl sm:text-3xl font-bold">₹{fmt(totalExpenses)}</p>
-          <p className="text-[#8A97B2] text-xs mt-1">{currentMonthName} expenses</p>
-        </div>
+      {/* The month in four figures */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        {stats.map((s, i) => (
+          <div
+            key={s.label}
+            className="ng-card ng-rise flex flex-col gap-3 p-4 sm:px-[26px] sm:py-6 min-w-0"
+            style={{ animationDelay: `${i * 60}ms` }}
+          >
+            <div className="ng-kicker">{s.label}</div>
+            <div className="flex items-end justify-between gap-3">
+              <div
+                className={`font-mono text-[22px] sm:text-[28px] xl:text-[30px] leading-none whitespace-nowrap ${s.tone}`}
+              >
+                {s.value}
+              </div>
+              {s.bars && s.value.length <= 9 && (
+                <div className="hidden min-[420px]:flex items-end gap-1 h-[30px]" aria-hidden="true">
+                  {s.bars.map((b, j) => (
+                    <div
+                      key={j}
+                      className={`w-1.5 rounded-[1px] ${b.lit ? "bg-[#34D399]" : "bg-[#2C3531]"}`}
+                      style={{ height: `${b.h}px` }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="text-xs leading-[1.45] text-[#8A9791]">{s.note}</div>
+          </div>
+        ))}
+      </section>
 
-        {/* Card 4 — Net Cash Position */}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5">
-          <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">
-            Net Cash Position
-          </p>
-          <p className={`${netColor} text-2xl sm:text-3xl font-bold`}>{netFormatted}</p>
-          <p className="text-[#8A97B2] text-xs mt-1">income − expenses</p>
+      {/* Slot bookings: what is on the sheet today */}
+      {bookingsOn && (
+        <section className="ng-card overflow-hidden">
+          <div className="flex items-baseline gap-3 px-4 sm:px-[22px] py-4 border-b border-[#232D28]">
+            <h2 className="text-base font-medium text-[#E6EDEA]">Today on the sheet</h2>
+            <span className="text-xs text-[#8A9791]">
+              {todaysBookings.length} {todaysBookings.length === 1 ? "booking" : "bookings"}
+              {dayView && dayView.totals.balance > 0
+                ? ` · ₹${money(dayView.totals.balance)} still to take`
+                : ""}
+            </span>
+            <Link href="/bookings" className="ng-btn ng-btn-ghost ml-auto !min-h-[32px] text-[13px]">
+              Open
+            </Link>
+          </div>
+          {heldByApps > 0 && (
+            <Link
+              href="/payouts"
+              className="flex items-center justify-between gap-3 px-4 sm:px-[22px] py-3 border-b border-[#232D28] text-[13px] text-[#8A9791] hover:bg-[#E6EDEA]/[0.04] transition-colors"
+            >
+              <span>Paid through booking apps, not in your bank yet</span>
+              <span className="font-mono text-[#FBBF24] whitespace-nowrap">
+                ₹{money(heldByApps)} ›
+              </span>
+            </Link>
+          )}
+          {todaysBookings.length === 0 ? (
+            <div className="px-5 py-8 text-center text-sm text-[#8A9791]">
+              Nothing booked for today yet.
+            </div>
+          ) : (
+            <ul>
+              {todaysBookings.slice(0, 5).map((b) => (
+                <li
+                  key={b.name}
+                  className="flex items-center gap-3 px-4 sm:px-[22px] py-3 border-b border-[#E6EDEA]/[0.05] last:border-b-0"
+                >
+                  <span className="font-mono text-[13px] text-[#E6EDEA] w-[68px] flex-none">
+                    {clock(b.start_time)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm text-[#E6EDEA] truncate">{b.customer_name}</div>
+                    <div className="text-xs text-[#8A9791] truncate">
+                      {b.facility_name} · {b.duration_mins} min
+                    </div>
+                  </div>
+                  {b.balance > 0 ? (
+                    <span className="ng-tag ng-tag-warn font-mono">₹{money(b.balance)} due</span>
+                  ) : (
+                    <span className="ng-tag ng-tag-on">Paid</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* What to do first */}
+      {upNext.length > 0 && (
+        <section className="flex flex-col gap-2.5 sm:gap-3.5">
+          <div className="flex items-baseline gap-3 px-0.5">
+            <h2 className="text-base font-medium text-[#E6EDEA]">Up next</h2>
+            <span className="text-xs text-[#8A9791]">
+              {upNext.length} {upNext.length === 1 ? "item" : "items"}
+            </span>
+            <Link
+              href={membershipsOn ? "/collections" : "/bookings"}
+              className="ng-btn ng-btn-ghost ml-auto !min-h-[32px] text-[13px]"
+            >
+              See all
+            </Link>
+          </div>
+          {upNext.map((u, i) => (
+            <Link
+              key={u.key}
+              href={u.href}
+              className="ng-card ng-rise flex items-center gap-3 sm:gap-[18px] px-4 py-3.5 sm:px-[22px] sm:py-[18px] !rounded-lg hover:bg-[#171F1B] transition-colors"
+              style={{ animationDelay: `${i * 45}ms` }}
+            >
+              <span className={`ng-chip ${u.on ? "ng-chip-on" : ""}`}>
+                <NavIcon href={u.icon} className="w-4 h-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[15px] text-[#E6EDEA] truncate">{u.title}</div>
+                <div className="text-[12.5px] text-[#8A9791] truncate">{u.sub}</div>
+              </div>
+              {u.amount !== undefined && (
+                <div className="font-mono text-[15px] text-[#E6EDEA] whitespace-nowrap">
+                  ₹{money(u.amount)}
+                </div>
+              )}
+              <span className="ng-btn ng-btn-secondary hidden sm:inline-flex min-w-[104px] !min-h-[36px] text-[13px]">
+                {u.cta}
+              </span>
+              <span className="sm:hidden text-[#8A9791]" aria-hidden="true">
+                ›
+              </span>
+            </Link>
+          ))}
+          {waiting.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {waiting.map((w) => (
+                <Link
+                  key={w.href}
+                  href={w.href}
+                  className="inline-flex items-center gap-2 min-h-[36px] px-3 rounded-lg border border-[#232D28] text-[13px] text-[#8A9791] hover:text-[#E6EDEA] hover:border-[#34D399] transition-colors"
+                >
+                  {w.label}
+                  <span className="font-mono text-[#E6EDEA]">{w.count}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Six months, money in beside money out */}
+      <section className="ng-card flex flex-col gap-5 p-4 sm:px-[30px] sm:py-7">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 className="text-base font-medium text-[#E6EDEA]">In and out</h2>
+          <span className="text-xs text-[#8A9791]">last 6 months</span>
+          <div className="flex gap-5 text-[11px] text-[#8A9791] ml-auto">
+            <span className="flex items-center gap-1.5">
+              <span className="w-[9px] h-[9px] rounded-sm bg-[#34D399]" />
+              {isCashBasis ? "Received" : "Billed"}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-[9px] h-[9px] rounded-sm bg-[#2C3531]" />
+              Spent
+            </span>
+          </div>
         </div>
-      </div>
+        <div className="flex items-end gap-2 sm:gap-[18px] h-[150px]">
+          {months.map((m, i) => (
+            <div
+              key={m.key}
+              className="flex-1 flex flex-col items-center justify-end gap-2 h-full min-w-0"
+              title={`${m.label}: ₹${money(incomeByMonth[i])} in, ₹${money(expensesByMonth[i])} out`}
+            >
+              <div className="flex items-end justify-center gap-1 sm:gap-1.5 w-full h-full">
+                <div
+                  className={`ng-bar-in w-3 sm:w-4 rounded-t-[3px] ${
+                    i === 5 ? "bg-[#34D399]" : "bg-[#059669]"
+                  }`}
+                  style={{
+                    height: `${Math.max(1.5, (incomeByMonth[i] / chartMax) * 100)}%`,
+                    animationDelay: `${i * 50}ms`,
+                  }}
+                />
+                <div
+                  className="ng-bar-in w-3 sm:w-4 rounded-t-[3px] bg-[#2C3531]"
+                  style={{
+                    height: `${Math.max(1.5, (expensesByMonth[i] / chartMax) * 100)}%`,
+                    animationDelay: `${i * 50}ms`,
+                  }}
+                />
+              </div>
+              <span className="text-[11px] text-[#8A9791]">{m.label}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* ── Discounts given (DS-6) ── */}
       {discountsGiven && discountsGiven.given > 0 && (
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl p-5 mb-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <p className="text-[#8A97B2] text-xs uppercase tracking-wider mb-1">
-                Given Away in Discounts
-              </p>
-              <p className="text-[#F87171] text-2xl sm:text-3xl font-bold">₹{fmt(discountsGiven.given)}</p>
-              <p className="text-[#8A97B2] text-xs mt-1">
-                {discountsGiven.given_percent}% of {currentMonthName} fees, across{" "}
-                {discountsGiven.members} {discountsGiven.members === 1 ? "member" : "members"}
-              </p>
+        <section className="flex flex-wrap items-center gap-4 sm:gap-5 px-4 py-4 sm:px-[26px] sm:py-[22px] rounded-xl border border-dashed border-[#E6EDEA]/[0.16]">
+          <span className="ng-chip ng-chip-on">
+            <NavIcon href="/discounts" className="w-4 h-4" />
+          </span>
+          <div className="min-w-[200px] flex-1">
+            <div className="text-sm text-[#E6EDEA]">
+              <span className="font-mono">₹{money(discountsGiven.given)}</span> given away in
+              discounts
             </div>
-            <a
-              href="/discounts"
-              className="text-sm text-[#5EEAD4] hover:underline whitespace-nowrap"
-            >
-              See where it went →
-            </a>
-          </div>
-        </div>
-      )}
-
-      {/* ── Alert Row (only if there are overdue or partial records) ── */}
-      {showAlertRow && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-          {/* Overdue card */}
-          {overdue.length > 0 && (
-            <div className="bg-[rgba(248,113,113,0.05)] border border-[rgba(248,113,113,0.3)] rounded-xl p-5">
-              <p className="text-[#F87171] font-semibold text-sm uppercase tracking-wider mb-3">
-                ⚠ Overdue
-              </p>
-              <div className="flex items-baseline gap-2">
-                <span className="text-[#E6EDF7] text-2xl font-bold">{overdue.length}</span>
-                <span className="text-[#8A97B2] text-sm">subscriptions</span>
-              </div>
-              <p className="text-[#F87171] text-sm mt-1">₹{fmt(totalOverdue)} outstanding</p>
-
-              {/* Mini list */}
-              <ul className="mt-3 space-y-1.5">
-                {overdue.slice(0, 5).map((sub) => (
-                  <li
-                    key={sub.name}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <span className="text-[#E6EDF7] truncate mr-2">
-                      {sub.member_name ?? sub.name}
-                      {sub.month ? ` · ${sub.month}` : ""}
-                    </span>
-                    <span className="text-[#F87171] font-medium shrink-0">
-                      ₹{fmt(Number(sub.balance_due) || 0)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href="/subscriptions?status=Overdue"
-                className="text-[#F87171] text-xs hover:underline mt-3 inline-block"
-              >
-                View all overdue →
-              </Link>
+            <div className="text-xs text-[#8A9791]">
+              {discountsGiven.given_percent}% of {currentMonthName} fees, across{" "}
+              {discountsGiven.members} {discountsGiven.members === 1 ? "member" : "members"}
             </div>
-          )}
-
-          {/* Partial card */}
-          {partial.length > 0 && (
-            <div className="bg-[rgba(94,234,212,0.05)] border border-[rgba(94,234,212,0.3)] rounded-xl p-5">
-              <p className="text-[#5EEAD4] font-semibold text-sm uppercase tracking-wider mb-3">
-                ◑ Partial
-              </p>
-              <div className="flex items-baseline gap-2">
-                <span className="text-[#E6EDF7] text-2xl font-bold">{partial.length}</span>
-                <span className="text-[#8A97B2] text-sm">subscriptions</span>
-              </div>
-              <p className="text-[#5EEAD4] text-sm mt-1">₹{fmt(totalPartial)} balance due</p>
-
-              {/* Mini list */}
-              <ul className="mt-3 space-y-1.5">
-                {partial.slice(0, 5).map((sub) => (
-                  <li
-                    key={sub.name}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <span className="text-[#E6EDF7] truncate mr-2">
-                      {sub.member_name ?? sub.name}
-                      {sub.month ? ` · ${sub.month}` : ""}
-                    </span>
-                    <span className="text-[#5EEAD4] font-medium shrink-0">
-                      ₹{fmt(Number(sub.balance_due) || 0)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href="/subscriptions?status=Partial"
-                className="text-[#5EEAD4] text-xs hover:underline mt-3 inline-block"
-              >
-                View all partial →
-              </Link>
-            </div>
-          )}
-        </div>
+          </div>
+          <Link href="/discounts" className="ng-btn ng-btn-secondary text-[13px]">
+            See where it went
+          </Link>
+        </section>
       )}
 
-      {/* ── Renewals Due ── */}
-      {showRenewals && (
-        <div className="bg-[rgba(94,234,212,0.05)] border border-[rgba(94,234,212,0.3)] rounded-xl p-5 mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <p className="text-[#5EEAD4] font-semibold text-sm uppercase tracking-wider">
-              ⟳ Renewals Due
-            </p>
-            <a href="/renewals" className="text-[#5EEAD4] text-xs hover:underline">
-              View all →
-            </a>
-          </div>
-          <div className="flex items-baseline gap-6 mb-3">
-            <div>
-              <span className="text-[#E6EDF7] text-2xl font-bold">{renewalsDueSoon.length}</span>
-              <span className="text-[#8A97B2] text-sm"> due in {renewalsWithin}d</span>
-            </div>
-            {renewalsOverdue.length > 0 && (
-              <div>
-                <span className="text-[#F87171] text-2xl font-bold">{renewalsOverdue.length}</span>
-                <span className="text-[#8A97B2] text-sm"> overdue</span>
-              </div>
-            )}
-          </div>
-          <ul className="space-y-1.5">
-            {[...renewalsOverdue, ...renewalsDueSoon].slice(0, 5).map((r) => (
-              <li key={r.subscription} className="flex items-center justify-between text-xs">
-                <a
-                  href={`/members/${r.member}`}
-                  className="text-[#E6EDF7] truncate mr-2 hover:text-[#5EEAD4]"
-                >
-                  {r.member_name ?? r.member}
-                  {r.membership_plan ? ` · ${r.membership_plan}` : ""}
-                </a>
-                <span className={r.days_until < 0 ? "text-[#F87171] shrink-0" : "text-[#5EEAD4] shrink-0"}>
-                  {r.days_until < 0 ? `${Math.abs(r.days_until)}d overdue` : `in ${r.days_until}d`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* ── Enquiry follow-ups (OP-2) ── */}
-      {showFollowups && (
-        <div className="bg-[rgba(94,234,212,0.05)] border border-[rgba(94,234,212,0.3)] rounded-xl p-5 mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <p className="text-[#5EEAD4] font-semibold text-sm uppercase tracking-wider">
-              ☎ Enquiry Follow-ups
-            </p>
-            <Link href="/enquiries" className="text-[#5EEAD4] text-xs hover:underline">
-              View all →
-            </Link>
-          </div>
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-[#E6EDF7] text-2xl font-bold">{followupsDue.length}</span>
-            <span className="text-[#8A97B2] text-sm">
-              due — a call today is a member tomorrow
-            </span>
-          </div>
-          <ul className="space-y-1.5">
-            {followupsDue.slice(0, 5).map((f) => (
-              <li key={f.enquiry} className="flex items-center justify-between text-xs">
-                <Link
-                  href={`/enquiries/${f.enquiry}`}
-                  className="text-[#E6EDF7] truncate mr-2 hover:text-[#5EEAD4]"
-                >
-                  {f.full_name}
-                  {f.phone ? ` · ${f.phone}` : ""}
-                </Link>
-                <span
-                  className={f.days_overdue > 0 ? "text-[#F87171] shrink-0" : "text-[#5EEAD4] shrink-0"}
-                >
-                  {f.days_overdue > 0 ? `${f.days_overdue}d overdue` : "due today"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* ── Churn Risk (OP-1) ── */}
-      {showChurn && (
-        <div className="bg-[rgba(251,191,36,0.05)] border border-[rgba(251,191,36,0.3)] rounded-xl p-5 mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <p className="text-[#FBBF24] font-semibold text-sm uppercase tracking-wider">
-              ⚠ Churn Risk
-            </p>
-            <a href="/churn-risk" className="text-[#FBBF24] text-xs hover:underline">
-              View all →
-            </a>
-          </div>
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-[#E6EDF7] text-2xl font-bold">{churnAbsent.length}</span>
-            <span className="text-[#8A97B2] text-sm">
-              active member{churnAbsent.length === 1 ? "" : "s"} not seen in {churnThreshold}+ days
-            </span>
-          </div>
-          <ul className="space-y-1.5">
-            {churnAbsent.slice(0, 5).map((r) => (
-              <li key={r.member} className="flex items-center justify-between text-xs">
-                <a
-                  href={`/members/${r.member}`}
-                  className="text-[#E6EDF7] truncate mr-2 hover:text-[#FBBF24]"
-                >
-                  {r.member_name ?? r.member}
-                  {r.phone ? ` · ${r.phone}` : ""}
-                </a>
-                <span className="text-[#FBBF24] shrink-0">
-                  {r.never_visited ? "never checked in" : `${r.days_absent}d away`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* ── Assessments Overdue (OP-5) ── */}
-      {showAssessments && (
-        <div className="bg-[rgba(94,234,212,0.05)] border border-[rgba(94,234,212,0.3)] rounded-xl p-5 mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <p className="text-[#5EEAD4] font-semibold text-sm uppercase tracking-wider">
-              ◑ Assessments Overdue
-            </p>
-            <a href="/assessments" className="text-[#5EEAD4] text-xs hover:underline">
-              View all →
-            </a>
-          </div>
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-[#E6EDF7] text-2xl font-bold">{assessmentsOverdue.length}</span>
-            <span className="text-[#8A97B2] text-sm">
-              member{assessmentsOverdue.length === 1 ? "" : "s"} overdue to be measured again —
-              progress they cannot see is progress they will not renew for
-            </span>
-          </div>
-          <ul className="space-y-1.5">
-            {assessmentsOverdue.slice(0, 5).map((r) => (
-              <li key={r.member} className="flex items-center justify-between text-xs">
-                <a
-                  href={`/members/${r.member}`}
-                  className="text-[#E6EDF7] truncate mr-2 hover:text-[#5EEAD4]"
-                >
-                  {r.member_name ?? r.member}
-                  {r.sport_goal ? ` · ${r.sport_goal}` : ""}
-                </a>
-                <span className="text-[#5EEAD4] shrink-0">{Math.abs(r.days_until)}d late</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* ── Two-column row ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Recent Subscriptions */}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#1E2D45] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-[#E6EDF7] font-semibold text-sm">
-              Recent Subscriptions
-            </span>
-            <Link
-              href="/subscriptions"
-              className="text-[#22D38C] text-xs hover:underline"
-            >
-              View all →
+      {/* ── Latest entries ── */}
+      <div
+        className={`grid grid-cols-1 gap-3 sm:gap-5 ${membershipsOn ? "lg:grid-cols-2" : ""}`}
+      >
+        {membershipsOn && (
+        <section className="ng-card overflow-hidden">
+          <div className="px-4 sm:px-[22px] py-4 border-b border-[#232D28] flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-[#E6EDEA]">Recent subscriptions</h2>
+            <Link href="/subscriptions" className="ng-btn ng-btn-ghost !min-h-[32px] text-[13px]">
+              See all
             </Link>
           </div>
 
           {recentSubs.length === 0 ? (
-            <div className="px-5 py-8 text-center text-[#8A97B2] text-sm">
-              No subscriptions yet
-            </div>
+            <div className="px-5 py-8 text-center text-[#8A9791] text-sm">No subscriptions yet</div>
           ) : (
             <ul>
               {recentSubs.map((sub) => (
                 <li
                   key={sub.name}
-                  className="px-5 py-3 border-b border-[#1E2D45] hover:bg-[#1A2540] transition-colors flex items-center justify-between"
+                  className="border-b border-[#E6EDEA]/[0.05] last:border-b-0 hover:bg-[#E6EDEA]/[0.04] transition-colors"
                 >
-                  <a href={`/subscriptions/${sub.name}`} className="min-w-0 flex-1 mr-3">
-                    <p className="text-[#E6EDF7] text-sm truncate">
-                      {sub.member_name ?? sub.name}
-                    </p>
-                    <p className="text-[#8A97B2] text-xs truncate">
-                      {[sub.month, sub.membership_plan].filter(Boolean).join(" · ") || "—"}
-                    </p>
-                  </a>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {Number(sub.balance_due) > 0 && (
-                      <span className="text-[#F87171] text-sm font-medium">
-                        ₹{fmt(Number(sub.balance_due))} due
-                      </span>
-                    )}
-                    <span className={statusBadge(sub.status)}>{sub.status}</span>
-                  </div>
+                  <Link
+                    href={`/subscriptions/${sub.name}`}
+                    className="px-4 sm:px-[22px] py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[#E6EDEA] text-sm truncate">{sub.member_name ?? sub.name}</p>
+                      <p className="text-[#8A9791] text-xs truncate">
+                        {[sub.month, sub.membership_plan].filter(Boolean).join(" · ") || "—"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {Number(sub.balance_due) > 0 && (
+                        <span className="font-mono text-[13px] text-[#E6EDEA]">
+                          ₹{money(Number(sub.balance_due))} due
+                        </span>
+                      )}
+                      <span className={statusTag(sub.status)}>{sub.status}</span>
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </section>
+        )}
 
-        {/* Recent Expenses */}
-        <div className="bg-[#111A2E] border border-[#1E2D45] rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#1E2D45] flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-[#E6EDF7] font-semibold text-sm">Recent Expenses</span>
-            <Link href="/expenses" className="text-[#22D38C] text-xs hover:underline">
-              View all →
+        <section className="ng-card overflow-hidden">
+          <div className="px-4 sm:px-[22px] py-4 border-b border-[#232D28] flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-[#E6EDEA]">Recent expenses</h2>
+            <Link href="/expenses" className="ng-btn ng-btn-ghost !min-h-[32px] text-[13px]">
+              See all
             </Link>
           </div>
 
           {recentExpenses.length === 0 ? (
-            <div className="px-5 py-8 text-center text-[#8A97B2] text-sm">
-              No expenses yet
-            </div>
+            <div className="px-5 py-8 text-center text-[#8A9791] text-sm">No expenses yet</div>
           ) : (
             <ul>
               {recentExpenses.map((exp) => (
                 <li
                   key={exp.name}
-                  className="px-5 py-3 border-b border-[#1E2D45] hover:bg-[#1A2540] transition-colors flex items-center justify-between"
+                  className="border-b border-[#E6EDEA]/[0.05] last:border-b-0 hover:bg-[#E6EDEA]/[0.04] transition-colors"
                 >
-                  <a href={`/expenses/${exp.name}`} className="min-w-0 flex-1 mr-3">
-                    <p className="text-[#E6EDF7] text-sm truncate">
-                      {exp.vendor ?? "—"}
-                    </p>
-                    <p className="text-[#8A97B2] text-xs truncate">
-                      {exp.category ?? "—"}
-                    </p>
-                  </a>
-                  <div className="flex items-center gap-2 shrink-0 text-right">
-                    <span className="text-[#F87171] text-sm font-medium">
+                  <Link
+                    href={`/expenses/${exp.name}`}
+                    className="px-4 sm:px-[22px] py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[#E6EDEA] text-sm truncate">
+                        {exp.vendor || exp.category || "—"}
+                      </p>
+                      <p className="text-[#8A9791] text-xs truncate">
+                        {[exp.vendor ? exp.category : null, formatShortDate(exp.date)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <span className="font-mono text-sm text-[#E6EDEA] shrink-0">
                       ₹{fmt(Number(exp.amount) || 0)}
                     </span>
-                    <span className="text-[#8A97B2] text-xs">
-                      {formatShortDate(exp.date)}
-                    </span>
-                  </div>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

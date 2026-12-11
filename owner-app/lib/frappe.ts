@@ -26,28 +26,86 @@ export function decodeId(raw: string): string {
   }
 }
 
+/**
+ * What an owner sees when something fails.
+ *
+ * The backend speaks two languages. A rule it enforces on purpose ("That time is
+ * already taken") is written for the person at the desk and is shown as it is.
+ * Everything else — a missing module, a database error, a Python traceback — is
+ * a fault on our side, means nothing to an owner, and must never reach the
+ * screen. Those become one of the three sentences below; the detail goes to the
+ * browser console for whoever is fixing it.
+ */
+export const NOT_READY =
+  "This part of NetGainZ isn't available on your account yet. It arrives with the next update.";
+// Worded to be true whether a screen failed to load or an action failed to save.
+export const SERVER_FAULT =
+  "Something went wrong on our side. Nothing has been changed — please try again in a minute.";
+export const NOT_ALLOWED = "Your login isn't allowed to do this. Ask the owner.";
+
+// The server does not have this feature (the app was updated before the server).
+const MISSING_FEATURE =
+  /Failed to get method|No module named|is not whitelisted|ModuleNotFoundError|ImportError|has no attribute/i;
+const PERMISSION = /PermissionError|not permitted|Insufficient Permission|No permission/i;
+// Anything that reads like the inside of the machine.
+const TECHNICAL =
+  /^\(\d{3,4},|Unknown column|doesn't exist|OperationalError|ProgrammingError|InternalError|IntegrityError|pymysql|Traceback|TypeError|KeyError|AttributeError|NameError:|NoneType|unexpected keyword|positional argument|\bline \d+\b|<class |tab[A-Z]\w+`|site-packages/i;
+// Deliberate, owner-facing refusals. Anything else that arrives as a bare
+// exception is treated as a fault.
+const OWNER_FACING = /ValidationError|Invalid\w*|MandatoryError|DuplicateEntryError|UniqueValidationError|LinkValidationError|LinkExistsError|DoesNotExistError|TimestampMismatchError|InvalidGSTIN|Throw/i;
+
+function plainMessage(raw: string, excType = ""): string {
+  const text = raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const probe = `${excType} ${text}`;
+  let shown = text;
+  if (MISSING_FEATURE.test(probe)) shown = NOT_READY;
+  else if (/country code/i.test(text)) {
+    shown = "Enter the phone number with its country code, like +91 98765 43210.";
+  }
+  else if (/Duplicate entry|DuplicateEntryError/i.test(probe)) {
+    shown = "That name is already in use. Pick another.";
+  } else if (PERMISSION.test(probe)) {
+    // Keep a refusal the backend worded itself ("Only the owner can refund");
+    // replace only the framework's bare "Not permitted".
+    const bare = /^(Not permitted|Insufficient Permission|No permission)/i.test(text);
+    shown = bare || TECHNICAL.test(text) ? NOT_ALLOWED : text;
+  } else if (TECHNICAL.test(probe) || (excType && !OWNER_FACING.test(excType))) {
+    shown = SERVER_FAULT;
+  }
+  if (shown !== text && typeof window !== "undefined") {
+    console.error("[NetGainZ] server error:", excType, text);
+  }
+  return shown;
+}
+
 export function extractFrappeError(body: unknown): string | undefined {
   if (!body || typeof body !== "object") return undefined;
   const b = body as Record<string, unknown>;
+  const excType = typeof b.exc_type === "string" ? b.exc_type : "";
 
-  // Try top-level message first
-  if (typeof b.message === "string" && b.message) return b.message;
+  // A message the app's own server routes wrote.
+  if (typeof b.error === "string" && b.error) return plainMessage(b.error);
+  if (typeof b.message === "string" && b.message) return plainMessage(b.message, excType);
 
-  // Frappe validation errors live in _server_messages (a JSON-encoded array)
+  // What the backend chose to tell the user: a JSON list whose items are
+  // themselves JSON strings ({"message": "..."}).
   if (typeof b._server_messages === "string") {
     try {
-      const msgs = JSON.parse(b._server_messages) as Array<{ message?: string }>;
-      const first = msgs[0]?.message;
-      if (first) return first;
+      const msgs = JSON.parse(b._server_messages) as unknown[];
+      const first = msgs[0];
+      const parsed =
+        typeof first === "string" ? (JSON.parse(first) as { message?: string }) : (first as { message?: string });
+      if (parsed?.message) return plainMessage(parsed.message, excType);
     } catch {
-      // ignore
+      // fall through to the exception
     }
   }
 
-  // Fallback to the raw exception string
+  // Otherwise the tail of the exception line: "package.SomeError: the text".
   if (typeof b.exception === "string") {
-    const match = b.exception.match(/:\s*(.+)$/);
-    if (match) return match[1];
+    const [head, ...rest] = b.exception.split(": ");
+    const text = rest.length ? rest.join(": ") : head;
+    return plainMessage(text, excType || head);
   }
 
   return undefined;
@@ -97,8 +155,18 @@ export async function getGymSettings(
   return {
     accounting_method: (settings?.accounting_method ?? "Cash") as AccountingMethod,
     member_id_prefix: settings?.member_id_prefix ?? "MEM-",
-    class_term_singular: settings?.class_term_singular || "Class",
-    class_term_plural: settings?.class_term_plural || "Classes",
+    // The backend renamed these fields to session_term_* in v0.7; the app kept
+    // reading class_term_*, so a business's own word never showed.
+    class_term_singular: settings?.session_term_singular || "Class",
+    class_term_plural: settings?.session_term_plural || "Classes",
+    member_term_singular: settings?.member_term_singular || "Member",
+    member_term_plural: settings?.member_term_plural || "Members",
+    vertical: settings?.vertical || "Gym",
+    facility_bookings_enabled: settings?.facility_bookings_enabled ? 1 : 0,
+    facility_term_singular: settings?.facility_term_singular || "Turf",
+    facility_term_plural: settings?.facility_term_plural || "Turfs",
+    shop_enabled: settings?.shop_enabled ? 1 : 0,
+    memberships_enabled: settings?.memberships_enabled ? 1 : 0,
   };
 }
 

@@ -1,28 +1,253 @@
 @import "tailwindcss";
 
+/* ──────────────────────────────────────────────────────────────────
+   NetGainZ v3 — green on near-black.
+
+   One accent. Depth comes from the neutral ramp and a hairline edge,
+   not from saturated fills. Red and amber are kept ONLY for meaning
+   (an error, a destructive action, a warning) — never as decoration.
+   ────────────────────────────────────────────────────────────────── */
 :root {
-  --ng-bg:        #0B1220;
-  --ng-surface:   #111A2E;
-  --ng-panel:     #1A2540;
-  --ng-green:     #22D38C;
-  --ng-green-dim: rgba(34,211,140,0.15);
-  --ng-teal:      #5EEAD4;
-  --ng-text:      #E6EDF7;
-  --ng-muted:     #8A97B2;
-  --ng-border:    #1E2D45;
-  --ng-danger:    #F87171;
+  --ng-bg:         #0B100E; /* page ground */
+  --ng-surface:    #131A17; /* cards, bars */
+  --ng-panel:      #1A211E; /* inputs, wells, hover */
+  --ng-raised:     #151D19; /* menus, sheets */
+  --ng-well:       #0F1512; /* a step below the surface */
+  --ng-green:      #34D399;
+  --ng-green-press:#2BC389;
+  --ng-green-ink:  #05291C; /* text on a green fill */
+  --ng-green-dim:  rgba(52,211,153,0.15);
+  --ng-teal:       #6EE7B7; /* the lighter green; second voice */
+  --ng-mint:       #A7F3D0;
+  --ng-text:       #E6EDEA;
+  --ng-muted:      #8A9791;
+  --ng-faint:      #5B6763;
+  --ng-border:     #232D28;
+  --ng-hairline:   #1F2A25;
+  --ng-danger:     #F87171;
+  --ng-warn:       #FBBF24;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-roboto);
+  --font-mono: var(--font-roboto-mono);
+
+  --color-ng-bg: var(--ng-bg);
+  --color-ng-surface: var(--ng-surface);
+  --color-ng-panel: var(--ng-panel);
+  --color-ng-raised: var(--ng-raised);
+  --color-ng-well: var(--ng-well);
+  --color-ng-green: var(--ng-green);
+  --color-ng-green-press: var(--ng-green-press);
+  --color-ng-green-ink: var(--ng-green-ink);
+  --color-ng-teal: var(--ng-teal);
+  --color-ng-mint: var(--ng-mint);
+  --color-ng-text: var(--ng-text);
+  --color-ng-muted: var(--ng-muted);
+  --color-ng-faint: var(--ng-faint);
+  --color-ng-border: var(--ng-border);
+  --color-ng-hairline: var(--ng-hairline);
+  --color-ng-danger: var(--ng-danger);
+  --color-ng-warn: var(--ng-warn);
+
+  /* The design's large radius is 14px; Tailwind's xl is 12px. */
+  --radius-xl: 14px;
 }
 
 body {
   background: var(--ng-bg);
   color: var(--ng-text);
-  font-family: var(--font-geist-sans, Arial, Helvetica, sans-serif);
+  font-family: var(--font-roboto, system-ui, Arial, Helvetica, sans-serif);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Money, counts, dates and IDs: monospaced, lined up digit under digit. */
+.font-mono,
+.ng-num {
+  font-family: var(--font-roboto-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.015em;
+}
+
+::selection {
+  background: rgba(52,211,153,0.3);
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ng-green);
+  outline-offset: 2px;
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   Shared pieces for screens written in the v3 style. They live in the
+   components layer so a utility class on the same element still wins.
+   ────────────────────────────────────────────────────────────────── */
+@layer components {
+  /* A card: surface fill, 14px corners, a hairline edge instead of a border. */
+  .ng-card {
+    background: var(--ng-surface);
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--ng-hairline);
+  }
+
+  /* The one hero card per screen: a soft green bloom from the top-left. */
+  .ng-hero {
+    background: radial-gradient(90% 170% at 0% 0%, #14241E 0%, #0D1310 62%);
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px var(--ng-hairline);
+  }
+
+  /* A raised sheet: menus, pickers, the bottom sheet on a phone. */
+  .ng-sheet {
+    background: var(--ng-raised);
+    box-shadow: 0 0 0 1px #28332E, 0 10px 28px rgba(0,0,0,0.45);
+  }
+
+  /* The small capital label above a figure or a column. */
+  .ng-kicker {
+    font-size: 10px;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ng-muted);
+  }
+
+  .ng-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ng-text);
+    cursor: pointer;
+    transition: background 140ms ease, box-shadow 140ms ease, color 140ms ease, transform 140ms ease;
+  }
+  .ng-btn:active { transform: translateY(1px); }
+  .ng-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .ng-btn-primary {
+    background: var(--ng-green);
+    border-color: var(--ng-green);
+    color: var(--ng-green-ink);
+  }
+  .ng-btn-primary:hover:not(:disabled) {
+    background: var(--ng-green-press);
+    box-shadow: 0 0 18px rgba(52,211,153,0.26);
+  }
+
+  .ng-btn-secondary { border-color: var(--ng-border); }
+  .ng-btn-secondary:hover:not(:disabled) {
+    background: rgba(52,211,153,0.12);
+    box-shadow: 0 0 0 1px var(--ng-green);
+    color: #D1FAE5;
+  }
+
+  .ng-btn-ghost { color: var(--ng-green); padding: 0 8px; }
+  .ng-btn-ghost:hover:not(:disabled) { background: rgba(52,211,153,0.1); color: #D1FAE5; }
+
+  .ng-btn-danger { border-color: rgba(248,113,113,0.4); color: var(--ng-danger); }
+  .ng-btn-danger:hover:not(:disabled) { background: rgba(248,113,113,0.1); }
+
+  .ng-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--ng-border);
+    background: var(--ng-surface);
+    color: var(--ng-text);
+    font-size: 14px;
+    caret-color: var(--ng-green);
+  }
+  .ng-input:hover { border-color: #434D49; }
+  .ng-input:focus,
+  .ng-input:focus-visible {
+    outline: none;
+    border-color: var(--ng-green);
+    box-shadow: 0 0 0 1px var(--ng-green), 0 0 0 4px rgba(52,211,153,0.14);
+  }
+
+  .ng-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ng-muted);
+  }
+
+  /* The 32px rounded square that carries an icon at the start of a row. */
+  .ng-chip {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--ng-panel);
+    color: var(--ng-muted);
+  }
+  .ng-chip-on { background: rgba(52,211,153,0.16); color: var(--ng-green); }
+
+  .ng-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    background: var(--ng-panel);
+    color: var(--ng-muted);
+  }
+  .ng-tag-on { background: rgba(52,211,153,0.14); color: var(--ng-mint); }
+  .ng-tag-warn { background: rgba(251,191,36,0.1); color: var(--ng-warn); }
+  .ng-tag-danger { background: rgba(248,113,113,0.1); color: var(--ng-danger); }
+}
+
+@keyframes ngRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ngBar {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.ng-rise { animation: ngRise 520ms cubic-bezier(0.22, 0.8, 0.3, 1) both; }
+.ng-bar-in {
+  animation: ngBar 640ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  transform-origin: bottom center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-rise,
+  .ng-bar-in { animation: none !important; }
+}
+
+/* Every table header in the v3 voice — small, spaced capitals — without
+   editing each list page. Unlayered on purpose, so it wins over the utility
+   classes those headers already carry. */
+table thead th {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  /* A heading never breaks mid-word; a wide table scrolls inside its own box. */
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 /* Fix input text color globally */
