@@ -76,12 +76,17 @@ def _ensure_default_bank_account(company: str) -> str | None:
 	Default Bank Account, so the first UPI payment used to stop with an instruction to
 	set one in Desk — a screen no gym owner opens. Prefer a bank ledger the gym already
 	has; otherwise create "Bank Account" under the Bank group."""
-	acc = frappe.db.get_value(
-		"Account",
-		{"company": company, "account_type": "Bank", "is_group": 0, "disabled": 0},
-		"name",
-		order_by="creation asc",
+	filters = {"company": company, "account_type": "Bank", "is_group": 0, "disabled": 0}
+	# A booking app's "held" ledger is Bank-type too, but it is money the business has
+	# NOT received yet — it must never be picked as the bank the business banks with.
+	held = (
+		frappe.get_all("Booking Channel", pluck="clearing_account")
+		if frappe.db.table_exists("Booking Channel")
+		else []
 	)
+	if held := [account for account in held if account]:
+		filters["name"] = ["not in", held]
+	acc = frappe.db.get_value("Account", filters, "name", order_by="creation asc")
 	if not acc:
 		parent = frappe.db.get_value(
 			"Account", {"company": company, "account_type": "Bank", "is_group": 1}, "name"

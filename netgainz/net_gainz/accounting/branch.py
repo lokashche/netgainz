@@ -84,10 +84,16 @@ def resolve_default_branch(doc) -> str | None:
 	"""The branch to stamp on ``doc`` when it has none.
 
 	A class takes its timetable's branch and a booking its class's (Stage 10.2) — a
-	member booking a class at another branch is still at THAT branch. Any other
-	member-bearing doc (Membership, Member Check-in, OP doctypes) inherits its
-	member's home branch; everything else uses (and seeds) the default branch."""
-	for link, doctype in (("class_session", "Session"), ("class_schedule", "Session Schedule")):
+	member booking a class at another branch is still at THAT branch. A facility
+	booking takes its facility's for the same reason: the turf is where it is,
+	whoever rents it. Any other member-bearing doc (Membership, Member Check-in, OP
+	doctypes) inherits its member's home branch; everything else uses (and seeds) the
+	default branch."""
+	for link, doctype in (
+		("class_session", "Session"),
+		("class_schedule", "Session Schedule"),
+		("facility", "Facility"),
+	):
 		if doc.get(link):
 			linked_branch = frappe.db.get_value(doctype, doc.get(link), "branch")
 			if linked_branch:

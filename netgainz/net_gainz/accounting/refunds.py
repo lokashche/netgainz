@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, nowtime, today
+from frappe.utils import cint, flt, getdate, nowtime, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import branch, currency, payment_modes, period_lock
@@ -197,7 +197,14 @@ def create_credit_note(sales_invoice, amount=None, reason=None, posting_date=Non
 	target.flags.ignore_permissions = True
 	cn = make_return_doc("Sales Invoice", sales_invoice, target)
 	# Gross -> net: credit the tax in the same proportion the invoice charged it.
-	scale = (flt(src.net_total) / flt(src.grand_total)) if flt(src.grand_total) else 1.0
+	# Unless the invoice's tax rows are "included in the rate" (loaded history, and
+	# booking prices that already include GST): there the line rate IS the gross
+	# figure and ERPNext works the tax out from inside it, so scaling it down as well
+	# would take the tax off twice — a 1,180 refund would credit only 1,000.
+	tax_inside_rate = any(cint(t.get("included_in_print_rate")) for t in cn.get("taxes") or [])
+	scale = (
+		(flt(src.net_total) / flt(src.grand_total)) if flt(src.grand_total) and not tax_inside_rate else 1.0
+	)
 	target_net = gross * scale
 	line_total = sum(abs(flt(i.qty) * flt(i.rate)) for i in cn.items) or 1.0
 	for item in cn.items:

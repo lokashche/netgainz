@@ -37,6 +37,21 @@ class Expense(Document):
 			self.frequency = ""
 		if not self.company:
 			self.company = pf_accounts.default_company()
+		self._validate_payment_mode()
+
+	def _validate_payment_mode(self):
+		"""One of the five ways of paying — or a booking app, for the cut it kept out
+		of money it was holding (the expense is then paid "from" the app's held
+		ledger). The field was a fixed list until booking apps arrived; the check that
+		the list gave for free is kept here."""
+		self.payment_mode = (self.payment_mode or "").strip() or "Cash"
+		if self.payment_mode in payment_modes.PAYMENT_MODES:
+			return
+		if not frappe.db.exists("Booking Channel", self.payment_mode):
+			frappe.throw(
+				f"{self.payment_mode} is not a way this business pays. "
+				f"Use one of: {', '.join(payment_modes.PAYMENT_MODES)}."
+			)
 
 	def before_submit(self):
 		# Only guard the posting date when this submit will actually post a JE.
@@ -144,11 +159,69 @@ _BUCKET_GROUP = {
 _DEFAULT_GROUP = ("Indirect Expenses", "Expense")
 _DRAWINGS = "Owner's Drawings"
 
+# Categories whose money buys something the business KEEPS -> the fixed-asset ledger
+# it is carried in. Profit First is cash-based, so the spend still counts in its
+# bucket the month the cash left; but the books must not call a treadmill an expense
+# of that month — it goes on the balance sheet at cost, and how it is written down is
+# the accountant's decision. Keyed here, inside the one function that provisions a
+# category's ledger, so nothing that re-provisions can ever point it at a P&L account.
+FIXED_ASSET_CATEGORIES = {"Equipment purchase": "Equipment"}
+_FIXED_ASSET_GROUP = "Fixed Assets"
+
+
+def _provision_fixed_asset_account(category, company):
+	"""The fixed-asset ledger a keep-it category posts to. Idempotent; ``None`` when
+	the company's chart has nowhere to put fixed assets."""
+	leaf = FIXED_ASSET_CATEGORIES[category]
+	account = frappe.db.get_value(
+		"Account", {"company": company, "account_name": leaf, "is_group": 0, "root_type": "Asset"}, "name"
+	)
+	if not account:
+		parent = (
+			frappe.db.get_value(
+				"Account", {"company": company, "account_name": _FIXED_ASSET_GROUP, "is_group": 1}, "name"
+			)
+			or frappe.db.get_value(
+				"Account", {"company": company, "account_type": "Fixed Asset", "is_group": 1}, "name"
+			)
+			or frappe.db.get_value(
+				"Account",
+				{
+					"company": company,
+					"root_type": "Asset",
+					"is_group": 1,
+					"parent_account": ["in", ["", None]],
+				},
+				"name",
+			)
+		)
+		if not parent:
+			return None
+		account = (
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"account_name": leaf,
+					"parent_account": parent,
+					"company": company,
+					"account_type": "Fixed Asset",
+					"is_group": 0,
+					"account_currency": frappe.get_cached_value("Company", company, "default_currency"),
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+	frappe.db.set_value("Expense Category", category, "expense_account", account)
+	return account
+
 
 def _provision_category_account(category, company):
 	"""Find or create the ledger a category posts to and remember it on the category.
 	Idempotent; returns None when the company's chart has no suitable group."""
 	company = company or pf_accounts.default_company()
+	if category in FIXED_ASSET_CATEGORIES:
+		return _provision_fixed_asset_account(category, company)
 	bucket = frappe.db.get_value("Expense Category", category, "pf_bucket") or "Operating Expenses"
 	group_name, root_type = _BUCKET_GROUP.get(bucket, _DEFAULT_GROUP)
 	parent = frappe.db.get_value(

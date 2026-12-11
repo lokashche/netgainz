@@ -217,6 +217,39 @@ doc_events = {
 	"Day Pass": {
 		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
 	},
+	# Turf T-1: a facility (turf, court, lane ...) belongs to a branch and gets its
+	# sellable Item silently, like a pack; a booking takes its facility's branch.
+	"Facility": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+		"on_update": "netgainz.net_gainz.operations.bookings.on_facility_update",
+	},
+	"Facility Booking": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
+	# The shop: a product gets its sellable (non-stock) Item silently; every sale,
+	# delivery, count and stock-log line belongs to a branch.
+	"Shop Product": {
+		"on_update": "netgainz.net_gainz.operations.shop.on_product_update",
+	},
+	"Shop Stock Entry": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
+	"Shop Sale": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
+	"Shop Purchase": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
+	"Shop Count": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
+	# The equipment register: an item, and each service or repair on it, is at a branch.
+	"Equipment": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
+	"Equipment Service": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
 	"Fitness Assessment": {
 		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
 	},
@@ -270,6 +303,9 @@ scheduler_events = {
 		# every month but electricity is not, so a repeat that posts itself would be
 		# worse than one that does nothing.
 		"netgainz.net_gainz.accounting.recurring.generate_recurring_expenses",
+		# Equipment whose service is due or overdue, or whose warranty is about to
+		# end (idempotent; notify-only; opt-out via equipment_reminders_enabled).
+		"netgainz.net_gainz.operations.equipment.notify_equipment_due",
 	],
 }
 

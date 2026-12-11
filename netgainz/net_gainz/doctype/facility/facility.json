@@ -1,0 +1,194 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:facility_name",
+ "creation": "2026-12-11 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "facility_name",
+  "kind",
+  "branch",
+  "column_break_fac",
+  "is_active",
+  "description",
+  "hours_section",
+  "opens_at",
+  "closes_at",
+  "column_break_hrs",
+  "slot_minutes",
+  "pricing_section",
+  "rate_per_hour",
+  "gst_hsn_code",
+  "column_break_prc",
+  "item",
+  "rates_section",
+  "rates"
+ ],
+ "fields": [
+  {
+   "description": "What the desk calls it, e.g. \"Turf A\", \"Court 2\", \"Nets 1\".",
+   "fieldname": "facility_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "Optional. What it is used for, e.g. \"Football 5-a-side\", \"Box cricket\".",
+   "fieldname": "kind",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Kind"
+  },
+  {
+   "description": "The location it belongs to. Its bookings and their money are counted there.",
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_filter": 1,
+   "label": "Branch",
+   "options": "Business Branch"
+  },
+  {
+   "fieldname": "column_break_fac",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "description": "Switch off to stop new bookings without losing the history.",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_filter": 1,
+   "label": "Active"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "hours_section",
+   "fieldtype": "Section Break",
+   "label": "Opening Hours"
+  },
+  {
+   "default": "06:00:00",
+   "fieldname": "opens_at",
+   "fieldtype": "Time",
+   "label": "Opens At"
+  },
+  {
+   "default": "23:00:00",
+   "description": "A closing time at or before the opening time means it stays open past midnight; those late slots belong to the day they started on.",
+   "fieldname": "closes_at",
+   "fieldtype": "Time",
+   "label": "Closes At"
+  },
+  {
+   "fieldname": "column_break_hrs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "60",
+   "description": "The step of the booking grid: 30 or 60 minutes.",
+   "fieldname": "slot_minutes",
+   "fieldtype": "Int",
+   "label": "Slot Length (minutes)"
+  },
+  {
+   "fieldname": "pricing_section",
+   "fieldtype": "Section Break",
+   "label": "Pricing"
+  },
+  {
+   "description": "The price for any hour that no rate below covers. Before tax.",
+   "fieldname": "rate_per_hour",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Rate per Hour",
+   "reqd": 1
+  },
+  {
+   "description": "Tax classification code used on the invoice line. Defaulted from Business Settings; without one a booking cannot bill.",
+   "fieldname": "gst_hsn_code",
+   "fieldtype": "Link",
+   "label": "Service Tax Code (HSN/SAC)",
+   "options": "GST HSN Code"
+  },
+  {
+   "fieldname": "column_break_prc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Provisioned automatically — the sellable ERPNext Item behind this facility, so sales by item show revenue per facility.",
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "no_copy": 1,
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "description": "Different prices for different hours or days: evenings under lights, weekends. Hours not listed here use the rate above.",
+   "fieldname": "rates_section",
+   "fieldtype": "Section Break",
+   "label": "Rates by Time"
+  },
+  {
+   "fieldname": "rates",
+   "fieldtype": "Table",
+   "label": "Rates",
+   "options": "Facility Rate"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-11 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Net Gainz",
+ "name": "Facility",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Owner",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Staff"
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "search_fields": "kind,branch",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

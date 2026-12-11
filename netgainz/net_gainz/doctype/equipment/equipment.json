@@ -1,0 +1,272 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "EQP-.#####",
+ "creation": "2026-12-11 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "equipment_name",
+  "category",
+  "branch",
+  "facility",
+  "column_break_eqp",
+  "quantity",
+  "is_asset",
+  "status",
+  "serial_no",
+  "purchase_section",
+  "purchase_date",
+  "purchase_cost",
+  "vendor",
+  "column_break_eqp_buy",
+  "useful_life_years",
+  "warranty_until",
+  "purchase_expense",
+  "service_section",
+  "service_every_days",
+  "last_service_on",
+  "column_break_eqp_svc",
+  "next_service_on",
+  "end_section",
+  "retired_on",
+  "sale_amount",
+  "column_break_eqp_end",
+  "sale_journal_entry",
+  "status_notes",
+  "notes_section",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "equipment_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Name",
+   "reqd": 1
+  },
+  {
+   "description": "What kind of thing it is, e.g. \"Treadmill\", \"Floodlight\", \"Goal post\".",
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "in_filter": 1,
+   "in_list_view": 1,
+   "label": "Category"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_filter": 1,
+   "label": "Branch",
+   "options": "Business Branch"
+  },
+  {
+   "description": "Optional. The turf, court or room it belongs to.",
+   "fieldname": "facility",
+   "fieldtype": "Link",
+   "label": "Facility",
+   "options": "Facility"
+  },
+  {
+   "fieldname": "column_break_eqp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "quantity",
+   "fieldtype": "Int",
+   "label": "Quantity"
+  },
+  {
+   "default": "1",
+   "description": "On: something the business keeps for years; it sits in the books at what it cost. Off: small gear tracked by count only (balls, bibs, bands).",
+   "fieldname": "is_asset",
+   "fieldtype": "Check",
+   "label": "Carried in the Books"
+  },
+  {
+   "default": "In use",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_filter": 1,
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "In use\nUnder repair\nRetired\nSold",
+   "read_only": 1
+  },
+  {
+   "fieldname": "serial_no",
+   "fieldtype": "Data",
+   "label": "Serial Number"
+  },
+  {
+   "fieldname": "purchase_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase"
+  },
+  {
+   "fieldname": "purchase_date",
+   "fieldtype": "Date",
+   "label": "Bought On"
+  },
+  {
+   "description": "What was paid for the lot (all of the quantity).",
+   "fieldname": "purchase_cost",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Cost"
+  },
+  {
+   "fieldname": "vendor",
+   "fieldtype": "Data",
+   "label": "Bought From"
+  },
+  {
+   "fieldname": "column_break_eqp_buy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "5",
+   "description": "How long it should last. Used only to show an indicative value and how much to set aside each month; nothing is posted to the books from it.",
+   "fieldname": "useful_life_years",
+   "fieldtype": "Float",
+   "label": "Expected Life (years)"
+  },
+  {
+   "fieldname": "warranty_until",
+   "fieldtype": "Date",
+   "label": "Warranty Until"
+  },
+  {
+   "description": "Set when the purchase was recorded from here. Left blank for something already owned.",
+   "fieldname": "purchase_expense",
+   "fieldtype": "Link",
+   "label": "Purchase Expense",
+   "no_copy": 1,
+   "options": "Expense",
+   "read_only": 1
+  },
+  {
+   "fieldname": "service_section",
+   "fieldtype": "Section Break",
+   "label": "Servicing"
+  },
+  {
+   "description": "0 = no regular service.",
+   "fieldname": "service_every_days",
+   "fieldtype": "Int",
+   "label": "Service Every (days)"
+  },
+  {
+   "fieldname": "last_service_on",
+   "fieldtype": "Date",
+   "label": "Last Serviced On"
+  },
+  {
+   "fieldname": "column_break_eqp_svc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "next_service_on",
+   "fieldtype": "Date",
+   "label": "Next Service On"
+  },
+  {
+   "fieldname": "end_section",
+   "fieldtype": "Section Break",
+   "label": "Retired or Sold"
+  },
+  {
+   "fieldname": "retired_on",
+   "fieldtype": "Date",
+   "label": "On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sale_amount",
+   "fieldtype": "Currency",
+   "label": "Sold For",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_eqp_end",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sale_journal_entry",
+   "fieldtype": "Link",
+   "label": "Sale Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_notes",
+   "fieldtype": "Small Text",
+   "label": "Why",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-11 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Net Gainz",
+ "name": "Equipment",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Owner",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Staff"
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "search_fields": "equipment_name,category,serial_no",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "equipment_name",
+ "track_changes": 1
+}

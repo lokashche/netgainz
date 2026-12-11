@@ -33,3 +33,6 @@ netgainz.patches.v0_8.mark_default_branch
 netgainz.patches.v0_8.stamp_class_branch
 netgainz.patches.v0_8.expenses_into_books
 netgainz.patches.v0_8.history_invoice_mark
+netgainz.patches.v0_9.facility_bookings
+netgainz.patches.v0_9.facility_bookings #2 booking apps (Booking Channel / Channel Payout), GST-inclusive booking prices, the shop doctypes
+netgainz.patches.v0_9.facility_bookings #3 the equipment register (Equipment / Equipment Service) and its daily reminder

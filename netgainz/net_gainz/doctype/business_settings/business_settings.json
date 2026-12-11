@@ -15,6 +15,7 @@
   "member_id_prefix",
   "terminology_section",
   "vertical",
+  "memberships_enabled",
   "member_term_singular",
   "member_term_plural",
   "column_break_term_a",
@@ -58,6 +59,16 @@
   "day_pass_price",
   "column_break_packs",
   "pack_alerts_enabled",
+  "facility_bookings_section",
+  "facility_bookings_enabled",
+  "booking_prices_include_tax",
+  "column_break_fac_terms",
+  "facility_term_singular",
+  "facility_term_plural",
+  "shop_section",
+  "shop_enabled",
+  "equipment_section",
+  "equipment_reminders_enabled",
   "assessments_section",
   "assessment_interval_days",
   "assessment_due_soon_days",
@@ -338,6 +349,70 @@
    "label": "Daily In-App Pack Alert"
   },
   {
+   "description": "For a business that rents space by the slot: a turf, a court, a pitch, a lane, a room.",
+   "fieldname": "facility_bookings_section",
+   "fieldtype": "Section Break",
+   "label": "Facility Bookings"
+  },
+  {
+   "default": "0",
+   "description": "Turn on to show slot bookings in the app: the booking sheet, the facilities and their hourly rates.",
+   "fieldname": "facility_bookings_enabled",
+   "fieldtype": "Check",
+   "label": "Take Slot Bookings"
+  },
+  {
+   "default": "1",
+   "description": "On: the price typed for a booking is what the customer pays, and any GST is worked out from inside it. Off: GST is added on top of the price. Makes no difference to a business that charges no GST.",
+   "fieldname": "booking_prices_include_tax",
+   "fieldtype": "Check",
+   "label": "Booking prices already include GST"
+  },
+  {
+   "description": "For anything sold over the counter or from a fridge or machine: water, drinks, snacks, supplements.",
+   "fieldname": "shop_section",
+   "fieldtype": "Section Break",
+   "label": "Shop"
+  },
+  {
+   "default": "0",
+   "description": "Turn on to show the shop in the app: products, counter sales, stock coming in and stock counts.",
+   "fieldname": "shop_enabled",
+   "fieldtype": "Check",
+   "label": "Sell drinks and snacks"
+  },
+  {
+   "description": "Machines, lights, nets, goal posts: what the business owns, when it needs servicing, and what it is costing to keep.",
+   "fieldname": "equipment_section",
+   "fieldtype": "Section Break",
+   "label": "Equipment"
+  },
+  {
+   "default": "1",
+   "description": "When on, a daily background job raises an in-app notification listing equipment whose service is due or overdue, or whose warranty is about to end. No email or SMS is sent.",
+   "fieldname": "equipment_reminders_enabled",
+   "fieldtype": "Check",
+   "label": "Daily In-App Equipment Reminder"
+  },
+  {
+   "fieldname": "column_break_fac_terms",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Turf",
+   "description": "What this business calls the thing it rents out (e.g. \"Turf\", \"Court\", \"Pitch\", \"Lane\"). Used as the label throughout the app.",
+   "fieldname": "facility_term_singular",
+   "fieldtype": "Data",
+   "label": "Facility Term (singular)"
+  },
+  {
+   "default": "Turfs",
+   "description": "Plural form of the facility term.",
+   "fieldname": "facility_term_plural",
+   "fieldtype": "Data",
+   "label": "Facility Term (plural)"
+  },
+  {
    "fieldname": "terminology_section",
    "fieldtype": "Section Break",
    "label": "Terminology"
@@ -348,7 +423,14 @@
    "fieldname": "vertical",
    "fieldtype": "Select",
    "label": "Vertical",
-   "options": "Gym\nYoga Studio\nPilates Studio\nCrossFit Box\nMartial Arts\nDance School\nMusic School\nSports Academy\nCoaching Centre\nOther"
+   "options": "Gym\nYoga Studio\nPilates Studio\nCrossFit Box\nMartial Arts\nDance School\nMusic School\nSports Academy\nSports Turf\nCoaching Centre\nOther"
+  },
+  {
+   "default": "0",
+   "description": "For a business whose main trade is something else, such as renting a turf by the slot: turn on to also show members, plans and coaching in the app. A gym always has them.",
+   "fieldname": "memberships_enabled",
+   "fieldtype": "Check",
+   "label": "Also sells memberships or runs coaching"
   },
   {
    "default": "Member",
@@ -475,7 +557,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-09-25 18:00:00.000000",
+ "modified": "2026-12-11 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Business Settings",

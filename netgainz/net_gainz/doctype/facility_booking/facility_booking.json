@@ -1,0 +1,282 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "FBK-.YYYY.-.####",
+ "creation": "2026-12-11 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "facility",
+  "facility_name",
+  "branch",
+  "column_break_fbk",
+  "booking_date",
+  "start_time",
+  "duration_mins",
+  "starts_at",
+  "ends_at",
+  "customer_section",
+  "customer_name",
+  "phone",
+  "column_break_cust",
+  "member",
+  "source",
+  "channel",
+  "money_section",
+  "amount",
+  "grand_total",
+  "column_break_money",
+  "sales_invoice",
+  "status_section",
+  "status",
+  "notes",
+  "column_break_status",
+  "cancelled_on",
+  "refund_amount",
+  "cancel_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "facility",
+   "fieldtype": "Link",
+   "in_filter": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Facility",
+   "options": "Facility",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "facility.facility_name",
+   "fieldname": "facility_name",
+   "fieldtype": "Data",
+   "label": "Facility Name",
+   "read_only": 1
+  },
+  {
+   "description": "Taken from the facility. The booking's money is counted at this branch.",
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_filter": 1,
+   "label": "Branch",
+   "options": "Business Branch"
+  },
+  {
+   "fieldname": "column_break_fbk",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The business day the slot belongs to. A slot after midnight at a facility that stays open late still belongs to the day before.",
+   "fieldname": "booking_date",
+   "fieldtype": "Date",
+   "in_filter": 1,
+   "in_list_view": 1,
+   "label": "Date",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "start_time",
+   "fieldtype": "Time",
+   "in_list_view": 1,
+   "label": "Start Time",
+   "reqd": 1
+  },
+  {
+   "fieldname": "duration_mins",
+   "fieldtype": "Int",
+   "label": "Length (minutes)",
+   "reqd": 1
+  },
+  {
+   "description": "Worked out from the date, start time and the facility's hours. Two bookings clash when these overlap.",
+   "fieldname": "starts_at",
+   "fieldtype": "Datetime",
+   "label": "Starts At",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "ends_at",
+   "fieldtype": "Datetime",
+   "label": "Ends At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_section",
+   "fieldtype": "Section Break",
+   "label": "Who Booked"
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Customer Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Phone",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "column_break_cust",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Optional. A regular who has their own record; the booking is then billed to their own account instead of the shared walk-in one.",
+   "fieldname": "member",
+   "fieldtype": "Link",
+   "in_filter": 1,
+   "label": "Member",
+   "options": "Member"
+  },
+  {
+   "default": "Walk-in",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_filter": 1,
+   "label": "Booked Through",
+   "options": "Walk-in\nPhone\nWhatsApp\nOnline App\nRegular\nOther"
+  },
+  {
+   "description": "The booking app the slot came through, if any. Whatever was paid in the app is held by the app until it pays out.",
+   "fieldname": "channel",
+   "fieldtype": "Link",
+   "in_filter": 1,
+   "label": "Booking App",
+   "options": "Booking Channel"
+  },
+  {
+   "description": "Paid and balance are not kept here. They are always read from the invoice, so they can never drift from the books.",
+   "fieldname": "money_section",
+   "fieldtype": "Section Break",
+   "label": "Money"
+  },
+  {
+   "description": "The agreed price. Whether it already includes GST is set once, in Business Settings.",
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Price"
+  },
+  {
+   "description": "What the customer owes for the slot, including any GST.",
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "label": "Total",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_money",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Sales Invoice",
+   "no_copy": 1,
+   "options": "Sales Invoice",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break",
+   "label": "Status"
+  },
+  {
+   "default": "Booked",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_filter": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Booked\nCancelled"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cancelled_on",
+   "fieldtype": "Date",
+   "label": "Cancelled On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Cash handed back when the booking was cancelled. Anything paid and not refunded was kept.",
+   "fieldname": "refund_amount",
+   "fieldtype": "Currency",
+   "label": "Refunded",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for Cancelling",
+   "no_copy": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-11 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Net Gainz",
+ "name": "Facility Booking",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Owner",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Staff",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "search_fields": "customer_name,phone,facility",
+ "sort_field": "starts_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

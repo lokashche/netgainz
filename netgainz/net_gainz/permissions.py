@@ -90,6 +90,24 @@ NETGAINZ_MATRIX: dict[str, dict[str, dict]] = {
 		"Pack Purchase": FULL,
 		"Pack Session Use": READ,
 		"Day Pass": FULL,
+		# Turf T-1: what is rented out, and each rented slot. (Facility Rate is a
+		# child table; it follows Facility's permissions and needs no row here.)
+		"Facility": FULL,
+		"Facility Booking": FULL,
+		# Booking apps that hold the business's money, and the payouts that settle it.
+		"Booking Channel": FULL,
+		"Channel Payout": FULL,
+		# The shop: products are the owner's; the stock log is written only by the
+		# shop's own actions, so nobody edits it by hand.
+		"Shop Product": FULL,
+		"Shop Stock Entry": READ,
+		"Shop Sale": FULL,
+		"Shop Purchase": FULL,
+		"Shop Count": FULL,
+		# The equipment register is the owner's; its service log is written only by
+		# the register's own actions.
+		"Equipment": FULL,
+		"Equipment Service": READ,
 		"Assessment Metric": FULL,
 		"Fitness Assessment": FULL,
 		"Member Metric Target": FULL,
@@ -114,6 +132,25 @@ NETGAINZ_MATRIX: dict[str, dict[str, dict]] = {
 		"Pack Purchase": EDIT,
 		"Pack Session Use": READ,
 		"Day Pass": EDIT,
+		# The desk books slots and takes the money; the facilities and their rates
+		# are the owner's.
+		"Facility Booking": EDIT,
+		"Facility": READ,
+		# The desk picks a booking app on a booking; adding one and recording its
+		# payouts is the owner's.
+		"Booking Channel": READ,
+		"Channel Payout": READ,
+		# The desk sells, takes stock in and counts the fridge; products and their
+		# prices are the owner's.
+		"Shop Sale": EDIT,
+		"Shop Purchase": EDIT,
+		"Shop Count": EDIT,
+		"Shop Product": READ,
+		"Shop Stock Entry": READ,
+		# The desk sees the equipment and logs a service or repair on it (through the
+		# register's own action); buying, retiring and selling are the owner's.
+		"Equipment": READ,
+		"Equipment Service": READ,
 		# OP-5: the coach measures the member and agrees a target with them; the
 		# metric library itself is the owner's to define.
 		"Fitness Assessment": EDIT,

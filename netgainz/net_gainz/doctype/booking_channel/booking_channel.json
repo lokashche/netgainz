@@ -1,0 +1,125 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:channel_name",
+ "creation": "2026-12-11 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "channel_name",
+  "is_active",
+  "commission_percent",
+  "notes",
+  "column_break_bch",
+  "mode_of_payment",
+  "clearing_account",
+  "expense_category"
+ ],
+ "fields": [
+  {
+   "description": "The booking app customers pay through, e.g. \"Turf Town\". It also becomes the name of the way of paying.",
+   "fieldname": "channel_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "description": "Switch off to stop new bookings through this app. Money it still holds stays on record.",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_filter": 1,
+   "label": "Active"
+  },
+  {
+   "description": "Roughly what the app keeps from each booking. Only a guide: the real figure is entered with each payout.",
+   "fieldname": "commission_percent",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "App's Cut (%)"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "column_break_bch",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Provisioned automatically — money paid in the app is recorded with this.",
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment",
+   "options": "Mode of Payment",
+   "read_only": 1
+  },
+  {
+   "description": "Provisioned automatically — the ledger for money the app has taken and not yet paid out. Its balance is what the app owes the business.",
+   "fieldname": "clearing_account",
+   "fieldtype": "Link",
+   "label": "Held Account",
+   "options": "Account",
+   "read_only": 1
+  },
+  {
+   "description": "Provisioned automatically — where the app's cut is filed (Pass-Through, so it comes off Real Revenue).",
+   "fieldname": "expense_category",
+   "fieldtype": "Link",
+   "label": "Commission Category",
+   "options": "Expense Category",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-11 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Net Gainz",
+ "name": "Booking Channel",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Owner",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Gym Staff"
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
