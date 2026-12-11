@@ -17,8 +17,14 @@ const robotoMono = Roboto_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NetGainz",
-  description: "Gym owner operations app",
+  title: "NetGainZ",
+  description: "Know what your business kept, not just what it took.",
+  applicationName: "NetGainZ",
+  // iPhone: launched from the home screen it runs in its own window. The status
+  // bar stays a solid black strip above the app rather than lying over the header.
+  appleWebApp: { capable: true, title: "NetGainZ", statusBarStyle: "black" },
+  // Stop iOS turning amounts and member codes into "call this number" links.
+  formatDetection: { telephone: false },
 };
 
 // Phones and tablets: render at the device's real width, let the owner

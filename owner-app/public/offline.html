@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B100E" />
+    <title>NetGainZ — offline</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid; place-items: center; padding: 24px;
+        background: #0b100e; color: #e6edea;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 34ch; text-align: center; }
+      .brand { font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
+      .brand span { color: #34d399; }
+      h1 { font-size: 18px; font-weight: 500; margin: 28px 0 8px; }
+      p { margin: 0; color: #8a9791; font-size: 13px; }
+      button {
+        margin-top: 22px; min-height: 44px; padding: 0 18px; border-radius: 8px;
+        border: 1px solid #34d399; background: #34d399; color: #05291c;
+        font: inherit; font-weight: 500; cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">NetGain<span>Z</span></div>
+      <h1>You are offline</h1>
+      <p>
+        NetGainZ shows your figures straight from your books, so it needs a connection.
+        Nothing you entered has been lost.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

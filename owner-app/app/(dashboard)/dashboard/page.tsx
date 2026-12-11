@@ -4,6 +4,7 @@ import { branchFilters, branchParam, currentBranch } from "@/lib/branchScope";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import NavIcon from "@/app/components/NavIcon";
+import DeviceSetup from "@/app/components/DeviceSetup";
 import { modules } from "@/lib/nav";
 import type {
   AssessmentsDue,
@@ -627,6 +628,10 @@ export default async function DashboardPage({
           </Link>
         </div>
       </div>
+
+      {/* Install the app on this phone / switch reminders on. Shows only when
+          there is something to do, and stays away for two weeks once dismissed. */}
+      <DeviceSetup variant="card" />
 
       {/* First day: nothing to book yet. Three steps, in the order they are needed. */}
       {needsSetup && (

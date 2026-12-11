@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, SyntheticEvent } from "react";
 import { extractFrappeError } from "@/lib/frappe";
+import DeviceSetup from "@/app/components/DeviceSetup";
 import type {
   AccountingMethod,
   CancellationRefundPolicy,
@@ -248,6 +249,11 @@ export default function SettingsPage() {
         <Link href="/setup" className="text-sm text-[#34D399] hover:underline">
           Setup checklist →
         </Link>
+      </div>
+
+      {/* Belongs to the phone in hand, not the business, so it sits outside the form. */}
+      <div className="mb-6">
+        <DeviceSetup variant="settings" />
       </div>
 
       <form

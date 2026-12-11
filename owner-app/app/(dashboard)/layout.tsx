@@ -2,6 +2,7 @@ import { getSession } from "@/lib/session";
 import { getGymSettings } from "@/lib/frappe";
 import { redirect } from "next/navigation";
 import NavBar from "./NavBar";
+import { RegisterServiceWorker } from "@/app/components/DeviceSetup";
 
 export default async function DashboardLayout({
   children,
@@ -15,6 +16,8 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-[#0B100E]">
+      {/* Reminders and the offline page: started once the owner is signed in. */}
+      <RegisterServiceWorker />
       <NavBar
         fullName={session.fullName}
         classTermSingular={settings.class_term_singular ?? "Class"}
