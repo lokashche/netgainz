@@ -105,14 +105,27 @@ dashboards read the whole site, so the two would mix.
 
 **Run tests per module, never app-wide.**
 
+**While you work, run only the module for the code you are changing.** One module takes
+10 to 35 seconds. The whole suite takes about 15 minutes on one machine, and roughly half
+of that is Frappe starting up once per module, not your tests. Run everything once, at the
+end, before you open the pull request.
+
 ```bash
-# Correct
+# While you work: the one module you are changing
 bench --site netgainz.localhost run-tests --module netgainz.net_gainz.accounting.test_billing
 
-# Everything, one module at a time (this is what CI does)
+# Once, before the pull request: everything, one module at a time
 modules=$(cd apps/netgainz && find netgainz -name 'test_*.py' | sed 's#/#.#g; s#\.py$##')
 for m in $modules; do bench --site netgainz.localhost run-tests --module "$m"; done
 ```
+
+On GitHub, CI runs the whole suite for you, split across four machines, which should bring
+it down from 18 minutes to about 8.
+It skips the backend tests altogether when a change touches only `owner-app/`, docs or
+templates, so a screen-only pull request does not wait for them.
+
+Use a site you can afford to lose data on. The tests clear invoices and payments on the
+site they run against.
 
 Do **not** use `bench run-tests --app netgainz`. With India Compliance installed,
 Frappe's app-wide `make_test_records` sweep tries to build ERPNext fixtures (Payment

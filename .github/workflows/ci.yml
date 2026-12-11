@@ -6,10 +6,81 @@ on:
   pull_request:
     branches: [develop, main]
 
+# Three jobs, in order:
+#
+#   changes       decides whether anything the backend tests cover was touched.
+#   test-part     the backend tests, split over four runners (skipped when nothing
+#                 they cover changed — a screen-only change waits for no tests).
+#   tests         one line that says pass or fail. It keeps the name "Frappe Tests"
+#                 because the "protect main" ruleset requires a check with exactly
+#                 that name; a skipped run reports here as a pass, so a front-end
+#                 pull request is never left waiting on a check that will not come.
+#
+# Where the time went before (measured on the run of 2026-09-25, 18 min): about
+# 3.5 min building the bench, about 7 min starting Frappe once per test module,
+# about 7.5 min in the tests themselves. Splitting the modules four ways divides
+# the last two; skipping the job for front-end changes removes all three.
+
 jobs:
-  tests:
-    name: Frappe Tests
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Was anything the backend tests cover touched?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # The list of changed files: a pull request against its base branch, a
+          # push against the commit that was there before it.
+          if [ "$EVENT" = "pull_request" ]; then
+            files=$(git diff --name-only "origin/$BASE_REF...HEAD" || true)
+          elif [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" || true)
+          else
+            files=""
+          fi
+
+          # Unsure is treated as "yes": with no list to go on, run the tests.
+          if [ -z "$files" ]; then
+            echo "Could not list the changed files - running the backend tests."
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Files the backend tests cannot be affected by. Anything NOT on this
+          # list counts as a backend change - a new kind of file runs the tests.
+          front_end_only='^(owner-app/|docs/|\.claude/|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE|\.github/workflows/(lint|uptime)\.yml$|LICENSE$|[^/]*\.md$)'
+          backend=$(echo "$files" | grep -Ev "$front_end_only" || true)
+
+          if [ -n "$backend" ]; then
+            echo "Backend files changed:"; echo "$backend" | sed 's/^/  /'
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only the owner app, docs or templates changed - backend tests skipped."
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test-part:
+    name: Tests (part ${{ matrix.part }} of 4)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+
+    strategy:
+      # One failing part must not cancel the others: all four always report, so
+      # a red module in part 1 cannot hide a red module in part 3.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
 
     services:
       mariadb:
@@ -104,6 +175,9 @@ jobs:
             --install-app netgainz
 
       - name: Run tests
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: 4
         run: |
           cd frappe-bench
           # Run per-module, NOT `run-tests --app netgainz`. With india_compliance
@@ -115,7 +189,14 @@ jobs:
           # Every module runs even after one fails. The step used to abort on the
           # first failure (`bash -e`), so a single red module hid the other forty —
           # for weeks CI only ever ran `test_permissions` and stopped there.
-          modules=$(cd apps/netgainz && find netgainz -name 'test_*.py' | sort | sed 's#/#.#g; s#\.py$##')
+          #
+          # This runner takes every fourth module of the sorted list, starting at
+          # its own number. Dealing them out like cards (rather than cutting the
+          # list into four blocks) spreads the slow accounting modules across all
+          # four parts, and a module added later lands in a part by itself.
+          all=$(cd apps/netgainz && find netgainz -name 'test_*.py' | sort | sed 's#/#.#g; s#\.py$##')
+          modules=$(echo "$all" | awk -v part="$PART" -v parts="$PARTS" '(NR - 1) % parts == part - 1')
+          echo "Part $PART of $PARTS: $(echo "$modules" | wc -l) of $(echo "$all" | wc -l) test modules."
           failed=""
           for m in $modules; do
             echo "::group::$m"
@@ -129,4 +210,32 @@ jobs:
             for m in $failed; do echo "  - $m"; done
             exit 1
           fi
-          echo "All $(echo "$modules" | wc -l) test modules passed."
+          echo "All $(echo "$modules" | wc -l) test modules in this part passed."
+
+  tests:
+    # The name the "protect main" ruleset requires. Do not rename it without
+    # changing the ruleset in the same breath, or nothing can merge to main.
+    name: Frappe Tests
+    needs: [changes, test-part]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Result
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BACKEND: ${{ needs.changes.outputs.backend }}
+          PARTS: ${{ needs.test-part.result }}
+        run: |
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::Could not work out what changed, so the tests did not run."
+            exit 1
+          fi
+          if [ "$BACKEND" != "true" ]; then
+            echo "No backend change in this push - backend tests skipped."
+            exit 0
+          fi
+          if [ "$PARTS" != "success" ]; then
+            echo "::error::At least one of the four test parts did not pass (result: $PARTS). Open the red part above."
+            exit 1
+          fi
+          echo "All four test parts passed."
