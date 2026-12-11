@@ -267,6 +267,11 @@ doc_events = {
 		# native Process Subscription scheduler bills (so renewals collect correctly).
 		"on_submit": "netgainz.net_gainz.accounting.billing.on_sales_invoice_submit",
 	},
+	# Web push: every in-app reminder also nudges the phones of the person it is for
+	# (an empty push, queued after the commit; never blocks the reminder being saved).
+	"Notification Log": {
+		"after_insert": "netgainz.net_gainz.push.on_notification_log",
+	},
 }
 
 # Scheduled Tasks
