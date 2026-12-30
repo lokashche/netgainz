@@ -1,6 +1,6 @@
 "use client";
 
-import { PROPS_VERTICAL } from "@/lib/nav";
+import { PROPS_VERTICAL, VERTICALS } from "@/lib/nav";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, SyntheticEvent } from "react";
@@ -17,22 +17,6 @@ const inputClass =
   "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
 
 const labelClass = "block text-xs uppercase tracking-wider mb-1 text-[#8A9791]";
-
-// Must match the options of Business Settings.vertical on the backend.
-const VERTICALS = [
-  "Gym",
-  "Yoga Studio",
-  "Pilates Studio",
-  "CrossFit Box",
-  "Martial Arts",
-  "Dance School",
-  "Music School",
-  "Sports Academy",
-  "Sports Turf",
-  PROPS_VERTICAL,
-  "Coaching Centre",
-  "Other",
-];
 
 export default function SettingsPage() {
   const router = useRouter();

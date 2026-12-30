@@ -58,6 +58,21 @@ export type Nav = {
 export const TURF_VERTICAL = "Sports Turf";
 /** Buys props, sells them, collects and pays: one tab for each side. */
 export const PROPS_VERTICAL = "Event Props";
+/** Every kind of business. Must match the options of Business Settings.vertical on the backend. */
+export const VERTICALS = [
+  "Gym",
+  "Yoga Studio",
+  "Pilates Studio",
+  "CrossFit Box",
+  "Martial Arts",
+  "Dance School",
+  "Music School",
+  "Sports Academy",
+  TURF_VERTICAL,
+  PROPS_VERTICAL,
+  "Coaching Centre",
+  "Other",
+];
 
 /** Which of the three jobs this business has switched on. */
 export function modules(input: {
