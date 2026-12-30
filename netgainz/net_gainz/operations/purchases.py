@@ -55,13 +55,19 @@ def company_address(company) -> str | None:
 @frappe.whitelist()
 def list_suppliers() -> list[dict]:
 	permissions.require_role(permissions.GYM_OWNER)
-	return frappe.get_all(
+	from netgainz.net_gainz.operations.bills import last_used
+
+	last = last_used("Purchase Invoice", "supplier")
+	rows = frappe.get_all(
 		"Supplier",
 		filters={"disabled": 0},
 		fields=["name", "supplier_name", "gstin", "mobile_no"],
 		order_by="supplier_name asc",
 		limit_page_length=0,
 	)
+	for s in rows:
+		s.last = last.get(s.name)
+	return rows
 
 
 def _supplier(name, gstin=None) -> str:

@@ -249,7 +249,17 @@ export function NumInput({
   );
 }
 
-export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+export function SearchBox({
+  value,
+  onChange,
+  label,
+  autoFocus = false,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  autoFocus?: boolean;
+}) {
   return (
     <div className="relative">
       <svg
@@ -274,6 +284,7 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
         placeholder={label}
         aria-label={label}
         autoComplete="off"
+        autoFocus={autoFocus}
       />
     </div>
   );
@@ -285,22 +296,16 @@ export function NamePick({
   value,
   onChange,
   known,
-  photos,
   placeholder,
-  quiet = false,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   known: string[];
-  /** ``{name: where its photo is}``, shown beside the names offered. */
-  photos?: Record<string, string | undefined>;
-  /** Offer nothing until something is typed. */
-  quiet?: boolean;
   placeholder?: string;
 }) {
   const typed = value.trim().toLowerCase();
-  const done = known.some((k) => k.toLowerCase() === typed) || (quiet && !typed);
+  const done = known.some((k) => k.toLowerCase() === typed);
   const offer = done ? [] : known.filter((k) => matches(k, value.trim())).slice(0, 5);
   return (
     <div>
@@ -321,11 +326,8 @@ export function NamePick({
               key={k}
               type="button"
               onClick={() => onChange(k)}
-              className={`shrink-0 flex items-center gap-2 min-h-[44px] text-sm text-[#C9D5CF] bg-[#1F2A25] hover:bg-[#26332D] ${
-                photos?.[k] ? "rounded-xl pl-1 pr-3.5" : "rounded-full px-3.5"
-              }`}
+              className="shrink-0 min-h-[44px] rounded-full px-3.5 text-sm text-[#C9D5CF] bg-[#1F2A25] hover:bg-[#26332D]"
             >
-              {photos?.[k] && <Mark name={k} size={36} photo={photos[k]} />}
               {k}
             </button>
           ))}

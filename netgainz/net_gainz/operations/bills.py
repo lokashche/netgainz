@@ -8,6 +8,7 @@ invoice is drawn once, in ``templates/bill.html``, and shown, printed and sent f
 """
 
 import frappe
+from frappe.query_builder.functions import Max
 from frappe.utils import add_days, cint, flt, formatdate, get_first_day, getdate, money_in_words, today
 
 from netgainz.net_gainz import permissions
@@ -189,6 +190,19 @@ def overview() -> dict:
 	}
 
 
+def last_used(doctype, party) -> dict[str, str]:
+	"""When each customer or supplier was last billed, so the usual ones are offered first."""
+	table = frappe.qb.DocType(doctype)
+	rows = (
+		frappe.qb.from_(table)
+		.select(table[party], Max(table.creation))
+		.where((table.docstatus == 1) & (table.is_return == 0))
+		.groupby(table[party])
+		.run()
+	)
+	return {name: str(when) for name, when in rows}
+
+
 @frappe.whitelist()
 def bill_options() -> dict:
 	"""What the New bill screen needs: GST rates this business bills, and known customers."""
@@ -200,8 +214,9 @@ def bill_options() -> dict:
 		filters={"disabled": 0},
 		fields=["name", "customer_name", "mobile_no", "gstin"],
 		order_by="customer_name asc",
-		limit_page_length=500,
+		limit_page_length=0,
 	)
+	last = last_used("Sales Invoice", "customer")
 	held = {
 		c: returns.credit_of(c)
 		for c in set(
@@ -214,6 +229,7 @@ def bill_options() -> dict:
 	}
 	for c in customers:
 		c.credit = held.get(c.name, 0.0)
+		c.last = last.get(c.name)
 	latest = frappe.get_all(
 		"Goods Item",
 		filters={"track_stock": 1},

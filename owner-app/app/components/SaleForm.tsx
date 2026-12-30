@@ -8,8 +8,9 @@ import { useRouter } from "next/navigation";
 import NewItemSheet from "@/app/components/NewItemSheet";
 import PartySheet, { PartyNote } from "@/app/components/PartySheet";
 import PayModes from "@/app/components/PayModes";
+import PickField from "@/app/components/PickField";
 import Sheet from "@/app/components/Sheet";
-import { Choices, FullScreen, Loading, Mark, NamePick, NumInput, Problem, SearchBox, Sum } from "@/app/components/kit";
+import { Choices, FullScreen, Loading, Mark, NumInput, Problem, SearchBox, Sum } from "@/app/components/kit";
 import { call, discountLabel, matches, newTap, photoUrl, rs, sums, type Goods, type GoodsList, type Order } from "@/lib/orders";
 import type { BillOptions, NewLine } from "@/lib/bills";
 import { todayString } from "@/lib/slots";
@@ -30,6 +31,9 @@ function shorthand(text: string) {
     ? { find: m[1], qty: Number(m[2]), price: m[3].replace(/,/g, "") }
     : { find: text.trim(), qty: 0, price: "" };
 }
+
+/** The records every sale without a name shares; "Walk-in" is offered in their place. */
+const WALK_IN = /^walk-in/i;
 
 const paise = (n: number) => Math.round(n * 100) / 100;
 
@@ -158,11 +162,11 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
     if (off > items) return setError("The discount is more than the items cost.");
     const now = Number(part) || 0;
     const name = customer.trim();
-    if (later && !name) return setError("Who is the order for? Type a name.");
+    if (later && !name) return setError("Who is the order for? Choose a customer.");
     if (!later) {
       if (!pay && due > 0) return setError("How much are they paying now? Pick one.");
       if (pay === "part" && !(now > 0)) return setError("How much did they pay now?");
-      if (due > 0 && pay !== "full" && !name) return setError("Who will pay the rest? Type the customer's name.");
+      if (due > 0 && pay !== "full" && !name) return setError("Who will pay the rest? Choose the customer.");
     }
     if (now > due + 0.005 && (later || pay === "part")) return setError(`That is more than they have to pay, ${rs(due)}.`);
     const takesMoney = later ? now > 0 : due > 0 && pay !== "later";
@@ -331,15 +335,25 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
         {/* ── Who it is for, and the money ── */}
         <section className={`flex-col gap-6 min-w-0 ${step === 2 ? "flex" : "hidden lg:flex"}`} aria-label="Customer and payment">
           <div className="flex flex-col gap-4" onChange={clear}>
-            <NamePick
-              label={later ? "Customer" : "Customer (leave empty for a walk-in)"}
+            <PickField
+              label="Customer"
+              noun="customer"
               value={customer}
               onChange={(v) => {
                 setCustomer(v);
                 clear();
               }}
-              known={options.customers.map((c) => c.customer_name)}
-              placeholder="Pick a customer, or type a new name"
+              choices={options.customers
+                .filter((c) => !WALK_IN.test(c.customer_name))
+                .map((c) => ({
+                  label: c.customer_name,
+                  sub: [c.mobile_no, c.gstin && `GST ${c.gstin}`].filter(Boolean).join(" · "),
+                  also: `${c.mobile_no ?? ""} ${c.gstin ?? ""}`,
+                  last: c.last,
+                }))}
+              placeholder={later ? "Choose a customer" : "Walk-in"}
+              search="Name, phone or GST number"
+              none={later ? undefined : { label: "Walk-in", sub: "No name on the bill" }}
             />
             <PartyNote kind="customer" known={known} typed={customer} onOpen={() => setSheet("customer")} />
             {later && (

@@ -6,14 +6,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PhotoPick from "@/app/components/PhotoPick";
+import PickField from "@/app/components/PickField";
 import PartySheet, { PartyNote } from "@/app/components/PartySheet";
 import Sheet from "@/app/components/Sheet";
-import { FullScreen, Loading, NamePick, NumInput, Problem, Sum } from "@/app/components/kit";
+import { FullScreen, Loading, NumInput, Problem, Sum } from "@/app/components/kit";
 import { call, newTap, photoUrl, rs, type Goods, type GoodsList } from "@/lib/orders";
 import type { BillOptions } from "@/lib/bills";
 import { todayString } from "@/lib/slots";
 
-type Known = { name: string; supplier_name: string; gstin: string | null; mobile_no: string | null };
+type Known = { name: string; supplier_name: string; gstin: string | null; mobile_no: string | null; last?: string | null };
 type Row = { item: string; qty: string; cost: string; sells: string; keep: boolean; photo?: string };
 type Form = {
   tap: string;
@@ -162,7 +163,7 @@ export default function NewSupplierBillPage() {
     const short = used.find((r) => !r.item.trim() || !(Number(r.qty) > 0) || !(Number(r.cost) > 0));
     if (short)
       return setError(
-        short.item.trim() ? `${short.item.trim()} needs how many came in and what one cost.` : "One line has no item name."
+        short.item.trim() ? `${short.item.trim()} needs how many came in and what one cost.` : "One line has no item. Choose it, or remove the line."
       );
     setBusy(true);
     setError(null);
@@ -224,12 +225,19 @@ export default function NewSupplierBillPage() {
           </div>
         )}
         <section className="flex flex-col gap-4">
-          <NamePick
+          <PickField
             label="Supplier"
+            noun="supplier"
             value={form.supplier}
             onChange={(v) => set({ supplier: v })}
-            known={suppliers.map((s) => s.supplier_name)}
-            placeholder="Pick a supplier, or type a new name"
+            choices={suppliers.map((s) => ({
+              label: s.supplier_name,
+              sub: [s.mobile_no, s.gstin && `GST ${s.gstin}`].filter(Boolean).join(" · "),
+              also: `${s.mobile_no ?? ""} ${s.gstin ?? ""}`,
+              last: s.last,
+            }))}
+            placeholder="Choose a supplier"
+            search="Name, phone or GST number"
           />
           <PartyNote kind="supplier" known={from} typed={form.supplier} onOpen={() => setDetails(true)} />
           <label>
@@ -257,18 +265,37 @@ export default function NewSupplierBillPage() {
         <section className="flex flex-col gap-3" aria-label="Items on the bill">
           <h2 className="text-[17px] font-medium text-[#E6EDEA]">Items on the bill</h2>
           {form.rows.map((r, i) => {
-            const isNew = !!r.item.trim() && !find(r.item);
+            const has = find(r.item);
+            const isNew = !!r.item.trim() && !has;
             return (
               <div key={i} className="ng-card p-4 flex flex-col gap-3">
-                <NamePick
-                  label={`Item ${i + 1}${isNew ? " (new)" : ""}`}
+                <PickField
+                  label={`Item ${i + 1}`}
+                  noun="item"
+                  big
                   value={r.item}
                   onChange={(v) => patch(i, { item: v })}
-                  known={goods.filter((g) => g.track_stock).map((g) => g.goods_name)}
-                  photos={photos}
-                  placeholder="As printed on the bill"
-                  quiet
+                  choices={goods
+                    .filter((g) => g.track_stock || !g.sell_price)
+                    .map((g) => ({
+                      label: g.goods_name,
+                      sub: g.track_stock ? `${g.on_hand} in stock` : "Not for sale",
+                      photo: photos[g.goods_name],
+                    }))}
+                  placeholder="Choose an item, or add a new one"
+                  search="Name or code"
                 />
+                {!!r.item.trim() && (
+                  <p className="text-sm text-[#9CAAA4] -mt-1">
+                    {has
+                      ? has.track_stock
+                        ? `${has.on_hand} in stock now. This bill adds to it.`
+                        : "Not for sale, so it is not counted in Stock."
+                      : r.keep
+                        ? "New. Not for sale, so it is not counted in Stock."
+                        : "New item. Saving this bill adds it to Stock."}
+                  </p>
+                )}
                 {!!r.item.trim() && !r.keep && (
                   <PhotoPick
                     picture={r.photo ?? photos[find(r.item)?.goods_name ?? ""]}

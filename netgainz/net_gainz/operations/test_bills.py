@@ -10,7 +10,7 @@ its unknown cost is said so; what is owed can be collected, and never more than 
 import frappe
 from frappe.utils import flt
 
-from netgainz.net_gainz.operations import bills, goods, orders
+from netgainz.net_gainz.operations import bills, goods, orders, purchases
 from netgainz.net_gainz.operations.test_orders import STAFF_USER, OrderCase, _gstin
 
 # One real city and PIN code for each GST state the tests bill to.
@@ -45,6 +45,19 @@ class TestBills(OrderCase):
 		self.assertAlmostEqual(after["month"]["collected"] - before["month"]["collected"], 14160)
 		self.assertAlmostEqual(after["days"][-1]["billed"], after["today"]["billed"])
 		self.assertEqual(after["bills"][0]["bill_no"], sale["bill_no"])
+
+	def test_every_customer_and_supplier_can_be_picked(self):
+		"""However many there are, and the ones used lately are marked so they come first."""
+		names = [f"BILT Many {self.tag} {i:04}" for i in range(520)]
+		frappe.db.bulk_insert("Customer", ["name", "customer_name"], [(n, n) for n in names])
+		self._bill()
+		sale = self._sell()
+		found = {c.customer_name: c for c in bills.bill_options()["customers"]}
+		self.assertTrue(set(names) <= set(found))
+		self.assertTrue(found[sale["customer_name"]].last)
+		self.assertIsNone(found[names[0]].last)
+		used = frappe.db.get_value("Purchase Invoice", {"docstatus": 1}, "supplier", order_by="creation desc")
+		self.assertTrue(next(s for s in purchases.list_suppliers() if s.name == used).last)
 
 	def test_a_refused_bill_leaves_nothing_behind(self):
 		self._bill()
