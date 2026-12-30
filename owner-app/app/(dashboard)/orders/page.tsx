@@ -6,10 +6,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Empty, List, ListRow, Loading, Problem, SALES, Segments, Title } from "@/app/components/kit";
 import { call, day, rs, type OrderList } from "@/lib/orders";
+import { useRole } from "@/lib/role";
 
 export default function OrdersPage() {
   const [list, setList] = useState<OrderList | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { sells } = useRole();
 
   useEffect(() => {
     let alive = true;
@@ -25,7 +27,7 @@ export default function OrdersPage() {
 
   const open = (list?.orders ?? []).filter((o) => o.status === "Confirmed");
   const cancelled = (list?.orders ?? []).filter((o) => o.status === "Cancelled");
-  const add = (
+  const add = sells && (
     <Link href="/orders/new" className="ng-btn ng-btn-primary shrink-0">
       + New order
     </Link>

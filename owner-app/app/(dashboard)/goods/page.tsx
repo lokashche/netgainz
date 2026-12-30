@@ -179,10 +179,10 @@ export default function StockPage() {
       )}
       {list && list.goods.length > 0 && (
         <>
-          {list.is_owner && (
+          {list.stock_value !== undefined && (
             <div className="ng-card p-4 flex items-baseline justify-between gap-3">
               <span className="text-[15px] text-[#9CAAA4]">Stock value (at cost)</span>
-              <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(list.stock_value ?? 0)}</span>
+              <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(list.stock_value)}</span>
             </div>
           )}
           <SearchBox value={find} onChange={setFind} label="Item name or code" />

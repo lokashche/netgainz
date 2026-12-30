@@ -23,7 +23,7 @@ SHOWN = 100
 
 
 def _desk():
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SEES_SALES)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -312,22 +312,25 @@ def last_used(doctype, party) -> dict[str, str]:
 
 @frappe.whitelist()
 def bill_options() -> dict:
-	"""What the New bill screen needs: GST rates this business bills, and known customers."""
-	_desk()
+	"""What the New bill screen needs: GST rates this business bills, and known customers.
+	A supplier's bill is entered with the same rates, without the customers."""
+	permissions.require_role(*permissions.SEES_STOCK)
 	from netgainz.net_gainz.doctype.shop_product.shop_product import billable_tax_rates
 
-	customers = frappe.get_all(
-		"Customer",
-		filters={"disabled": 0},
-		fields=["name", "customer_name", "mobile_no", "gstin"],
-		order_by="customer_name asc",
-		limit_page_length=0,
-	)
-	last = last_used("Sales Invoice", "customer")
-	held = returns.holders()
-	for c in customers:
-		c.credit = held.get(c.name, 0.0)
-		c.last = last.get(c.name)
+	customers = []
+	if permissions.has_role(*permissions.SEES_SALES):
+		customers = frappe.get_all(
+			"Customer",
+			filters={"disabled": 0},
+			fields=["name", "customer_name", "mobile_no", "gstin"],
+			order_by="customer_name asc",
+			limit_page_length=0,
+		)
+		last = last_used("Sales Invoice", "customer")
+		held = returns.holders()
+		for c in customers:
+			c.credit = held.get(c.name, 0.0)
+			c.last = last.get(c.name)
 	latest = frappe.get_all(
 		"Goods Item",
 		filters={"track_stock": 1},

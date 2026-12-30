@@ -275,9 +275,9 @@ def save_party(
 	"""Add a customer or a supplier, or correct one, so a bill only needs the name picked.
 	Bills already made are not touched."""
 	if kind == "supplier":
-		permissions.require_role(permissions.GYM_OWNER)
+		permissions.require_role(*permissions.BUYERS)
 	elif kind == "customer":
-		bills._desk()
+		permissions.require_role(*permissions.SELLERS)
 	else:
 		frappe.throw("Select customer or supplier.")
 	doctype, label = kind.title(), f"{kind}_name"
@@ -462,7 +462,7 @@ def home() -> dict:
 		"pay": None,
 		"is_owner": goods.is_owner(),
 	}
-	if out["is_owner"]:
+	if permissions.has_role(*permissions.SEES_PROFIT):
 		due = sorted(
 			(b for b in map(purchases.line, purchases.bills_from()) if b["balance"] > EPSILON),
 			key=lambda b: b["due_date"],

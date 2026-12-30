@@ -19,7 +19,7 @@ from netgainz.net_gainz.operations.bookings import _company_or_throw
 
 
 def is_owner() -> bool:
-	"""May this login see cost and profit? The desk may not."""
+	"""May this login correct, cancel and refund? Staff may not."""
 	return bool({permissions.GYM_OWNER, permissions.SYSTEM_MANAGER} & set(frappe.get_roles()))
 
 
@@ -169,10 +169,11 @@ def assert_free(lines, exclude_order=None) -> None:
 
 @frappe.whitelist()
 def list_goods() -> dict:
-	"""Everything sold, with what is here, promised and free. Cost is the owner's."""
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	"""Everything sold, with what is here, promised and free. Whoever sells does not see
+	what it cost; what all of it is worth is for the owner and the accountant."""
+	permissions.require_role(*permissions.SEES_STOCK)
 	stock = levels()
-	owner = is_owner()
+	costs = permissions.has_role(*permissions.SEES_COST)
 	rows = []
 	for g in frappe.get_all(
 		"Goods Item",
@@ -183,12 +184,12 @@ def list_goods() -> dict:
 	):
 		have = stock[g.name]
 		row = {**g, "on_hand": have.on_hand, "promised": have.promised, "free": have.free}
-		if owner:
+		if costs:
 			row["value"] = have.value
 			row["average_cost"] = flt(have.value / have.on_hand, 2) if have.on_hand else 0.0
 		rows.append(row)
-	out = {"goods": rows, "is_owner": owner}
-	if owner:
+	out = {"goods": rows, "is_owner": is_owner()}
+	if permissions.has_role(*permissions.SEES_PROFIT):
 		from netgainz.net_gainz.operations import purchases
 
 		out["stock_value"] = flt(sum(r["value"] for r in rows), 2)
@@ -208,8 +209,8 @@ def save_goods(
 	unit_cost=None,
 	photo=None,
 ) -> dict:
-	"""Owner: add something to sell. ``count`` is how many are already on the shelf."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""Add something to sell. ``count``, how many are already on the shelf, is the owner's."""
+	permissions.require_role(*permissions.BUYERS)
 	if gst_rate and flt(gst_rate) not in billable_tax_rates(_company_or_throw()):
 		frappe.throw(f"A GST rate of {flt(gst_rate):g}% is not set up for this business.")
 	gst_hsn_code = (gst_hsn_code or "").strip()
@@ -305,8 +306,8 @@ def set_count(goods_item, count, unit_cost=None) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def set_photo(goods_item, photo=None) -> dict:
-	"""Owner: the picture staff pick this item by. Without ``photo`` it is taken off."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""The picture staff pick this item by. Without ``photo`` it is taken off."""
+	permissions.require_role(*permissions.BUYERS)
 	doc = get(goods_item)
 	if photo:
 		url = photos.save("Goods Item", doc.name, "photo", photo, 720)
@@ -320,7 +321,7 @@ def set_photo(goods_item, photo=None) -> dict:
 @frappe.whitelist()
 def photo(goods_item):
 	"""The picture itself, for a signed-in screen."""
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SEES_STOCK)
 	content = photos.read(frappe.db.get_value("Goods Item", goods_item, "photo"))
 	if not content:
 		raise frappe.DoesNotExistError

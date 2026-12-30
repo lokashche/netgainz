@@ -12,6 +12,7 @@ import { Back, BottomBar, Loading, Mark, Problem, Sum } from "@/app/components/k
 import { decodeId } from "@/lib/frappe";
 import { call, day, photoUrl, rs, units } from "@/lib/orders";
 import { billTitle, dueText, type SupplierBillPage } from "@/lib/parties";
+import { useRole } from "@/lib/role";
 
 export default function PurchaseBillPage() {
   const name = decodeId(useParams<{ bill: string }>().bill);
@@ -19,6 +20,7 @@ export default function PurchaseBillPage() {
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const { owner } = useRole();
 
   const load = useCallback(async () => {
     const res = await call<SupplierBillPage>(`/api/parties/purchase?name=${encodeURIComponent(name)}`);
@@ -85,15 +87,15 @@ export default function PurchaseBillPage() {
           <Sum label="Total" value={rs(bill.total)} strong />
         </dl>
       </section>
-      <PaymentList title="Payments made" payments={bill.payments} canReverse onReversed={() => void load()} />
-      {bill.balance > 0 && (
+      <PaymentList title="Payments made" payments={bill.payments} canReverse={owner} onReversed={() => void load()} />
+      {owner && bill.balance > 0 && (
         <BottomBar>
           <button type="button" className="ng-btn ng-btn-primary !min-h-[52px] !text-base" onClick={() => setPaying(true)}>
             Record payment
           </button>
         </BottomBar>
       )}
-      {!bill.cancelled && (
+      {owner && !bill.cancelled && (
         <button type="button" className="ng-btn ng-btn-secondary self-start" onClick={() => setCancelling(true)}>
           {bill.opening ? "Cancel opening balance" : "Cancel bill"}
         </button>

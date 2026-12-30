@@ -15,6 +15,7 @@ import Sheet from "@/app/components/Sheet";
 import TakeBackSheet from "@/app/components/TakeBackSheet";
 import { Back, BottomBar, FullScreen, Loading, Mark, NumInput, Problem, Sum } from "@/app/components/kit";
 import { decodeId } from "@/lib/frappe";
+import { useRole } from "@/lib/role";
 import { call, day, discountLabel, newTap, photoUrl, rs, units, type Order } from "@/lib/orders";
 
 type SheetProps = { order: Order; onClose: () => void; onDone: (order: Order) => void };
@@ -157,7 +158,7 @@ function EarnedSheet({ earned, onClose, onCost }: { earned: NonNullable<Order["e
     <Sheet
       open
       title="Gross profit"
-      subtitle="Visible to the owner only. Not shown on the invoice."
+      subtitle="Visible to the owner and the accountant only. Not shown on the invoice."
       onClose={onClose}
       footer={
         onCost && (
@@ -192,6 +193,7 @@ function EarnedSheet({ earned, onClose, onCost }: { earned: NonNullable<Order["e
 export default function BillPage() {
   const id = decodeId(useParams<{ id: string }>().id);
   const router = useRouter();
+  const { sells } = useRole();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -292,7 +294,7 @@ export default function BillPage() {
     else setProblem(res.error);
   }
   const sendLabel = fileError ? "Retry invoice PDF" : !file ? "Preparing…" : canShare ? "Share invoice" : "Download invoice";
-  const collects = billed && order.balance > 0;
+  const collects = sells && billed && order.balance > 0;
 
   return (
     <div className="flex flex-col gap-5 max-w-6xl mx-auto w-full">
@@ -452,7 +454,7 @@ export default function BillPage() {
           )}
           <Problem>{problem ?? fileError}</Problem>
 
-          {(billed || pending) && (
+          {(billed || (pending && sells)) && (
             <BottomBar>
               {pending && (
                 <button type="button" className={BIG} onClick={() => setOpen("deliver")}>

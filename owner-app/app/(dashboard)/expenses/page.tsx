@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { frappeRequest, getGymSettings } from "@/lib/frappe";
+import { frappeRequest, getGymSettings, getRole } from "@/lib/frappe";
 import { PROPS_VERTICAL } from "@/lib/nav";
 import { day, rs } from "@/lib/orders";
 import { Empty, List, ListRow, Title } from "@/app/components/kit";
@@ -105,7 +105,7 @@ export default async function ExpensesPage({
 
   const { vertical } = await getGymSettings(session.frappeCookies);
   if (vertical === PROPS_VERTICAL) {
-    const add = (
+    const add = (await getRole(session.frappeCookies)) === "owner" && (
       <Link href="/expenses/new" className="ng-btn ng-btn-primary shrink-0">
         + Add expense
       </Link>

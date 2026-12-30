@@ -32,7 +32,7 @@ WALK_IN = "Walk-in Customer"
 
 
 def _ready() -> str:
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SELLERS)
 	company = _company_or_throw()
 	currency.assert_paise_safe(company)
 	period_lock.assert_postable(getdate(today()), company)
@@ -552,13 +552,12 @@ def _other(order) -> dict | None:
 
 @frappe.whitelist()
 def get_order(order) -> dict:
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SEES_SALES)
 	if not frappe.db.exists("Customer Order", order):
 		frappe.throw("Order not found.")
 	branch_mod.assert_can_see("Customer Order", order)
 	doc = frappe.get_doc("Customer Order", order)
 	paid, balance = _paid_and_balance(doc)
-	owner = goods.is_owner()
 	back = _came_back(doc) if doc.sales_invoice else {}
 	books = frappe.db.get_value(
 		"Sales Invoice" if doc.sales_invoice else "Sales Order",
@@ -605,8 +604,10 @@ def get_order(order) -> dict:
 		"corrected_by": _other(frappe.db.get_value("Customer Order", {"corrects": doc.name})),
 		"notes": back["notes"] if back else [],
 		"credit": back["credit"] if back else 0.0,
-		"is_owner": owner,
-		"earned": _earned(doc) if owner and doc.sales_invoice else None,
+		"is_owner": goods.is_owner(),
+		"earned": _earned(doc)
+		if doc.sales_invoice and permissions.has_role(*permissions.SEES_PROFIT)
+		else None,
 	}
 
 
@@ -633,7 +634,7 @@ def _orders(status) -> list:
 @frappe.whitelist()
 def list_orders() -> dict:
 	"""Open orders first, soonest needed at the top; then delivered, then cancelled."""
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SEES_SALES)
 	rows = []
 	for status in (CONFIRMED, DELIVERED, CANCELLED):
 		rows += _orders(status)
@@ -673,7 +674,7 @@ def list_orders() -> dict:
 
 @frappe.whitelist()
 def list_customers() -> list[str]:
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SEES_SALES)
 	return frappe.get_all(
 		"Customer",
 		filters={"disabled": 0},

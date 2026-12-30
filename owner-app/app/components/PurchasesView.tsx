@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Choices, Empty, List, ListRow, Loading, Problem, Title } from "@/app/components/kit";
 import { call, rs, shortDay } from "@/lib/orders";
 import { billTitle, dueText, type Purchases } from "@/lib/parties";
+import { useRole } from "@/lib/role";
 
 const VIEWS = [
   { key: "pay", label: "Unpaid" },
@@ -21,6 +22,7 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
   const [view, setView] = useState<(typeof VIEWS)[number]["key"]>(start);
 
   const [adding, setAdding] = useState(false);
+  const { buys } = useRole();
 
   const load = useCallback(async () => {
     const res = await call<Purchases>("/api/parties/purchases");
@@ -38,7 +40,7 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
   const bills = view === "pay" ? unpaid : (data?.bills ?? []);
   const any = !!(data?.bills.length || data?.suppliers.length);
-  const add = view === "suppliers" && (any || start === "suppliers") ? (
+  const add = !buys ? null : view === "suppliers" && (any || start === "suppliers") ? (
     <button type="button" className="ng-btn ng-btn-primary shrink-0" onClick={() => setAdding(true)}>
       + Add supplier
     </button>

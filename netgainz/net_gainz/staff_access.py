@@ -13,6 +13,9 @@ Frappe's own User Permissions:
 * **Cost Center** of each chosen branch — limits Sales Invoices and Payment
   Entries, which carry a cost center rather than a branch (trace finding F6).
 
+A business that buys and sells goods has Sales, Purchases and Accountant logins in
+place of the front desk. They are not limited to a branch.
+
 No branch chosen means the login sees every branch. Owners are never limited —
 a gym owner who could lock themselves out of a branch would need Desk to get
 back in.
@@ -24,7 +27,7 @@ from frappe.utils import validate_email_address
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import branch as branch_mod
 
-STAFF_ROLES = (permissions.GYM_OWNER, permissions.GYM_STAFF)
+STAFF_ROLES = (*permissions.NETGAINZ_ROLES, *permissions.GOODS_ROLES)
 # The two kinds of restriction a branch choice writes; nothing else is touched.
 _RESTRICTS = ("Business Branch", "Cost Center")
 
@@ -58,7 +61,7 @@ def _manageable(user) -> set[str]:
 		frappe.throw("You cannot change your own login here.", frappe.PermissionError)
 	roles = _gym_logins().get(user)
 	if not roles:
-		frappe.throw("That is not a gym staff login.", frappe.PermissionError)
+		frappe.throw("That is not a staff login.", frappe.PermissionError)
 	if "System Manager" in frappe.get_roles(user):
 		frappe.throw("That login belongs to the system administrator.", frappe.PermissionError)
 	return roles
@@ -129,7 +132,7 @@ def get_staff() -> list[dict]:
 				"user": u.name,
 				"full_name": u.full_name or u.name,
 				"enabled": u.enabled,
-				"role": permissions.GYM_OWNER if permissions.GYM_OWNER in roles else permissions.GYM_STAFF,
+				"role": next(r for r in STAFF_ROLES if r in roles),
 				"branches": _branches_of(u.name),
 				"last_login": str(u.last_login) if u.last_login else None,
 				"is_me": u.name == frappe.session.user,
@@ -150,8 +153,8 @@ def create_staff(email, full_name, password, role=permissions.GYM_STAFF, branche
 		frappe.throw("Give a valid email address — it is what they sign in with.")
 	if frappe.db.exists("User", email):
 		frappe.throw(f"There is already a login for {email}.")
-	if role not in STAFF_ROLES:
-		frappe.throw("A login is either Gym Owner or Gym Staff.")
+	if role not in permissions.logins_offered():
+		frappe.throw("Select a role for this login.")
 	if not password:
 		frappe.throw("Set a first password for them to sign in with.")
 
@@ -178,8 +181,8 @@ def set_staff_branches(user, branches=None) -> dict:
 	"""Owner: limit a front-desk login to some branches (none = every branch)."""
 	permissions.require_role(permissions.GYM_OWNER)
 	roles = _manageable(user)
-	if permissions.GYM_OWNER in roles:
-		frappe.throw("An owner login always sees every branch.")
+	if permissions.GYM_STAFF not in roles or permissions.GYM_OWNER in roles:
+		frappe.throw("This login always sees every branch.")
 	return {"user": user, "branches": _set_branches(user, _parse_list(branches))}
 
 
@@ -196,3 +199,20 @@ def set_staff_enabled(user, enabled) -> dict:
 
 		clear_sessions(user=user, keep_current=False, force=True)
 	return {"user": user, "enabled": enabled}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_staff_password(user, password) -> dict:
+	"""Owner: a new password for someone who forgot theirs. It signs them out everywhere."""
+	from frappe.sessions import clear_sessions
+
+	permissions.require_role(permissions.GYM_OWNER)
+	if permissions.GYM_OWNER in _manageable(user):
+		frappe.throw("Another owner's password cannot be changed here.", frappe.PermissionError)
+	if not password:
+		frappe.throw("Enter a new password.")
+	doc = frappe.get_doc("User", user)
+	doc.new_password = password
+	doc.save(ignore_permissions=True)
+	clear_sessions(user=user, keep_current=False, force=True)
+	return {"user": user}

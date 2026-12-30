@@ -151,8 +151,8 @@ def _open(name, for_update=False):
 
 @frappe.whitelist()
 def get(name) -> dict:
-	"""Owner: one opening balance of a customer and what was received on it."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""One opening balance of a customer and what was received on it. Not the front desk's."""
+	permissions.require_role(permissions.GYM_OWNER, permissions.SALES, permissions.ACCOUNTANT)
 	doc = _open(name)
 	cancelled = doc.docstatus == 2
 	return {

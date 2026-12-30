@@ -54,7 +54,7 @@ def company_address(company) -> str | None:
 
 @frappe.whitelist()
 def list_suppliers() -> list[dict]:
-	permissions.require_role(permissions.GYM_OWNER)
+	permissions.require_role(*permissions.SEES_PURCHASES)
 	from netgainz.net_gainz.operations.bills import last_used
 
 	last = last_used("Purchase Invoice", "supplier")
@@ -131,13 +131,13 @@ def add_bill(
 	new_items=None,
 	due_date=None,
 ) -> dict:
-	"""Owner: a supplier's bill arrived with the goods. ``items`` is ``[{goods_item,
+	"""A supplier's bill arrived with the goods. ``items`` is ``[{goods_item,
 	qty, unit_cost}]``; the cost is before GST, as a supplier's bill prints it.
 
 	A supplier or an item not known yet is added on the way, so the bill is typed once.
 	``new_items`` is what those items share: ``{gst_rate, gst_hsn_code, unit}``. A row
 	may carry ``sell_price``, ``not_for_sale`` for packing and the like, and a ``photo``."""
-	permissions.require_role(permissions.GYM_OWNER)
+	permissions.require_role(*permissions.BUYERS)
 	company = _company_or_throw()
 	currency.assert_paise_safe(company)
 	day = getdate(today())
@@ -287,8 +287,8 @@ def _same(typed, name) -> bool:
 
 @frappe.whitelist()
 def overview() -> dict:
-	"""Owner: what is owed, to whom, by when, and the bills behind it."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""What is owed, to whom, by when, and the bills behind it."""
+	permissions.require_role(*permissions.SEES_PURCHASES)
 	bills = [line(b) for b in bills_from(cancelled=True)]
 	spent = _spent()
 	suppliers: dict[str, dict] = {}
@@ -326,8 +326,8 @@ def overview() -> dict:
 
 @frappe.whitelist()
 def get_bill(bill) -> dict:
-	"""Owner: one supplier bill, its lines and what has been paid on it."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""One supplier bill, its lines and what has been paid on it."""
+	permissions.require_role(*permissions.SEES_PURCHASES)
 	if not bill or not frappe.db.exists("Purchase Invoice", {"name": bill, "docstatus": ["in", [1, 2]]}):
 		frappe.throw("Purchase bill not found.")
 	doc = frappe.get_doc("Purchase Invoice", bill)
@@ -358,8 +358,8 @@ def get_bill(bill) -> dict:
 
 @frappe.whitelist()
 def supplier(name) -> dict:
-	"""Owner: one supplier, what is owed to them, and their bills."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""One supplier, what is owed to them, and their bills."""
+	permissions.require_role(*permissions.SEES_PURCHASES)
 	from netgainz.net_gainz.operations import opening
 	from netgainz.net_gainz.operations.parties import address_of
 

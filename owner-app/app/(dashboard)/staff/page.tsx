@@ -3,7 +3,25 @@
 import { useEffect, useState, SyntheticEvent } from "react";
 import { extractFrappeError } from "@/lib/frappe";
 import { useBranches } from "@/lib/useBranches";
-import type { StaffLogin } from "@/lib/types";
+import { useRole } from "@/lib/role";
+import type { StaffLogin, StaffRole } from "@/lib/types";
+
+const ROLES: Record<StaffRole, { label: string; can: string }> = {
+  "Gym Owner": { label: "Owner", can: "Everything, including staff logins and settings." },
+  "Gym Staff": { label: "Front desk", can: "" },
+  "NetGainz Sales": {
+    label: "Sales",
+    can: "Creates invoices and orders, receives payments and adds customers. Cannot see cost prices, profit or purchases, and cannot refund or cancel.",
+  },
+  "NetGainz Purchases": {
+    label: "Purchases",
+    can: "Enters supplier bills and adds suppliers. Sees stock and cost prices, but not sales or profit. Cannot record payments or cancel bills.",
+  },
+  "NetGainz Accountant": {
+    label: "Accountant",
+    can: "Sees invoices, purchases, stock, expenses and profit. Cannot add or change anything.",
+  },
+};
 
 const inputClass =
   "w-full px-3 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:border-transparent bg-[#1A211E] border border-[#232D28] text-[#E6EDEA] placeholder:text-[#8A9791] focus:ring-[#34D399] appearance-none";
@@ -51,6 +69,7 @@ function BranchChecks({
  */
 export default function StaffPage() {
   const { multi } = useBranches();
+  const offered = useRole().loginsOffered.filter((r) => r in ROLES);
   const [staff, setStaff] = useState<StaffLogin[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +84,9 @@ export default function StaffPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"Gym Staff" | "Gym Owner">("Gym Staff");
+  const [role, setRole] = useState<StaffRole>(offered[0]);
+  const [resetting, setResetting] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
   const [newBranches, setNewBranches] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
 
@@ -126,7 +147,7 @@ export default function StaffPage() {
         setFullName("");
         setEmail("");
         setPassword("");
-        setRole("Gym Staff");
+        setRole(offered[0]);
         setNewBranches([]);
       }
     } finally {
@@ -180,7 +201,7 @@ export default function StaffPage() {
                           : "bg-[rgba(110,231,183,0.15)] text-[#6EE7B7]"
                       }`}
                     >
-                      {s.role === "Gym Owner" ? "Owner" : "Front desk"}
+                      {ROLES[s.role].label}
                     </span>
                     {!s.enabled && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[rgba(138,151,145,0.15)] text-[#8A9791]">
@@ -208,6 +229,19 @@ export default function StaffPage() {
                         Branches
                       </button>
                     )}
+                    {s.role !== "Gym Owner" && s.enabled === 1 && (
+                      <button
+                        type="button"
+                        className={smallButton}
+                        disabled={busy !== null}
+                        onClick={() => {
+                          setResetting(s.user);
+                          setNewPassword("");
+                        }}
+                      >
+                        New password
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={smallButton}
@@ -230,6 +264,51 @@ export default function StaffPage() {
                   </div>
                 )}
               </div>
+
+              {resetting === s.user && (
+                <form
+                  className="mt-4 space-y-3"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setBusy(s.user);
+                    const ok = await send(
+                      `/api/staff/${encodeURIComponent(s.user)}`,
+                      "PUT",
+                      { password: newPassword },
+                      `${s.full_name} is signed out and can sign in with the new password.`
+                    );
+                    setBusy(null);
+                    if (ok) setResetting(null);
+                  }}
+                >
+                  <label className="block">
+                    <span className={labelClass}>New password</span>
+                    <input
+                      type="text"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      autoComplete="new-password"
+                      className={inputClass}
+                    />
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={busy !== null || newPassword.length < 8}
+                      className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-4 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
+                    >
+                      {busy === s.user ? "Saving…" : "Save password"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setResetting(null)}
+                      className="px-3 py-2.5 text-sm text-[#8A9791] hover:text-[#E6EDEA]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {editing === s.user && (
                 <div className="mt-4 space-y-3">
@@ -306,12 +385,16 @@ export default function StaffPage() {
             <label className={labelClass}>Role</label>
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value as "Gym Staff" | "Gym Owner")}
+              onChange={(e) => setRole(e.target.value as StaffRole)}
               className={inputClass}
             >
-              <option value="Gym Staff">Front desk</option>
-              <option value="Gym Owner">Owner</option>
+              {offered.map((r) => (
+                <option key={r} value={r}>
+                  {ROLES[r].label}
+                </option>
+              ))}
             </select>
+            {offered.length > 2 && <p className="text-[#8A9791] text-xs mt-1">{ROLES[role].can}</p>}
           </div>
         </div>
         {multi && role === "Gym Staff" && (

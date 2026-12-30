@@ -389,6 +389,9 @@ before_tests = "netgainz.install.before_tests"
 # Authentication and authorization
 # --------------------------------
 
+# Sales, Purchases and Accountant logins reach the app's own actions only.
+auth_hooks = ["netgainz.net_gainz.permissions.confine_staff"]
+
 # auth_hooks = [
 # 	"netgainz.auth.validate"
 # ]

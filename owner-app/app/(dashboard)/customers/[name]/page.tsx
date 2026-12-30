@@ -15,6 +15,7 @@ import { Back, BottomBar, List, ListRow, Loading, Mark, Problem } from "@/app/co
 import { decodeId } from "@/lib/frappe";
 import { call, day, newTap, rs } from "@/lib/orders";
 import type { Customer } from "@/lib/parties";
+import { useRole } from "@/lib/role";
 
 function GiveBackSheet({ data, onClose, onDone }: { data: Customer; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<string | null>(null);
@@ -74,6 +75,7 @@ export default function CustomerPage() {
   const [giving, setGiving] = useState(false);
   const [opening, setOpening] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const { sells } = useRole();
 
   const load = useCallback(async () => {
     const res = await call<Customer>(`/api/parties/customer?name=${encodeURIComponent(name)}`);
@@ -118,7 +120,7 @@ export default function CustomerPage() {
             <Link href={`/members/${encodeURIComponent(data.member)}`} className="ng-btn ng-btn-secondary">
               Member page
             </Link>
-          ) : (
+          ) : sells && (
             <button type="button" className="ng-btn ng-btn-secondary" onClick={() => setEditing(true)}>
               Edit details
             </button>
@@ -200,7 +202,7 @@ export default function CustomerPage() {
         )}
       </section>
 
-      {data.owed > 0 && !data.walk_in && (
+      {sells && data.owed > 0 && !data.walk_in && (
         <BottomBar>
           <button type="button" className="ng-btn ng-btn-primary !min-h-[52px] !text-base" onClick={() => setCollecting(true)}>
             Receive payment

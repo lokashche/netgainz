@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import type { AccountingMethod, GymSettings } from "./types";
+import type { AccountingMethod, Capabilities, GymSettings, Role, StaffRole } from "./types";
 
 const FRAPPE_URL = process.env.FRAPPE_URL!;
 
@@ -172,6 +172,23 @@ export async function getGymSettings(
     shop_enabled: settings?.shop_enabled ? 1 : 0,
     memberships_enabled: settings?.memberships_enabled ? 1 : 0,
   };
+}
+
+/** The signed-in person's role, and the roles they may give others. A server without
+ * staff roles has only owners to serve, and knows only the front desk besides. */
+export async function getAccess(sessionCookie: string): Promise<{ role: Role; loginsOffered: StaffRole[] }> {
+  const { data } = await frappeRequest<{ message?: Capabilities }>(
+    "api/method/netgainz.net_gainz.permissions.get_my_capabilities",
+    { sessionCookie }
+  );
+  return {
+    role: data?.message?.role ?? "owner",
+    loginsOffered: data?.message?.logins_offered ?? ["Gym Staff", "Gym Owner"],
+  };
+}
+
+export async function getRole(sessionCookie: string): Promise<Role> {
+  return (await getAccess(sessionCookie)).role;
 }
 
 export async function frappeLogin(

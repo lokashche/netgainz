@@ -7,12 +7,14 @@ import Link from "next/link";
 import { Empty, List, ListRow, Loading, Problem, SALES, SearchBox, Segments, Title } from "@/app/components/kit";
 import { call, matches, rs, shortDay } from "@/lib/orders";
 import type { BillsOverview } from "@/lib/bills";
+import { useRole } from "@/lib/role";
 
 export default function BillsPage() {
   const [data, setData] = useState<BillsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [find, setFind] = useState("");
   const [unpaid, setUnpaid] = useState(false);
+  const { sells } = useRole();
 
   useEffect(() => {
     let alive = true;
@@ -40,7 +42,7 @@ export default function BillsPage() {
         <Empty
           title="No invoices yet"
           action={
-            <Link href="/bills/new" className="ng-btn ng-btn-primary">
+            sells && <Link href="/bills/new" className="ng-btn ng-btn-primary">
               Create invoice
             </Link>
           }

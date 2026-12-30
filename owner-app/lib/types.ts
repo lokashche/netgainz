@@ -379,9 +379,15 @@ export type StartBillingResult = {
   failed: { membership: string; error: string }[];
 };
 
+export type Role = "owner" | "desk" | "sales" | "purchases" | "accountant" | "none";
+
 /** WP-8: which product role the signed-in user holds, so the UI hides what they
  * cannot do rather than letting the server reject the click. */
 export type Capabilities = {
+  /** Missing until the server has staff roles. */
+  role?: Role;
+  /** The roles this kind of business gives its staff; empty for anyone but the owner. */
+  logins_offered?: StaffRole[];
   roles: string[];
   can_refund: boolean;
   can_write_off: boolean;
@@ -779,12 +785,14 @@ export type PFBucket =
   | 'Tax'
   | 'Pass-Through';
 
+export type StaffRole = "Gym Owner" | "Gym Staff" | "NetGainz Sales" | "NetGainz Purchases" | "NetGainz Accountant";
+
 /** Stage 10.4: a gym login, as the Staff screen lists it. */
 export type StaffLogin = {
   user: string;
   full_name: string;
   enabled: 0 | 1;
-  role: "Gym Owner" | "Gym Staff";
+  role: StaffRole;
   /** Branches this login is limited to; empty = every branch. */
   branches: string[];
   last_login: string | null;

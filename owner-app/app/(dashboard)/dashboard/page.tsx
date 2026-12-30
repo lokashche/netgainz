@@ -1,4 +1,4 @@
-import { frappeRequest, getGymSettings } from "@/lib/frappe";
+import { frappeRequest, getGymSettings, getRole } from "@/lib/frappe";
 import { getSession } from "@/lib/session";
 import { branchFilters, branchParam, currentBranch } from "@/lib/branchScope";
 import { redirect } from "next/navigation";
@@ -122,7 +122,7 @@ export default async function DashboardPage({
   const settings = await getGymSettings(cookie);
 
   // A props business has its own home; this home is about members and slots.
-  if (settings.vertical === PROPS_VERTICAL) redirect("/home");
+  if (settings.vertical === PROPS_VERTICAL) redirect((await getRole(cookie)) === "purchases" ? "/purchases" : "/home");
 
   const isCashBasis = settings.accounting_method === "Cash";
   // Which of the three jobs this business has switched on. The home screen only

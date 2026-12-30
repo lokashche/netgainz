@@ -17,6 +17,8 @@
  * Nothing is removed from the app: a hidden screen still opens by its address.
  */
 
+import type { Role } from "./types";
+
 export type NavItem = {
   href: string;
   label: string;
@@ -27,6 +29,7 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 
 export type NavInput = {
   vertical?: string;
+  role?: Role;
   bookingsEnabled?: boolean;
   /** Drinks / snacks / supplements over the counter — any kind of business. */
   shopEnabled?: boolean;
@@ -115,15 +118,32 @@ export function buildNav(input: NavInput): Nav {
     const purchases: NavItem = { href: "/purchases", label: "Purchases", also: ["/suppliers"] };
     const stock: NavItem = { href: "/goods", label: "Stock" };
     const onBills: NavItem = { href: "/business", label: "Invoice settings" };
+    const newBill: NavItem = { href: "/bills/new", label: "Invoice" };
+    const [customers, suppliers] = people;
+    const plain = { isTurf: false, hideSettings: true, groups: [], tail: [] };
+    // Staff see their own side of the shop.
+    if (input.role === "sales") {
+      const lead = [home, { ...sales, also: ["/orders"] }, stock, customers];
+      return { ...plain, lead, tabs: lead, action: newBill };
+    }
+    if (input.role === "purchases") {
+      const lead = [{ ...purchases, also: [] }, suppliers, stock];
+      return { ...plain, lead, tabs: lead, action: { href: "/purchases/new", label: "Bill" } };
+    }
+    if (input.role === "accountant") {
+      const tabs = [home, sales, purchases, stock];
+      return { ...plain, lead: [...tabs, expenses], tabs, drawer: [...people, expenses] };
+    }
+    const staff: NavItem = { href: "/staff", label: "Staff" };
     return {
       isTurf: false,
       hideSettings: true,
       lead: [home, sales, purchases, stock, expenses],
       groups: [],
-      tail: [onBills],
+      tail: [staff, onBills],
       tabs: [home, sales, purchases, stock],
-      action: { href: "/bills/new", label: "Invoice" },
-      drawer: [...people, expenses, onBills],
+      action: newBill,
+      drawer: [...people, expenses, staff, onBills],
     };
   }
   const categories: NavItem = { href: "/expense-categories", label: "Categories" };

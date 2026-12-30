@@ -4,6 +4,7 @@ import { useState, useEffect, SyntheticEvent } from "react";
 import { useRouter, useParams } from "next/navigation";
 import type { ExpenseCategory, GymExpense, ExpenseFrequency } from "@/lib/types";
 import { extractFrappeError } from "@/lib/frappe";
+import { useRole } from "@/lib/role";
 import LinkFieldPicker, { type LinkFieldOption } from "@/app/components/LinkFieldPicker";
 import PayModes from "@/app/components/PayModes";
 
@@ -40,6 +41,7 @@ export default function ExpenseDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const { owner } = useRole();
 
   const [expense, setExpense] = useState<GymExpense | null>(null);
   const [date, setDate] = useState("");
@@ -174,7 +176,7 @@ export default function ExpenseDetailPage() {
         <a href="/expenses" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
           ← Expenses
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDEA]">Edit expense</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">{owner ? "Edit expense" : "Expense"}</h1>
       </div>
 
       {/* Read-only info row */}
@@ -196,7 +198,8 @@ export default function ExpenseDetailPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8">
+       <fieldset disabled={!owner} className="space-y-5">
         {error && (
           <div className="bg-[rgba(248,113,113,0.1)] border border-[#F87171] text-[#F87171] rounded-lg p-3 text-sm">
             {error}
@@ -309,7 +312,7 @@ export default function ExpenseDetailPage() {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap gap-3 pt-2">
+        <div className={owner ? "flex flex-wrap gap-3 pt-2" : "hidden"}>
           <button
             type="submit"
             disabled={submitting || deleting}
@@ -332,6 +335,7 @@ export default function ExpenseDetailPage() {
             Cancel
           </a>
         </div>
+       </fieldset>
       </form>
     </div>
   );

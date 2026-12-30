@@ -7,6 +7,7 @@ import LogoutButton from "./LogoutButton";
 import NavIcon from "@/app/components/NavIcon";
 import BranchSwitcher from "@/app/components/BranchSwitcher";
 import { buildNav, type NavItem } from "@/lib/nav";
+import type { Role } from "@/lib/types";
 
 /* v3 look: no bar fill, no border — the header is the page ground at 90%,
    blurred, so content slides under it. The page you are on is a soft green
@@ -222,6 +223,7 @@ export default function NavBar({
   memberTermPlural = "Members",
   facilityTermPlural = "Turfs",
   vertical,
+  role,
   bookingsEnabled = false,
   shopEnabled = false,
   membershipsEnabled = false,
@@ -232,6 +234,7 @@ export default function NavBar({
   memberTermPlural?: string;
   facilityTermPlural?: string;
   vertical?: string;
+  role?: Role;
   bookingsEnabled?: boolean;
   shopEnabled?: boolean;
   membershipsEnabled?: boolean;
@@ -242,6 +245,7 @@ export default function NavBar({
   // The menu follows the kind of business: a turf's daily screen is Bookings.
   const nav = buildNav({
     vertical,
+    role,
     bookingsEnabled,
     shopEnabled,
     membershipsEnabled,
@@ -493,7 +497,7 @@ export default function NavBar({
           clear of the iPhone home bar — that is what viewportFit:"cover" in
           app/layout.tsx was for. */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0F1512]/95 backdrop-blur-[10px] shadow-[0_-1px_0_#1F2A25] pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-flow-col auto-cols-fr">
           {nav.tabs.map((t, i) => {
             const active = holds(pathname, t);
             return (
