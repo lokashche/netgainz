@@ -133,6 +133,20 @@ def _ensure_walkin_customer(company) -> str | None:
 	return customer.name
 
 
+def saved_customer(customer) -> frappe._dict:
+	"""A customer picked from the saved list: ``{name, customer_name, member}``.
+	A gym member is the same person here, so ``member`` says who they are."""
+	row = frappe.db.get_value(
+		"Customer", {"name": customer, "disabled": 0}, ["name", "customer_name"], as_dict=True
+	)
+	if not row:
+		frappe.throw("That customer is not in your list any more. Pick the name again.")
+	row.member = frappe.db.get_value("Member", {"customer": row.name})
+	if row.member:
+		branch.assert_can_see("Member", row.member)
+	return row
+
+
 # --------------------------------------------------------------------------- #
 # the one-action sale (Sales Invoice + Payment Entry)
 # --------------------------------------------------------------------------- #
@@ -441,15 +455,18 @@ def notify_pack_alerts():
 # day passes
 # --------------------------------------------------------------------------- #
 @frappe.whitelist()
-def sell_day_pass(guest_name, amount, phone=None, payment_mode="Cash", notes=None, branch_name=None) -> dict:
+def sell_day_pass(
+	guest_name, amount, phone=None, payment_mode="Cash", notes=None, branch_name=None, customer=None
+) -> dict:
 	"""The walk-in quick sale: name + phone, cash/UPI — invoice + payment + the
-	pass record in one action."""
+	pass record in one action. ``customer`` bills a saved customer by name."""
 	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
 
 	company = _company()
 	if not company:
 		frappe.throw("No default Company is set. Create or set a Company in ERPNext first.")
-	guest_name = (guest_name or "").strip()
+	saved = saved_customer(customer) if customer else None
+	guest_name = (guest_name or "").strip() or (saved.customer_name if saved else "")
 	if not guest_name:
 		frappe.throw("Who is the pass for? A name is required.")
 	amount = flt(amount)
@@ -460,7 +477,7 @@ def sell_day_pass(guest_name, amount, phone=None, payment_mode="Cash", notes=Non
 	item = _ensure_item(DAY_PASS_ITEM, DAY_PASS_ITEM, hsn, "Single-visit day pass")
 	if not item:
 		frappe.throw("Day passes cannot bill yet — set a default tax code in Settings.")
-	customer = _ensure_walkin_customer(company)
+	customer = saved.name if saved else _ensure_walkin_customer(company)
 
 	# Stage 10.1: a walk-in pays at a branch; its money belongs to that branch.
 	branch_name = branch_name or branch.ensure_default_branch(company)

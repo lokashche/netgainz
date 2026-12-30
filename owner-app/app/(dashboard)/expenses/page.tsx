@@ -1,4 +1,8 @@
-import { frappeRequest } from "@/lib/frappe";
+import Link from "next/link";
+import { frappeRequest, getGymSettings } from "@/lib/frappe";
+import { PROPS_VERTICAL } from "@/lib/nav";
+import { day, rs } from "@/lib/orders";
+import { Empty, List, ListRow, Title } from "@/app/components/kit";
 import { getSession } from "@/lib/session";
 import { branchFilters, currentBranch } from "@/lib/branchScope";
 import { redirect } from "next/navigation";
@@ -97,6 +101,47 @@ export default async function ExpensesPage({
   // Changing the filter changes the result set, so drop the page number.
   function recurringTabHref(val: string): string {
     return buildHref("/expenses", sp, { recurring: val || undefined, page: undefined });
+  }
+
+  const { vertical } = await getGymSettings(session.frappeCookies);
+  if (vertical === PROPS_VERTICAL) {
+    const add = (
+      <Link href="/expenses/new" className="ng-btn ng-btn-primary shrink-0">
+        + Add expense
+      </Link>
+    );
+    return (
+      <div className="flex flex-col gap-4 max-w-3xl mx-auto w-full">
+        <Title action={total > 0 && add}>Expenses</Title>
+        {total === 0 ? (
+          <Empty title="No expenses yet" action={add}>
+            Rent, salaries, power and transport. Goods you buy go under Purchases.
+          </Empty>
+        ) : (
+          <>
+            <div className="ng-card p-4 flex items-baseline justify-between gap-3">
+              <span className="text-[15px] text-[#9CAAA4]">Spent so far</span>
+              <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(totalAmount)}</span>
+            </div>
+            <List>
+              {expenses.map((e) => (
+                <ListRow
+                  key={e.name}
+                  href={`/expenses/${encodeURIComponent(e.name)}`}
+                  mark={e.category ?? "Expense"}
+                  title={e.category ?? "Expense"}
+                  sub={[day(e.date ?? null), e.vendor].filter(Boolean).join(" · ")}
+                  right={rs(Number(e.amount) || 0)}
+                />
+              ))}
+            </List>
+            {total > expenses.length && (
+              <Pagination basePath="/expenses" searchParams={sp} page={page} pageSize={pageSize} total={total} shown={expenses.length} noun="expenses" />
+            )}
+          </>
+        )}
+      </div>
+    );
   }
 
   // Build clear filters href

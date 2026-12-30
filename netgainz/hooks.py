@@ -243,6 +243,13 @@ doc_events = {
 	"Shop Count": {
 		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
 	},
+	# Goods held in stock: the ERPNext stock Item behind each is made silently.
+	"Goods Item": {
+		"on_update": "netgainz.net_gainz.operations.goods.on_goods_update",
+	},
+	"Customer Order": {
+		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
+	},
 	# The equipment register: an item, and each service or repair on it, is at a branch.
 	"Equipment": {
 		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",

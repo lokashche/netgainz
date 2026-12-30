@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import NavIcon from "@/app/components/NavIcon";
 import DeviceSetup from "@/app/components/DeviceSetup";
-import { modules } from "@/lib/nav";
+import { modules, PROPS_VERTICAL } from "@/lib/nav";
 import type {
   AssessmentsDue,
   BookingChannels,
@@ -120,6 +120,9 @@ export default async function DashboardPage({
   const bf = branchFilters(branch);
 
   const settings = await getGymSettings(cookie);
+
+  // A props business has its own home; this home is about members and slots.
+  if (settings.vertical === PROPS_VERTICAL) redirect("/home");
 
   const isCashBasis = settings.accounting_method === "Cash";
   // Which of the three jobs this business has switched on. The home screen only

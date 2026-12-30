@@ -393,13 +393,21 @@ def save_product(
 # selling over the counter
 # --------------------------------------------------------------------------- #
 @frappe.whitelist(methods=["POST"])
-def sell(items, payment_mode="Cash", customer_name=None, member=None, branch_name=None, notes=None) -> dict:
+def sell(
+	items,
+	payment_mode="Cash",
+	customer_name=None,
+	member=None,
+	branch_name=None,
+	notes=None,
+	customer=None,
+) -> dict:
 	"""Ring up a sale: one invoice with a line per product, paid in full, in one tap.
 
 	``items`` is ``[{product, qty, rate?}]``; ``rate`` overrides the label price for
 	that line. ``member`` bills the member's own account (and takes the member's
-	branch unless one is named); otherwise the shared walk-in Customer. Never refused
-	for lack of stock — a product driven below zero is named in ``warnings``."""
+	branch unless one is named), ``customer`` a saved customer; otherwise the shared
+	walk-in Customer. Never refused for lack of stock — a product driven below zero is named in ``warnings``."""
 	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
 
 	company = _company_or_throw()
@@ -425,6 +433,9 @@ def sell(items, payment_mode="Cash", customer_name=None, member=None, branch_nam
 			merged[key] = frappe._dict(_billable(product), qty=qty, rate=rate)
 	lines = list(merged.values())
 
+	saved = packs.saved_customer(customer) if customer and not member else None
+	if saved:
+		member, customer_name = saved.member, saved.customer_name
 	member_name = None
 	if member:
 		if not frappe.db.exists("Member", member):
@@ -439,7 +450,7 @@ def sell(items, payment_mode="Cash", customer_name=None, member=None, branch_nam
 			)
 		branch_name = branch_name or member_branch
 	else:
-		customer = packs._ensure_walkin_customer(company)
+		customer = saved.name if saved else packs._ensure_walkin_customer(company)
 	branch_name = _desk_branch(branch_name, company)
 	cost_center = branch.branch_cost_center(branch_name, company)
 	who = member_name or (customer_name or "").strip() or None

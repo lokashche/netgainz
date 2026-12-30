@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Sheet from "@/app/components/Sheet";
 import NotReady from "@/app/components/NotReady";
+import { SupplierPick } from "@/app/components/PersonPick";
 import BranchSelect from "@/app/components/BranchSelect";
 import { extractFrappeError, NOT_READY } from "@/lib/frappe";
 import { shortDate, todayString } from "@/lib/slots";
@@ -282,17 +283,7 @@ function ItemSheet({
             </p>
           )}
           <div className="col-span-2">
-            <label className="ng-label" htmlFor="eq-vendor">
-              Bought from
-            </label>
-            <input
-              id="eq-vendor"
-              className="ng-input"
-              value={vendor}
-              onChange={(e) => setVendor(e.target.value)}
-              placeholder="Optional"
-              autoComplete="off"
-            />
+            <SupplierPick label="Bought from" value={vendor} onChange={setVendor} placeholder="Optional" />
           </div>
         </div>
 
@@ -672,17 +663,7 @@ function DetailSheet({
               </div>
             )}
             <div>
-              <label className="ng-label" htmlFor="sv-vendor">
-                Done by
-              </label>
-              <input
-                id="sv-vendor"
-                className="ng-input"
-                value={vendor}
-                onChange={(e) => setVendor(e.target.value)}
-                placeholder="Optional"
-                autoComplete="off"
-              />
+              <SupplierPick label="Done by" value={vendor} onChange={setVendor} placeholder="Optional" />
             </div>
             <div>
               <label className="ng-label" htmlFor="sv-notes">

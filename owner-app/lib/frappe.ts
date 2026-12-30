@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { AccountingMethod, GymSettings } from "./types";
 
 const FRAPPE_URL = process.env.FRAPPE_URL!;
@@ -147,10 +148,13 @@ export async function frappeRequest<T = unknown>(
 export async function getGymSettings(
   sessionCookie: string
 ): Promise<GymSettings> {
-  const { data } = await frappeRequest<{ data: GymSettings }>(
+  const { data } = await frappeRequest<{ data: GymSettings; session_expired?: 1 }>(
     "api/resource/Business Settings/Business Settings",
     { sessionCookie }
   );
+  // Without this an ended login falls through to the defaults below, and every
+  // business is shown an empty gym.
+  if (data?.session_expired) redirect("/login?reason=session-expired");
   const settings = data?.data;
   return {
     accounting_method: (settings?.accounting_method ?? "Cash") as AccountingMethod,

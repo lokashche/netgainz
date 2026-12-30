@@ -709,6 +709,7 @@ def create_booking(
 	source="Walk-in",
 	notes=None,
 	channel=None,
+	customer=None,
 ) -> dict:
 	"""Book a slot: the invoice, the advance and the booking, in one action.
 
@@ -721,7 +722,10 @@ def create_booking(
 	``channel`` names a booking app the slot came through. The advance is then money
 	the APP is holding, not money in the till: it is posted with the app's own mode of
 	payment, into its "held" ledger, and ``payment_mode`` is ignored. Whatever is still
-	owed is collected at the gate like any other balance."""
+	owed is collected at the gate like any other balance.
+
+	``customer`` is a saved customer the booking is billed to. A name only typed goes on
+	the shared walk-in, as before."""
 	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
 	branch_mod.assert_can_see("Facility", facility)
 
@@ -736,14 +740,18 @@ def create_booking(
 
 	duration = duration_minutes(duration_mins)
 	customer_name = (customer_name or "").strip()
-	member_customer = None
+	bill_to = None
+	if customer and not member:
+		saved = packs.saved_customer(customer)
+		bill_to, member = saved.name, saved.member
+		customer_name = customer_name or saved.customer_name
 	if member:
 		if not frappe.db.exists("Member", member):
 			frappe.throw(f"Member {member} does not exist.")
 		branch_mod.assert_can_see("Member", member)
-		member_name, member_customer = frappe.db.get_value("Member", member, ["full_name", "customer"])
+		member_name, bill_to = frappe.db.get_value("Member", member, ["full_name", "customer"])
 		customer_name = customer_name or member_name
-		if not member_customer:
+		if not bill_to:
 			frappe.throw(
 				f"{member_name} cannot be billed yet. Open and save the member once, then try again."
 			)
@@ -786,7 +794,7 @@ def create_booking(
 	frappe.db.savepoint(save_point)
 	try:
 		si = _invoice_doc(
-			customer=member_customer or packs._ensure_walkin_customer(company),
+			customer=bill_to or packs._ensure_walkin_customer(company),
 			item=item,
 			rate=price,
 			description=f"{label} ({customer_name})",

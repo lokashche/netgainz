@@ -37,6 +37,9 @@ class Expense(Document):
 			self.frequency = ""
 		if not self.company:
 			self.company = pf_accounts.default_company()
+		if self.get("customer_order"):
+			# Money spent on an order belongs to that order's side. Orders are sales today.
+			self.side = "Sale"
 		self._validate_payment_mode()
 
 	def _validate_payment_mode(self):

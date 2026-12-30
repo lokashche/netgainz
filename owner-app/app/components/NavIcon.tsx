@@ -11,6 +11,37 @@
  */
 
 const PATHS: Record<string, React.ReactNode> = {
+  "/home": (
+    <>
+      <path d="M4 11 12 4l8 7" />
+      <path d="M6 10v9.5h12V10" />
+      <path d="M10 19.5V14h4v5.5" />
+    </>
+  ),
+  "/purchases": (
+    <>
+      <path d="M3 7h11v9H3z" />
+      <path d="M14 10h4l3 3v3h-7z" />
+      <circle cx="7" cy="18" r="1.8" />
+      <circle cx="17.5" cy="18" r="1.8" />
+    </>
+  ),
+  "/suppliers": (
+    <>
+      <path d="M3 7h11v9H3z" />
+      <path d="M14 10h4l3 3v3h-7z" />
+      <circle cx="7" cy="18" r="1.8" />
+      <circle cx="17.5" cy="18" r="1.8" />
+    </>
+  ),
+  "/customers": (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20a6 6 0 0 1 12 0" />
+      <path d="M17 11a2.6 2.6 0 1 0 0-5.2" />
+      <path d="M18 20a5.2 5.2 0 0 0-2-4" />
+    </>
+  ),
   "/dashboard": (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -102,6 +133,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M9 8h6" />
       <path d="M9 11h6" />
       <path d="M9 8c3 0 4.5 1 4.5 3S12 14 9 14l5 4" />
+    </>
+  ),
+  "/business": (
+    <>
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <path d="M9.5 7.5h5M9.5 11.5h5" />
     </>
   ),
   "/expenses": (
@@ -218,6 +255,29 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M8 3v4" />
       <path d="M16 3v4" />
       <rect x="7.5" y="13" width="4.5" height="4" rx="0.8" />
+    </>
+  ),
+  /* A bill, torn off the roll; an order sheet; a box on the shelf. */
+  "/bills": (
+    <>
+      <path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 18.9z" />
+      <path d="M9.5 8.5h5" />
+      <path d="M9.5 12.5h5" />
+    </>
+  ),
+  "/orders": (
+    <>
+      <rect x="5" y="3.5" width="14" height="17" rx="2" />
+      <path d="M9 8.5h6" />
+      <path d="M9 12.5h6" />
+      <path d="M9 16.5h3" />
+    </>
+  ),
+  "/goods": (
+    <>
+      <path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z" />
+      <path d="M3.5 8 12 12.5 20.5 8" />
+      <path d="M12 12.5v8" />
     </>
   ),
   /* What the business owns: a dumbbell. */

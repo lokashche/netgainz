@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Sheet from "@/app/components/Sheet";
 import NotReady from "@/app/components/NotReady";
+import PersonPick from "@/app/components/PersonPick";
 import { extractFrappeError, NOT_READY, toIntlPhone } from "@/lib/frappe";
 import {
   buildSheet,
@@ -23,6 +24,7 @@ import {
   toTime,
   todayString,
 } from "@/lib/slots";
+import type { Person } from "@/lib/parties";
 import type {
   BookingChannel,
   BookingChannels,
@@ -99,6 +101,8 @@ function NewBookingSheet({
   const [start, setStart] = useState<number>(initialStart ?? starts[0] ?? 360);
   const [mins, setMins] = useState<number>(Math.max(60, current?.slot_minutes ?? 60));
   const [name, setName] = useState("");
+  // A regular already saved: the booking goes on their own account.
+  const [person, setPerson] = useState<Person | null>(null);
   const [phone, setPhone] = useState("");
   const [price, setPrice] = useState("");
   // Once the desk types a price it is theirs; the rate card stops overwriting it.
@@ -157,6 +161,7 @@ function NewBookingSheet({
           start_time: toTime(start),
           duration_mins: mins,
           customer_name: name.trim(),
+          ...(person ? { customer: person.name } : {}),
           // The backend's phone field wants a country code; a bare 10-digit number is Indian.
           phone: phone.trim() ? toIntlPhone(phone) : null,
           amount: priceNumber > 0 ? priceNumber : null,
@@ -284,16 +289,21 @@ function NewBookingSheet({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label className="ng-label" htmlFor="nb-name">
-              Name
-            </label>
-            <input
-              id="nb-name"
-              className="ng-input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+            <PersonPick
+              label="Name"
+              text={name}
+              picked={person}
+              phone={phone}
               placeholder="Player or team"
-              autoComplete="off"
+              onType={(v) => {
+                setName(v);
+                setPerson(null);
+              }}
+              onPick={(p) => {
+                setPerson(p);
+                setName(p.customer_name);
+                if (p.phone) setPhone(p.phone);
+              }}
             />
           </div>
           <div className="col-span-2">
@@ -891,7 +901,9 @@ export default function BookingsPage() {
 
   useEffect(() => {
     (async () => {
-      setDate((d) => d ?? todayString());
+      // A customer's page opens the day of the booking it lists.
+      const asked = new URLSearchParams(window.location.search).get("date") ?? "";
+      setDate((d) => d ?? (/^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayString()));
       const [capsRes, settingsRes, channelsRes] = await Promise.all([
         fetch("/api/capabilities"),
         fetch("/api/settings"),
@@ -957,7 +969,7 @@ export default function BookingsPage() {
             {longDate(date)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center rounded-lg border border-[#232D28]">
             <button
               type="button"

@@ -13,6 +13,8 @@
   "vendor",
   "branch",
   "equipment",
+  "side",
+  "customer_order",
   "recurrence_section",
   "is_recurring",
   "column_break_yacl",
@@ -79,6 +81,22 @@
    "in_filter": 1,
    "label": "Equipment",
    "options": "Equipment"
+  },
+  {
+   "default": "Common",
+   "description": "Which side of the business this belongs to. An expense on an order takes the order's side.",
+   "fieldname": "side",
+   "fieldtype": "Select",
+   "label": "Side of the Business",
+   "options": "Common\nSale\nRental"
+  },
+  {
+   "description": "The order this was spent on, if any. It then counts against what that order earned.",
+   "fieldname": "customer_order",
+   "fieldtype": "Link",
+   "label": "Customer Order",
+   "options": "Customer Order",
+   "search_index": 1
   },
   {
    "fieldname": "recurrence_section",
@@ -158,7 +176,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-11 15:00:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Expense",

@@ -69,6 +69,14 @@ body {
   letter-spacing: -0.02em;
 }
 
+/* Money beside a rupee sign. Roboto Mono's web files have no ₹, so a browser draws
+   it from another font, too big; Roboto has it, and its digits line up too. */
+.ng-fig {
+  font-family: var(--font-roboto, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
 h1, h2, h3, h4 {
   letter-spacing: -0.015em;
 }
@@ -218,6 +226,28 @@ summary:focus-visible {
   .ng-tag-on { background: rgba(52,211,153,0.14); color: var(--ng-mint); }
   .ng-tag-warn { background: rgba(251,191,36,0.1); color: var(--ng-warn); }
   .ng-tag-danger { background: rgba(248,113,113,0.1); color: var(--ng-danger); }
+}
+
+/* The props screens: clearer edges and larger small print, for a phone in a shop. */
+.ng-props {
+  --ng-border: #3A4741;
+  --ng-hairline: #29352F;
+}
+.ng-props .ng-label {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ng-props .ng-input {
+  min-height: 48px;
+  border-color: #4A5851;
+}
+.ng-props input[type="date"] {
+  color-scheme: dark;
+}
+.ng-props .ng-btn {
+  min-height: 48px;
+  font-size: 15px;
 }
 
 @keyframes ngRise {

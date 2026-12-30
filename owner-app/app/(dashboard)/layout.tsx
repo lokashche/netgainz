@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/session";
 import { getGymSettings } from "@/lib/frappe";
 import { redirect } from "next/navigation";
+import { PROPS_VERTICAL } from "@/lib/nav";
 import NavBar from "./NavBar";
 import { RegisterServiceWorker } from "@/app/components/DeviceSetup";
 
@@ -15,7 +16,7 @@ export default async function DashboardLayout({
   const settings = await getGymSettings(session.frappeCookies);
 
   return (
-    <div className="min-h-screen bg-[#0B100E]">
+    <div className={`min-h-screen bg-[#0B100E] ${settings.vertical === PROPS_VERTICAL ? "ng-props" : ""}`}>
       {/* Reminders and the offline page: started once the owner is signed in. */}
       <RegisterServiceWorker />
       <NavBar

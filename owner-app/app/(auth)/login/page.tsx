@@ -17,7 +17,7 @@ const POINTS = [
     body: "Owner's pay, tax, running costs and profit split the moment cash lands.",
   },
   {
-    title: "Members, bookings and expenses together",
+    title: "Customers, sales and expenses together",
     body: "One record per customer, and real books underneath.",
   },
 ];

@@ -17,7 +17,12 @@
  * Nothing is removed from the app: a hidden screen still opens by its address.
  */
 
-export type NavItem = { href: string; label: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  /** Other addresses that belong to this tab. */
+  also?: string[];
+};
 export type NavGroup = { key: string; label: string; items: NavItem[] };
 
 export type NavInput = {
@@ -42,9 +47,17 @@ export type Nav = {
   /** The four daily screens on a phone's bottom bar ("More" is added by the bar). */
   tabs: NavItem[];
   isTurf: boolean;
+  /** A raised button in the middle of the phone bar, in place of "More". */
+  action?: NavItem;
+  /** What the phone's top menu lists, when the bar already holds the rest. */
+  drawer?: NavItem[];
+  /** Settings is written for gyms and turfs; a props business has nothing on it yet. */
+  hideSettings?: boolean;
 };
 
 export const TURF_VERTICAL = "Sports Turf";
+/** Buys props, sells them, collects and pays: one tab for each side. */
+export const PROPS_VERTICAL = "Event Props";
 
 /** Which of the three jobs this business has switched on. */
 export function modules(input: {
@@ -74,6 +87,30 @@ export function buildNav(input: NavInput): Nav {
   const expenses: NavItem = { href: "/expenses", label: "Expenses" };
   // What the business owns: machines, the pitch, lights, gear. Every kind of business.
   const equipment: NavItem = { href: "/equipment", label: "Equipment" };
+  // One list of people for every kind of business; a member is on it as themselves.
+  const people: NavItem[] = [
+    { href: "/customers", label: "Customers" },
+    { href: "/suppliers", label: "Suppliers" },
+  ];
+
+  // ── Event props: selling on one side, buying on the other ─────────────────
+  if (input.vertical === PROPS_VERTICAL) {
+    const home: NavItem = { href: "/home", label: "Home" };
+    const sales: NavItem = { href: "/bills", label: "Sales", also: ["/orders", "/customers"] };
+    const purchases: NavItem = { href: "/purchases", label: "Purchases", also: ["/suppliers"] };
+    const stock: NavItem = { href: "/goods", label: "Stock" };
+    const onBills: NavItem = { href: "/business", label: "Logo and bank" };
+    return {
+      isTurf: false,
+      hideSettings: true,
+      lead: [home, sales, purchases, stock, expenses],
+      groups: [],
+      tail: [onBills],
+      tabs: [home, sales, purchases, stock],
+      action: { href: "/bills/new", label: "Bill" },
+      drawer: [...people, expenses, onBills],
+    };
+  }
   const categories: NavItem = { href: "/expense-categories", label: "Categories" };
   const branches: NavItem = { href: "/branches", label: "Branches" };
   const staff: NavItem = { href: "/staff", label: "Staff" };
@@ -94,7 +131,7 @@ export function buildNav(input: NavInput): Nav {
       isTurf: true,
       lead: [dashboard, bookings, ...(on.shop ? [shop] : [])],
       groups: [
-        { key: "money", label: "Money", items: [expenses, payouts] },
+        { key: "money", label: "Money", items: [...people, expenses, payouts] },
         {
           key: "setup",
           label: "Setup",
@@ -139,6 +176,7 @@ export function buildNav(input: NavInput): Nav {
     { href: "/subscriptions", label: "Subscriptions" },
     // Where the daily money reminder points: one line per unpaid part.
     { href: "/collections", label: "Money to Collect" },
+    ...people,
     // Booking apps hold what customers pay them; this is where it is matched to the bank.
     ...(on.bookings ? [payouts] : []),
     expenses,

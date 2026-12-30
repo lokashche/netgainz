@@ -6,7 +6,9 @@
 import { useState, useEffect } from "react";
 import { extractFrappeError } from "@/lib/frappe";
 import BranchSelect from "@/app/components/BranchSelect";
+import PersonPick from "@/app/components/PersonPick";
 import { useDeskBranch } from "@/lib/useBranches";
+import type { Person } from "@/lib/parties";
 import type { DayPassSaleResult, GymSettings, TodaysDayPasses } from "@/lib/types";
 
 const PAYMENT_MODES = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
@@ -28,6 +30,7 @@ function fmtTime(v: string): string {
 
 export default function DayPassPage() {
   const [guestName, setGuestName] = useState("");
+  const [person, setPerson] = useState<Person | null>(null);
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("Cash");
@@ -65,6 +68,7 @@ export default function DayPassPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           guest_name: guestName,
+          ...(person ? { customer: person.name } : {}),
           phone: phone || null,
           amount: Number(amount),
           payment_mode: mode,
@@ -78,6 +82,7 @@ export default function DayPassPage() {
       }
       setNotice(`${body.guest_name} — ₹${fmtMoney(body.amount)} received. Welcome in.`);
       setGuestName("");
+      setPerson(null);
       setPhone("");
       await loadTodays();
     } catch (err) {
@@ -119,15 +124,20 @@ export default function DayPassPage() {
       <div className="bg-[#131A17] rounded-xl border border-[#232D28] p-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelClass}>
-              Guest Name <span className="text-[#F87171]">*</span>
-            </label>
-            <input
-              type="text"
-              autoFocus
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              className={inputClass}
+            <PersonPick
+              label="Guest name"
+              text={guestName}
+              picked={person}
+              phone={phone}
+              onType={(v) => {
+                setGuestName(v);
+                setPerson(null);
+              }}
+              onPick={(p) => {
+                setPerson(p);
+                setGuestName(p.customer_name);
+                if (p.phone) setPhone(p.phone);
+              }}
             />
           </div>
           <div>

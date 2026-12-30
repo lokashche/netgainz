@@ -22,6 +22,10 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** A tab is also lit on the screens that sit under it. */
+const holds = (pathname: string, it: NavItem) =>
+  [it.href, ...(it.also ?? [])].some((href) => isActive(pathname, href));
+
 /* ── Desktop / tablet: a drop-down per group ────────────────────────── */
 
 function NavGroup({
@@ -333,7 +337,7 @@ export default function NavBar({
               <Link
                 key={it.href}
                 href={it.href}
-                className={`${isActive(pathname, it.href) ? activeLinkClass : linkClass} whitespace-nowrap`}
+                className={`${holds(pathname, it) ? activeLinkClass : linkClass} whitespace-nowrap`}
               >
                 {it.label}
               </Link>
@@ -361,20 +365,27 @@ export default function NavBar({
 
         {/* Right: branch switcher, settings + who is signed in, and the phone menu button */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {nav.action && (
+            <Link href={nav.action.href} className="ng-btn ng-btn-primary !hidden md:!inline-flex">
+              + New {nav.action.label.toLowerCase()}
+            </Link>
+          )}
           {/* Stage 10.3: "All branches" or one — every list and figure follows it.
               Renders nothing for a one-branch business. */}
           <BranchSwitcher />
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            className={`hidden md:inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-colors ${
-              isActive(pathname, "/settings")
-                ? "text-[#34D399] border-[#34D399] bg-[#34D399]/[0.12]"
-                : "text-[#E6EDEA] border-[#232D28] hover:border-[#34D399] hover:bg-[#34D399]/[0.12]"
-            }`}
-          >
-            {settingsIcon}
-          </Link>
+          {!nav.hideSettings && (
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              className={`hidden md:inline-flex items-center justify-center w-9 h-9 rounded-lg border transition-colors ${
+                isActive(pathname, "/settings")
+                  ? "text-[#34D399] border-[#34D399] bg-[#34D399]/[0.12]"
+                  : "text-[#E6EDEA] border-[#232D28] hover:border-[#34D399] hover:bg-[#34D399]/[0.12]"
+              }`}
+            >
+              {settingsIcon}
+            </Link>
+          )}
           <span className="text-[13px] text-[#8A9791] hidden lg:inline truncate max-w-[12rem]">
             {fullName}
           </span>
@@ -431,7 +442,7 @@ export default function NavBar({
           >
             <div className="pt-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
               <div className="px-2 pb-2">
-                {[...nav.lead, ...nav.tail].map((it) => (
+                {(nav.drawer ?? [...nav.lead, ...nav.tail]).map((it) => (
                   <DrawerLink
                     key={it.href}
                     item={it}
@@ -459,11 +470,13 @@ export default function NavBar({
 
               {/* Signed-in row, last so the menu reads top-to-bottom */}
               <div className="border-t border-[#232D28] px-2 pt-2">
-                <DrawerLink
-                  item={{ href: "/settings", label: "Settings" }}
-                  active={isActive(pathname, "/settings")}
-                  onNavigate={closeMenu}
-                />
+                {!nav.hideSettings && (
+                  <DrawerLink
+                    item={{ href: "/settings", label: "Settings" }}
+                    active={isActive(pathname, "/settings")}
+                    onNavigate={closeMenu}
+                  />
+                )}
                 <div className="flex items-center justify-between gap-3 px-3 min-h-[46px]">
                   <span className="text-sm text-[#8A9791] truncate">{fullName}</span>
                   <LogoutButton />
@@ -481,12 +494,13 @@ export default function NavBar({
           app/layout.tsx was for. */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0F1512]/95 backdrop-blur-[10px] shadow-[0_-1px_0_#1F2A25] pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-5">
-          {nav.tabs.map((t) => {
-            const active = isActive(pathname, t.href);
+          {nav.tabs.map((t, i) => {
+            const active = holds(pathname, t);
             return (
               <Link
                 key={t.href}
                 href={t.href}
+                style={nav.action && i >= 2 ? { order: 2 } : undefined}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex flex-col items-center justify-center gap-1 min-h-[58px] px-1 py-1.5 transition-colors ${
                   active ? "text-[#34D399]" : "text-[#8A9791] active:bg-[#E6EDEA]/[0.05]"
@@ -507,7 +521,22 @@ export default function NavBar({
             );
           })}
 
-          <button
+          {nav.action && (
+            <Link
+              href={nav.action.href}
+              style={{ order: 1 }}
+              className="flex flex-col items-center justify-end gap-1 pb-1.5 text-[#34D399]"
+            >
+              <span className="-mt-5 grid place-items-center w-[52px] h-[52px] rounded-full bg-[#34D399] text-[#05291C] shadow-[0_0_0_5px_#0F1512,0_4px_18px_rgba(52,211,153,0.35)]">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              <span className="text-[11px] font-medium leading-none">New {nav.action.label.toLowerCase()}</span>
+            </Link>
+          )}
+
+          {!nav.action && <button
             type="button"
             onClick={toggleMenu}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -519,7 +548,7 @@ export default function NavBar({
           >
             <NavIcon href="more" className="w-[22px] h-[22px]" />
             <span className="text-[10px] font-medium leading-none">More</span>
-          </button>
+          </button>}
         </div>
       </div>
     </nav>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ b.title }} {{ b.number|e }}</title>
+<style>
+/* Tables, not flex: the PDF maker is an old browser. */
+@page { size: A4; margin: 14mm 0 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #16211c; font: 13px/1.5 Roboto, "Helvetica Neue", Arial, "DejaVu Sans", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 100%; padding: 48px 44px 40px; }
+@media print { .page { padding-top: 0; } }
+table { width: 100%; border-collapse: collapse; }
+td, th { vertical-align: top; text-align: left; padding: 0; }
+.r { text-align: right; }
+.n { white-space: nowrap; }
+.seller { font-size: 22px; font-weight: bold; line-height: 1.25; }
+.soft { color: #5d6b64; }
+.title { font-size: 22px; color: #0f7a54; line-height: 1.25; }
+.k { font-size: 11px; color: #5d6b64; padding-bottom: 3px; }
+.meta { margin: 28px 0 24px; border-top: 1px solid #dbe3df; border-bottom: 1px solid #dbe3df; }
+.meta td { padding: 14px 16px 14px 0; }
+.buyer { font-size: 15px; font-weight: bold; }
+.items th { font-size: 11px; font-weight: normal; color: #5d6b64; padding: 0 0 8px 14px; border-bottom: 1.5px solid #16211c; }
+.items td { padding: 11px 0 11px 14px; border-bottom: 1px solid #e7edea; }
+.items th:first-child, .items td:first-child { padding-left: 0; }
+.items tr { page-break-inside: avoid; }
+.sum { margin-top: 18px; page-break-inside: avoid; }
+.sum .money td { padding: 4px 0; }
+.sum .total td { font-size: 18px; font-weight: bold; padding: 10px 0; border-top: 1.5px solid #16211c; }
+.due { background: #fdf3dc; } .paid { background: #e3f4ec; color: #0f5f42; }
+.sum .status td { padding: 9px 12px; font-weight: bold; }
+.foot { margin-top: 48px; page-break-inside: avoid; }
+.logo { display: block; max-width: 220px; max-height: 84px; margin-bottom: 14px; }
+.pay { margin-top: 26px; page-break-inside: avoid; }
+.pay td { padding-right: 28px; }
+.pay img { display: block; width: 128px; height: 128px; }
+</style>
+</head>
+<body>
+<div class="page">
+<table><tr>
+  <td style="width:62%">
+    {% if b.logo %}<img class="logo" src="{{ b.logo }}" alt="">{% endif %}
+    <div class="seller">{{ b.seller.name|e }}</div>
+    {% for line in b.seller.lines %}<div class="soft">{{ line|e }}</div>{% endfor %}
+    {% if b.seller.contact %}<div class="soft">{{ b.seller.contact|e }}</div>{% endif %}
+    {% if b.seller.gstin %}<div>GSTIN {{ b.seller.gstin|e }}</div>{% endif %}
+  </td>
+  <td class="r"><div class="title">{{ b.title }}</div></td>
+</tr></table>
+
+<table class="meta"><tr>
+  <td style="width:46%">
+    <div class="k">Billed to</div>
+    <div class="buyer">{{ b.buyer.name|e }}</div>
+    {% for line in b.buyer.lines %}<div class="soft">{{ line|e }}</div>{% endfor %}
+    {% if b.buyer.phone %}<div class="soft">{{ b.buyer.phone|e }}</div>{% endif %}
+    {% if b.buyer.gstin %}<div>GSTIN {{ b.buyer.gstin|e }}</div>{% endif %}
+  </td>
+  <td class="n"><div class="k">{{ "Credit note number" if b.against else "Invoice number" }}</div>{{ b.number|e }}</td>
+  <td class="n"><div class="k">Date</div>{{ b.date }}</td>
+  {% if b.against %}<td class="n"><div class="k">Against invoice</div>{{ b.against.number|e }}<div class="soft">{{ b.against.date }}</div></td>{% endif %}
+  {% if b.place_of_supply %}<td style="padding-right:0"><div class="k">Place of supply</div>{{ b.place_of_supply|e }}</td>{% endif %}
+</tr></table>
+
+<table class="items">
+  <thead><tr>
+    <th>Item</th>
+    {% if b.registered %}<th>HSN</th>{% endif %}
+    <th class="r">Qty</th>
+    <th class="r">Rate</th>
+    {% if b.registered %}<th class="r">GST</th>{% endif %}
+    <th class="r">Amount</th>
+  </tr></thead>
+  <tbody>
+  {% for l in b.lines %}<tr>
+    <td>{{ l.name|e }}</td>
+    {% if b.registered %}<td>{{ l.hsn|e }}</td>{% endif %}
+    <td class="r n">{{ l.qty }} {{ l.unit|e }}</td>
+    <td class="r n">{{ money(l.rate) }}</td>
+    {% if b.registered %}<td class="r n">{{ "%g"|format(l.gst) }}%</td>{% endif %}
+    <td class="r n">{{ money(l.total) }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+
+<table class="sum"><tr>
+  <td style="width:52%; padding-right:36px">
+    <div class="k">Amount in words</div>
+    <div>{{ b.words|e }}</div>
+  </td>
+  <td>
+    <table class="money">
+      {% if b.discount %}<tr><td class="soft">Items</td><td class="r n">{{ money(b.subtotal) }}</td></tr>
+      <tr><td class="soft">Discount{% if b.discount_pct %} {{ b.discount_pct }}%{% endif %}</td><td class="r n">{{ money(-b.discount) }}</td></tr>{% endif %}
+      {% if b.registered %}<tr><td class="soft">Taxable value</td><td class="r n">{{ money(b.taxable) }}</td></tr>{% endif %}
+      {% for t in b.taxes %}<tr><td class="soft">{{ t.label|e }}</td><td class="r n">{{ money(t.amount) }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total</td><td class="r n">₹{{ money(b.total) }}</td></tr>
+      {% if b.against %}
+        {% if b.given_back > 0.005 %}<tr class="status paid"><td>Money given back</td><td class="r n">₹{{ money(b.given_back) }}</td></tr>{% endif %}
+        {% if b.held > 0.005 %}<tr class="status paid"><td>Kept for your next bill</td><td class="r n">₹{{ money(b.held) }}</td></tr>{% endif %}
+      {% elif b.cancelled %}
+        <tr class="status due"><td colspan="2">Cancelled</td></tr>
+      {% else %}
+      {% if b.returned %}<tr><td class="soft">Goods returned</td><td class="r n">{{ money(-b.returned) }}</td></tr>{% endif %}
+      {% if b.balance > 0.005 %}
+        {% if b.paid > 0.005 %}<tr><td class="soft">Paid</td><td class="r n">{{ money(b.paid) }}</td></tr>{% endif %}
+        <tr class="status due"><td>Balance due</td><td class="r n">₹{{ money(b.balance) }}</td></tr>
+      {% else %}
+        <tr class="status paid"><td>Paid in full</td><td class="r n">₹{{ money(b.paid) }}</td></tr>
+      {% endif %}
+      {% endif %}
+    </table>
+  </td>
+</tr></table>
+
+{% if not b.against and not b.cancelled and (b.bank or b.upi) %}<table class="pay" style="width:auto"><tr>
+  {% if b.upi %}<td><img src="{{ b.upi.code }}" alt=""></td>
+  <td><div class="k">Scan to pay with any UPI app</div><div><b>₹{{ money(b.balance) }}</b></div><div class="soft">{{ b.upi.id|e }}</div></td>{% endif %}
+  {% if b.bank %}<td><div class="k">Bank transfer</div><div><b>{{ b.bank.name|e }}</b></div><div>Account {{ b.bank.number|e }}</div><div>IFSC {{ b.bank.ifsc|e }}</div><div class="soft">{{ b.bank.bank|e }}</div></td>{% endif %}
+</tr></table>{% endif %}
+
+<table class="foot"><tr>
+  <td class="soft">{{ b.note|e }}</td>
+  <td class="r"><div>For {{ b.seller.name|e }}</div><div class="soft" style="margin-top:44px">Authorised signatory</div></td>
+</tr></table>
+</div>
+</body>
+</html>

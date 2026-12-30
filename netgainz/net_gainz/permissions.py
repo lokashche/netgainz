@@ -104,6 +104,10 @@ NETGAINZ_MATRIX: dict[str, dict[str, dict]] = {
 		"Shop Sale": FULL,
 		"Shop Purchase": FULL,
 		"Shop Count": FULL,
+		# Goods held in stock and orders for them. An order changes only through its own
+		# actions, which move the books with it.
+		"Goods Item": FULL,
+		"Customer Order": READ,
 		# The equipment register is the owner's; its service log is written only by
 		# the register's own actions.
 		"Equipment": FULL,
@@ -147,6 +151,8 @@ NETGAINZ_MATRIX: dict[str, dict[str, dict]] = {
 		"Shop Count": EDIT,
 		"Shop Product": READ,
 		"Shop Stock Entry": READ,
+		"Goods Item": READ,
+		"Customer Order": READ,
 		# The desk sees the equipment and logs a service or repair on it (through the
 		# register's own action); buying, retiring and selling are the owner's.
 		"Equipment": READ,

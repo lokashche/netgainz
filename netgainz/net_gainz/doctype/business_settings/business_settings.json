@@ -78,7 +78,16 @@
   "dues_reminder_days",
   "column_break_dues",
   "dues_reminders_enabled",
-  "recurring_expenses_enabled"
+  "recurring_expenses_enabled",
+  "bill_section",
+  "bill_logo",
+  "bill_upi_id",
+  "bill_note",
+  "column_break_bill",
+  "bill_account_name",
+  "bill_account_number",
+  "bill_ifsc",
+  "bill_bank_name"
  ],
  "fields": [
   {
@@ -423,7 +432,7 @@
    "fieldname": "vertical",
    "fieldtype": "Select",
    "label": "Vertical",
-   "options": "Gym\nYoga Studio\nPilates Studio\nCrossFit Box\nMartial Arts\nDance School\nMusic School\nSports Academy\nSports Turf\nCoaching Centre\nOther"
+   "options": "Gym\nYoga Studio\nPilates Studio\nCrossFit Box\nMartial Arts\nDance School\nMusic School\nSports Academy\nSports Turf\nEvent Props\nCoaching Centre\nOther"
   },
   {
    "default": "0",
@@ -553,11 +562,57 @@
    "label": "Raise Repeating Expenses Automatically",
    "default": "1",
    "description": "Creates next period's copy of any expense marked as repeating, as a DRAFT for you to check and submit. Never posts to the accounts on its own."
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "bill_section",
+   "fieldtype": "Section Break",
+   "label": "On the Bill"
+  },
+  {
+   "fieldname": "bill_logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bill_upi_id",
+   "fieldtype": "Data",
+   "label": "UPI ID"
+  },
+  {
+   "fieldname": "bill_note",
+   "fieldtype": "Small Text",
+   "label": "Closing Line"
+  },
+  {
+   "fieldname": "column_break_bill",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bill_account_name",
+   "fieldtype": "Data",
+   "label": "Account Name"
+  },
+  {
+   "fieldname": "bill_account_number",
+   "fieldtype": "Data",
+   "label": "Account Number"
+  },
+  {
+   "fieldname": "bill_ifsc",
+   "fieldtype": "Data",
+   "label": "IFSC"
+  },
+  {
+   "fieldname": "bill_bank_name",
+   "fieldtype": "Data",
+   "label": "Bank"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-11 15:00:00.000000",
+ "modified": "2026-12-30 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Business Settings",

@@ -1,0 +1,118 @@
+"use client";
+
+// What goes on every bill besides the sale: logo, contact, bank account and UPI ID.
+
+import { useEffect, useState } from "react";
+import PhotoPick from "@/app/components/PhotoPick";
+import { Loading, Problem, Title } from "@/app/components/kit";
+import { call } from "@/lib/orders";
+
+const TEXTS = ["phone", "email", "upi_id", "account_name", "account_number", "ifsc", "bank_name", "note"] as const;
+type Texts = Record<(typeof TEXTS)[number], string>;
+type Details = Texts & { name: string; gstin: string | null; logo: string | null };
+
+export default function BusinessPage() {
+  const [data, setData] = useState<Details | null>(null);
+  const [newLogo, setNewLogo] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void call<Details>("/api/business").then((res) => {
+      if (!alive) return;
+      if (res.data) setData(res.data);
+      else setError(res.error);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!data) return error ? <Problem>{error}</Problem> : <Loading />;
+
+  const set = (change: Partial<Details>) => {
+    setData({ ...data, ...change });
+    setSaved(false);
+    setError(null);
+  };
+  const field = (key: keyof Texts, label: string, rest: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label>
+      <span className="ng-label">{label}</span>
+      <input className="ng-input" autoComplete="off" {...rest} value={data[key]} onChange={(e) => set({ [key]: e.target.value })} />
+    </label>
+  );
+
+  async function save() {
+    if (!data) return;
+    setBusy(true);
+    setError(null);
+    const res = await call<Details>("/api/business", {
+      ...Object.fromEntries(TEXTS.map((k) => [k, data[k]])),
+      ...(newLogo ? (data.logo ? { logo: data.logo } : { remove_logo: 1 }) : {}),
+    });
+    setBusy(false);
+    if (!res.data) return setError(res.error);
+    setData(res.data);
+    setNewLogo(false);
+    setSaved(true);
+  }
+
+  return (
+    <div className="flex flex-col gap-5 max-w-2xl mx-auto w-full">
+      <Title>On your bills</Title>
+      <section className="ng-card p-4 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[17px] font-medium text-[#E6EDEA]">{data.name}</h2>
+          {data.gstin && <p className="ng-fig text-sm text-[#9CAAA4]">GST {data.gstin}</p>}
+        </div>
+        <PhotoPick
+          logo
+          what="logo"
+          picture={data.logo}
+          onPick={(logo) => {
+            setNewLogo(true);
+            set({ logo });
+          }}
+          onRemove={() => {
+            setNewLogo(true);
+            set({ logo: null });
+          }}
+        />
+        {field("phone", "Phone", { inputMode: "tel" })}
+        {field("email", "Email", { type: "email" })}
+        {field("note", "Closing line", { placeholder: "Thank you for your business.", maxLength: 200 })}
+      </section>
+
+      <section className="ng-card p-4 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[17px] font-medium text-[#E6EDEA]">UPI</h2>
+          <p className="text-sm text-[#9CAAA4]">An unpaid bill shows a code to scan, for exactly what is left.</p>
+        </div>
+        {field("upi_id", "UPI ID", { placeholder: "name@bank", autoCapitalize: "none", spellCheck: false })}
+      </section>
+
+      <section className="ng-card p-4 flex flex-col gap-4">
+        <div>
+          <h2 className="text-[17px] font-medium text-[#E6EDEA]">Bank account</h2>
+          <p className="text-sm text-[#9CAAA4]">For customers who pay by transfer. Check the number twice.</p>
+        </div>
+        {field("account_name", "Name on the account")}
+        {field("account_number", "Account number", { inputMode: "numeric", className: "ng-input ng-fig" })}
+        {field("ifsc", "IFSC code", { autoCapitalize: "characters", className: "ng-input ng-fig uppercase" })}
+        {field("bank_name", "Bank and branch")}
+      </section>
+
+      <Problem>{error}</Problem>
+      {saved && (
+        <p role="status" className="rounded-lg bg-[#34D399]/[0.1] px-3.5 py-3 text-[15px] text-[#D1FAE5]">
+          Saved. Every bill you open or send now shows this.
+        </p>
+      )}
+      <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary !min-h-[52px] !text-base">
+        {busy ? "Saving…" : "Save"}
+      </button>
+    </div>
+  );
+}

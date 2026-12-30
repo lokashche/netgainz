@@ -15,10 +15,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Sheet from "@/app/components/Sheet";
 import NotReady from "@/app/components/NotReady";
+import PersonPick, { SupplierPick } from "@/app/components/PersonPick";
 import { extractFrappeError, NOT_READY } from "@/lib/frappe";
 import { useDeskBranch } from "@/lib/useBranches";
+import type { Person } from "@/lib/parties";
 import type {
-  CheckinSearchRow,
   ShopCountResult,
   ShopCountSheet,
   ShopProduct,
@@ -112,29 +113,14 @@ function PaySheet({
   onDone: (message: string) => void;
 }) {
   const [mode, setMode] = useState("Cash");
-  // A gym can put the sale on a member's own account; anyone else is a walk-in.
+  // A sale can go on a saved customer's or a member's own account; anyone else is a walk-in.
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<CheckinSearchRow[]>([]);
-  const [member, setMember] = useState<CheckinSearchRow | null>(null);
+  const [person, setPerson] = useState<Person | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const total = lines.reduce((s, l) => s + l.qty * l.product.sell_price, 0);
   const units = lines.reduce((s, l) => s + l.qty, 0);
-
-  useEffect(() => {
-    if (member || query.trim().length < 2) return;
-    let alive = true;
-    const timer = setTimeout(async () => {
-      const res = await fetch(`/api/check-in/members?q=${encodeURIComponent(query.trim())}`);
-      if (!alive || !res.ok) return;
-      setHits(((await res.json()) as CheckinSearchRow[]).slice(0, 5));
-    }, 250);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [query, member]);
 
   async function pay() {
     setBusy(true);
@@ -146,7 +132,7 @@ function PaySheet({
         body: JSON.stringify({
           items: lines.map((l) => ({ product: l.product.name, qty: l.qty })),
           payment_mode: mode,
-          ...(member ? { member: member.name } : {}),
+          ...(person ? { customer: person.name } : {}),
           ...(branch ? { branch_name: branch } : {}),
         }),
       });
@@ -210,62 +196,20 @@ function PaySheet({
           <ModeButtons mode={mode} onChange={setMode} />
         </div>
 
-        <div>
-          <label className="ng-label" htmlFor="sh-member">
-            On a member&apos;s account (optional)
-          </label>
-          {member ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg bg-[#0F1512] px-3 min-h-[44px]">
-              <span className="text-sm text-[#E6EDEA] truncate">
-                {member.full_name}
-                <span className="font-mono text-xs text-[#8A9791] ml-2">
-                  {member.member_code || member.name}
-                </span>
-              </span>
-              <button
-                type="button"
-                className="text-[13px] text-[#8A9791] hover:text-[#E6EDEA]"
-                onClick={() => {
-                  setMember(null);
-                  setQuery("");
-                  setHits([]);
-                }}
-              >
-                Remove
-              </button>
-            </div>
-          ) : (
-            <>
-              <input
-                id="sh-member"
-                className="ng-input"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Name, code or phone — leave empty for a walk-in"
-                autoComplete="off"
-              />
-              {hits.length > 0 && query.trim().length >= 2 && (
-                <ul className="mt-1.5 rounded-lg border border-[#232D28] overflow-hidden">
-                  {hits.map((h) => (
-                    <li key={h.name}>
-                      <button
-                        type="button"
-                        onClick={() => setMember(h)}
-                        className="w-full flex items-center justify-between gap-3 px-3 min-h-[44px] text-left hover:bg-[#E6EDEA]/[0.05]"
-                      >
-                        <span className="text-sm text-[#E6EDEA] truncate">{h.full_name}</span>
-                        <span className="font-mono text-xs text-[#8A9791]">
-                          {h.member_code || h.name}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </div>
-
+        <PersonPick
+          label="Customer (optional)"
+          text={query}
+          picked={person}
+          placeholder="Name or phone — leave empty for a walk-in"
+          onType={(v) => {
+            setQuery(v);
+            setPerson(null);
+          }}
+          onPick={(p) => {
+            setPerson(p);
+            setQuery(p.customer_name);
+          }}
+        />
       </div>
     </Sheet>
   );
@@ -418,17 +362,7 @@ function StockInSheet({
         </button>
 
         <div>
-          <label className="ng-label" htmlFor="si-supplier">
-            Bought from
-          </label>
-          <input
-            id="si-supplier"
-            className="ng-input"
-            value={supplier}
-            onChange={(e) => setSupplier(e.target.value)}
-            placeholder="Optional"
-            autoComplete="off"
-          />
+          <SupplierPick label="Bought from" value={supplier} onChange={setSupplier} placeholder="Optional" />
         </div>
         <div>
           <span className="ng-label">Paid by</span>

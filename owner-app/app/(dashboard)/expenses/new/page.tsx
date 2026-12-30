@@ -4,8 +4,10 @@ import { useState, SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { ExpenseCategory, ExpenseFrequency } from "@/lib/types";
 import { extractFrappeError } from "@/lib/frappe";
+import { todayString } from "@/lib/slots";
 import LinkFieldPicker, { type LinkFieldOption } from "@/app/components/LinkFieldPicker";
 import BranchSelect from "@/app/components/BranchSelect";
+import { SupplierPick } from "@/app/components/PersonPick";
 
 async function fetchCategories(q: string): Promise<LinkFieldOption[]> {
   const url = q
@@ -31,9 +33,7 @@ const FREQUENCIES: ExpenseFrequency[] = ["Monthly", "Quarterly", "Annually"];
 export default function NewExpensePage() {
   const router = useRouter();
 
-  const today = new Date().toISOString().split("T")[0];
-
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(todayString);
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [vendor, setVendor] = useState("");
@@ -150,14 +150,7 @@ export default function NewExpensePage() {
             />
           </div>
           <div>
-            <label className={labelClass}>Vendor / Payee</label>
-            <input
-              type="text"
-              value={vendor}
-              onChange={(e) => setVendor(e.target.value)}
-              placeholder="e.g. MSEB, Landlord"
-              className={inputClass}
-            />
+            <SupplierPick label="Vendor / Payee" value={vendor} onChange={setVendor} placeholder="e.g. MSEB, Landlord" />
           </div>
         </div>
 

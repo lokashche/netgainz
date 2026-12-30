@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The development badge sits on top of the first tab on a phone.
+  devIndicators: false,
   async headers() {
     return [
       // The service worker must never be served from a cache (a phone would keep
