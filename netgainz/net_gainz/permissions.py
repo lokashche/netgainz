@@ -202,6 +202,10 @@ ERPNEXT_READ = (
 	"Cost Center",
 	"Account",
 	"Company",
+	# ERPNext 15.129 checks these as the session user when it fills in the GST rows.
+	"Sales Taxes and Charges Template",
+	"Purchase Taxes and Charges Template",
+	"Item Tax Template",
 )
 
 # The ledger itself is the owner's business, not the front desk's.

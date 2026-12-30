@@ -262,6 +262,8 @@ def pay_refund(
 	"""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
+	from netgainz.net_gainz.accounting import billing
+
 	company = _company(company)
 	posting_date = getdate(posting_date or today())
 	period_lock.assert_postable(posting_date, company)
@@ -273,7 +275,8 @@ def pay_refund(
 	if amount > owed + 0.005:
 		frappe.throw(f"The refund cannot be more than ₹{owed:.2f} on {document}.")
 
-	pe = get_payment_entry("Sales Invoice", document)
+	with billing._as_engine():
+		pe = get_payment_entry("Sales Invoice", document)
 	if pe.payment_type != "Pay":
 		frappe.throw(f"{document} has no amount to refund.")
 	pe.posting_date = posting_date

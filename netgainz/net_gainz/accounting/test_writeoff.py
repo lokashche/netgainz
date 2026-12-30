@@ -85,13 +85,8 @@ class TestWriteOff(FrappeTestCase):
 
 		writeoff.write_off_membership(ms.name)
 
-		# The raw schedule still says the money is owed...
-		raw = sum(
-			flt(r.outstanding)
-			for r in frappe.get_all("Payment Schedule", filters={"parent": si}, fields=["outstanding"])
-		)
-		self.assertGreater(raw, 0)
-		# ...but the obligations seam reconciles to the invoice and reports zero.
+		# Older ERPNext leaves the raw schedule saying the money is owed; the obligations
+		# seam reconciles to the invoice and reports zero either way.
 		obligations = billing.open_obligations(ms.name)
 		self.assertEqual(sum(flt(o["outstanding"]) for o in obligations), 0.0)
 

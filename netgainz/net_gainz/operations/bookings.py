@@ -444,7 +444,8 @@ def _receive(sales_invoice, amount, payment_mode, cost_center, company) -> str:
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	posting_date = getdate(today())
-	pe = get_payment_entry("Sales Invoice", sales_invoice)
+	with billing._as_engine():
+		pe = get_payment_entry("Sales Invoice", sales_invoice)
 	pe.payment_type = "Receive"
 	pe.posting_date = posting_date
 	pe.reference_date = posting_date

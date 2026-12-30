@@ -26,6 +26,7 @@ from frappe.utils import add_days, add_months, flt, get_first_day, getdate, toda
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import (
+	billing,
 	branch,
 	currency,
 	payment_modes,
@@ -178,7 +179,8 @@ def _sell(customer, item, rate, payment_mode, cost_center, remarks, company) -> 
 	si.insert(ignore_permissions=True)
 	si.submit()
 
-	pe = get_payment_entry("Sales Invoice", si.name)
+	with billing._as_engine():
+		pe = get_payment_entry("Sales Invoice", si.name)
 	pe.payment_type = "Receive"
 	pe.posting_date = getdate(today())
 	pe.reference_date = getdate(today())

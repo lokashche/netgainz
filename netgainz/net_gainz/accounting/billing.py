@@ -570,7 +570,8 @@ def record_payment(
 			"Record the extra as money on account if the member is paying ahead."
 		)
 
-	pe = get_payment_entry("Sales Invoice", si_name)
+	with _as_engine():
+		pe = get_payment_entry("Sales Invoice", si_name)
 	pe.payment_type = "Receive"
 	pe.posting_date = posting_date
 	pe.reference_date = posting_date

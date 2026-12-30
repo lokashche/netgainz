@@ -92,7 +92,7 @@ class TestBills(OrderCase):
 		)
 		paper = bills._bill(far["name"])
 		self.assertEqual(paper["taxes"], [{"label": "IGST", "amount": 540.0, "rate": 18.0}])
-		self.assertEqual((paper["place_of_supply"], paper["total"]), (state, 3540))
+		self.assertEqual((paper["place_of_supply"], paper["total"]), (f"{away}-{state}", 3540))
 		# The number is remembered: the next bill needs only the name.
 		again = self._sell(qty=1, who=f"BILT Far {self.tag}")
 		self.assertEqual(bills._bill(again["name"])["buyer"]["gstin"], _gstin(away))
@@ -117,7 +117,9 @@ class TestBills(OrderCase):
 
 	def test_the_paper_adds_up_and_cannot_carry_code(self):
 		self._bill()
-		sale = self._sell(paid=5000, who=f"<b>BILT</b> & Sons {self.tag}")
+		sale = self._sell(paid=5000)
+		# Frappe refuses < and > in a new name now; one saved earlier must still print safely.
+		frappe.db.set_value("Customer Order", sale["name"], "customer_name", f"<b>BILT</b> & Sons {self.tag}")
 		paper = bills._bill(sale["name"])
 		self.assertAlmostEqual(paper["taxable"] + sum(t["amount"] for t in paper["taxes"]), paper["total"])
 		self.assertAlmostEqual(sum(flt(line["total"]) for line in paper["lines"]), paper["subtotal"])

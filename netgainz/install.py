@@ -45,6 +45,18 @@ def before_tests():
 			}
 		)
 
+	# Near the end of a year the tests bill into the next one.
+	next_year = str(now_datetime().year + 1)
+	if not frappe.db.exists("Fiscal Year", next_year):
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": next_year,
+				"year_start_date": f"{next_year}-01-01",
+				"year_end_date": f"{next_year}-12-31",
+			}
+		).insert(ignore_permissions=True)
+
 	from erpnext.setup.utils import before_tests as erpnext_before_tests
 
 	erpnext_before_tests()
