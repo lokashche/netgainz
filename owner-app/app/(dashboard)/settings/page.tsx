@@ -1,5 +1,6 @@
 "use client";
 
+import { PROPS_VERTICAL } from "@/lib/nav";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, SyntheticEvent } from "react";
@@ -28,6 +29,7 @@ const VERTICALS = [
   "Music School",
   "Sports Academy",
   "Sports Turf",
+  PROPS_VERTICAL,
   "Coaching Centre",
   "Other",
 ];
@@ -232,7 +234,8 @@ export default function SettingsPage() {
 
   // The settings for members, classes, check-in and the rest are only shown to a
   // business that has memberships — a turf owner is not asked about coach commissions.
-  const showMembership = vertical !== "Sports Turf" || memberships_enabled;
+  const showMembership =
+    vertical !== PROPS_VERTICAL && (vertical !== "Sports Turf" || memberships_enabled);
 
   if (loading) {
     return (
@@ -298,7 +301,7 @@ export default function SettingsPage() {
             churn alerts). Nothing is deleted — every screen still opens by its address.
           </p>
 
-          {vertical !== "Sports Turf" && (
+          {vertical !== "Sports Turf" && vertical !== PROPS_VERTICAL && (
             <label className="mt-4 flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"

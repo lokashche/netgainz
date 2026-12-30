@@ -99,7 +99,7 @@ export default function SetupPage() {
   return (
     <div className="max-w-3xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#E6EDEA]">Set up your gym</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Set up your business</h1>
         <p className="text-sm text-[#8A9791] mt-1">
           {status ? `${done} of ${status.steps.length} done.` : "Loading…"}
         </p>
