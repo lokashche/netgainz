@@ -11,7 +11,7 @@ import ReasonSheet from "@/app/components/ReasonSheet";
 import { Back, BottomBar, Loading, Mark, Problem, Sum } from "@/app/components/kit";
 import { decodeId } from "@/lib/frappe";
 import { call, day, photoUrl, rs, units } from "@/lib/orders";
-import { dueText, type SupplierBillPage } from "@/lib/parties";
+import { billTitle, dueText, type SupplierBillPage } from "@/lib/parties";
 
 export default function PurchaseBillPage() {
   const name = decodeId(useParams<{ bill: string }>().bill);
@@ -46,7 +46,7 @@ export default function PurchaseBillPage() {
           </Link>
         </h1>
         <p className="text-[15px] text-[#9CAAA4] mt-1">
-          Bill {bill.bill_no} · {day(bill.date)}
+          {billTitle(bill)} · {day(bill.date)}
         </p>
       </div>
       <section className="ng-hero p-5 grid grid-cols-2 gap-4">
@@ -95,14 +95,14 @@ export default function PurchaseBillPage() {
       )}
       {!bill.cancelled && (
         <button type="button" className="ng-btn ng-btn-secondary self-start" onClick={() => setCancelling(true)}>
-          Cancel bill
+          {bill.opening ? "Cancel opening balance" : "Cancel bill"}
         </button>
       )}
       {cancelling && (
         <ReasonSheet
-          title="Cancel bill"
-          note="Its items are taken out of stock and nothing is due on it. The bill stays in the list as Cancelled, and its number can be entered again."
-          action="Cancel bill"
+          title={bill.opening ? "Cancel opening balance" : "Cancel bill"}
+          note={bill.opening ? `${rs(bill.total)} will no longer be due to ${bill.supplier_name}.` : "Its items are taken out of stock and nothing is due on it. The bill stays in the list as Cancelled, and its number can be entered again."}
+          action={bill.opening ? "Cancel opening balance" : "Cancel bill"}
           placeholder="e.g. Wrong quantity entered"
           path="/api/parties/cancel-bill"
           body={{ bill: bill.name }}
@@ -116,7 +116,7 @@ export default function PurchaseBillPage() {
       {paying && (
         <MoneySheet
           title={`Payment to ${bill.supplier_name}`}
-          note={`Balance due on bill ${bill.bill_no}: ${rs(bill.balance)}. This only records the payment. No money is transferred.`}
+          note={`${billTitle(bill)}. Balance due: ${rs(bill.balance)}. This only records the payment. No money is transferred.`}
           owed={bill.balance}
           verb="Record payment"
           path="/api/parties/pay"

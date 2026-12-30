@@ -4,12 +4,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import OpeningSheet from "@/app/components/OpeningSheet";
 import MoneySheet from "@/app/components/MoneySheet";
 import PartySheet from "@/app/components/PartySheet";
 import { Back, BottomBar, List, ListRow, Loading, Mark, Problem } from "@/app/components/kit";
 import { decodeId } from "@/lib/frappe";
 import { call, day, rs } from "@/lib/orders";
-import { dueText, type Supplier } from "@/lib/parties";
+import { billTitle, dueText, type Supplier } from "@/lib/parties";
 
 export default function SupplierPage() {
   const name = decodeId(useParams<{ name: string }>().name);
@@ -17,6 +18,7 @@ export default function SupplierPage() {
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
     const res = await call<Supplier>(`/api/parties/supplier?name=${encodeURIComponent(name)}`);
@@ -28,6 +30,7 @@ export default function SupplierPage() {
     void load();
   }, [load]);
   const close = useCallback(() => setPaying(false), []);
+  const closeOpening = useCallback(() => setOpening(false), []);
   const closeEdit = useCallback(() => setEditing(false), []);
 
   if (error) return <Problem>{error}</Problem>;
@@ -64,13 +67,21 @@ export default function SupplierPage() {
           <div className={`ng-fig text-[30px] leading-tight ${data.owed > 0 ? "text-[#FBBF24]" : "text-[#34D399]"}`}>{rs(data.owed)}</div>
         </section>
       )}
+      {data.adds_opening && (
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h2 className="text-[17px] font-medium text-[#E6EDEA]">Bills</h2>
+          <button type="button" className="min-h-[44px] text-[15px] text-[#34D399]" onClick={() => setOpening(true)}>
+            + Opening balance
+          </button>
+        </div>
+      )}
       {!data.bills.length && !data.expenses.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No purchases yet.</p>}
       {data.bills.length > 0 && <List>
         {data.bills.map((b) => (
           <ListRow
             key={b.name}
             href={`/purchases/${encodeURIComponent(b.name)}`}
-            title={`Bill ${b.bill_no}`}
+            title={billTitle(b)}
             sub={day(b.date)}
             right={rs(b.total)}
             under={b.cancelled ? "Cancelled" : b.balance <= 0 ? "Paid" : dueText(b.days_left)}
@@ -103,6 +114,18 @@ export default function SupplierPage() {
             Record payment
           </button>
         </BottomBar>
+      )}
+      {opening && (
+        <OpeningSheet
+          kind="supplier"
+          party={data.name}
+          partyName={data.supplier_name}
+          onClose={closeOpening}
+          onDone={() => {
+            setOpening(false);
+            void load();
+          }}
+        />
       )}
       {editing && (
         <PartySheet

@@ -61,7 +61,7 @@ export default function CustomersView({ inSales }: { inSales: boolean }) {
                 mark={c.customer_name}
                 title={c.customer_name}
                 sub={c.last ? `${c.bills} ${c.bills === 1 ? "invoice" : "invoices"} · last ${shortDay(c.last)}` : (c.phone ?? "No invoices yet")}
-                right={c.last ? rs(c.owed > 0 ? c.owed : c.billed) : undefined}
+                right={c.last || c.owed > 0 ? rs(c.owed > 0 ? c.owed : c.billed) : undefined}
                 under={c.owed > 0 ? "Balance due" : c.last ? "Paid" : undefined}
                 tone={c.owed > 0 ? "due" : "good"}
               />

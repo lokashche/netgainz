@@ -15,7 +15,7 @@ from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.doctype.customer_order.customer_order import DELIVERED
-from netgainz.net_gainz.operations import business, orders, payments, returns
+from netgainz.net_gainz.operations import business, opening, orders, payments, returns
 from netgainz.net_gainz.operations.bookings import EPSILON, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -68,24 +68,109 @@ def _bill_on_credit(order, paid, payment_mode, in_full, reference=None) -> dict:
 	messages = len(frappe.local.message_log)
 	returns.spend(bill["bill_no"], company)
 	del frappe.local.message_log[messages:]
-	left = flt(frappe.db.get_value("Sales Invoice", bill["bill_no"], "outstanding_amount"), 2)
+	_take_rest(bill["bill_no"], paid, payment_mode, in_full, company, reference, " after credit")
+	return orders.get_order(order["name"])
+
+
+def _take_rest(invoice, paid, payment_mode, in_full, company, reference, after) -> float:
+	"""Money given now for what other credit left unpaid; returns what is still due."""
+	left, center = frappe.db.get_value("Sales Invoice", invoice, ["outstanding_amount", "cost_center"])
+	left = flt(left, 2)
 	if in_full:
 		paid = left
 	if paid > left + EPSILON:
-		payments.too_much(left, " after credit")
+		payments.too_much(left, after)
 	if paid > EPSILON:
-		center = frappe.db.get_value("Sales Invoice", bill["bill_no"], "cost_center")
 		with billing._as_engine():
 			orders._take(
 				"Sales Invoice",
-				bill["bill_no"],
+				invoice,
 				paid,
 				_payment_mode(payment_mode),
 				center,
 				company,
 				reference=reference,
 			)
-	return orders.get_order(order["name"])
+	return flt(left - paid, 2)
+
+
+@frappe.whitelist(methods=["POST"])
+@once
+def correct_bill(
+	order,
+	items,
+	reason=None,
+	customer_name=None,
+	phone=None,
+	discount=0,
+	paid=0,
+	payment_mode="Cash",
+	paid_in_full=0,
+	money="back",
+	reference=None,
+) -> dict:
+	"""Owner: an invoice has a mistake on it. The old one is cancelled by a credit note and
+	a new one takes its place, with whatever was already paid moved across.
+
+	``paid`` is money given now when the new one is for more. When it is for less, ``money``
+	says whether the difference goes ``back`` by ``payment_mode`` or is ``keep``-ed as credit."""
+	company = orders._ready()
+	permissions.require_role(permissions.GYM_OWNER)
+	old = orders._locked(order)
+	if not old.sales_invoice:
+		frappe.throw("This order has no invoice yet, so there is nothing to correct.")
+	reason = payments.reason_of(reason, "correcting this invoice")
+	if money not in (returns.BACK, returns.KEEP):
+		frappe.throw("Select whether to refund the difference or keep it as credit.")
+	si = frappe.get_doc("Sales Invoice", old.sales_invoice, for_update=True)
+	if returns.notes_on([si.name]):
+		frappe.throw(
+			"This invoice is cancelled or has a sales return, so it cannot be corrected. Create a new invoice."
+		)
+	customer_name = " ".join((customer_name or old.customer_name).split())
+	same = customer_name.lower() == old.customer_name.lower()
+	if not same and flt(si.grand_total - si.outstanding_amount, 2) > EPSILON:
+		frappe.throw(
+			f"A payment from {old.customer_name} is recorded on this invoice. To change the customer, "
+			"reverse the payment first, then enter it again on the corrected invoice."
+		)
+	walk_in = customer_name.lower() == orders.WALK_IN.lower()
+
+	messages = len(frappe.local.message_log)
+	save_point = "correct_bill"
+	frappe.db.savepoint(save_point)
+	try:
+		note = returns.credit(si, returns._wanted(si, None), f"Invoice corrected: {reason}", company)
+		new = orders.create_order(
+			old.customer_name if same else customer_name,
+			items,
+			phone=phone or (old.phone if same else None),
+			discount=discount,
+		)
+		frappe.db.set_value("Customer Order", new["name"], "corrects", old.name, update_modified=False)
+		invoice = orders.deliver(new["name"], 0)["bill_no"]
+		if same:
+			returns._net_off(invoice, note, company)
+		due = _take_rest(
+			invoice,
+			flt(paid, 2),
+			payment_mode,
+			cint(paid_in_full),
+			company,
+			reference,
+			" after earlier payments",
+		)
+		if walk_in and due > EPSILON:
+			frappe.throw("Select a customer. A walk-in sale must be paid in full.")
+		if money == returns.BACK or walk_in:
+			returns.refund_note(note, _payment_mode(payment_mode), company, reference)
+		# Transport and the like was spent on the sale, whichever invoice it ends up on.
+		frappe.db.set_value("Expense", {"customer_order": old.name}, "customer_order", new["name"])
+	except Exception:
+		frappe.db.rollback(save_point=save_point)
+		raise
+	del frappe.local.message_log[messages:]
+	return orders.get_order(new["name"])
 
 
 @frappe.whitelist(methods=["POST"])
@@ -175,6 +260,7 @@ def _line(r) -> dict:
 		"balance": r.balance,
 		"cancelled": bool(r.get("cancelled")),
 		"returned": flt(r.get("returned")),
+		"opening": bool(r.get("opening")),
 	}
 
 
@@ -190,7 +276,8 @@ def overview() -> dict:
 	unpaid = flt(sum(r.balance for r in month), 2)
 	days = [add_days(now, -back) for back in range(6, -1, -1)]
 	todays = [r for r in sales if r.delivered_on == now]
-	owing = [r for r in rows if r.balance > EPSILON]
+	before = opening.unpaid()
+	owing = [r for r in [*rows, *before] if r.balance > EPSILON]
 	return {
 		"month": {"bills": len(month), "billed": billed, "collected": flt(billed - unpaid, 2)},
 		"today": {"bills": len(todays), "billed": flt(sum(flt(r.grand_total) for r in todays), 2)},
@@ -204,7 +291,9 @@ def overview() -> dict:
 			_line(r)
 			for i, r in enumerate(rows)
 			if i < SHOWN or r.balance > EPSILON
-		],
+		]
+		# What was due before the app was used is due, but was not sold here.
+		+ [_line(r) for r in before],
 	}
 
 
@@ -235,16 +324,7 @@ def bill_options() -> dict:
 		limit_page_length=0,
 	)
 	last = last_used("Sales Invoice", "customer")
-	held = {
-		c: returns.credit_of(c)
-		for c in set(
-			frappe.get_all(
-				"Sales Invoice",
-				filters={"docstatus": 1, "is_return": 1, "outstanding_amount": ["<", 0]},
-				pluck="customer",
-			)
-		)
-	}
+	held = returns.holders()
 	for c in customers:
 		c.credit = held.get(c.name, 0.0)
 		c.last = last.get(c.name)
@@ -352,6 +432,8 @@ def _bill(order, note=None) -> dict:
 	]
 	balance = 0.0 if note else flt(si.outstanding_amount, 2)
 	cancelled = bool(back) and total - back <= returns.PAISE
+	replaces = doc.corrects and not note and orders._other(doc.corrects)
+	replaced_by = cancelled and orders._other(frappe.db.get_value("Customer Order", {"corrects": doc.name}))
 	return {
 		"title": "Credit Note" if note else "Tax Invoice" if registered else "Invoice",
 		"against": frappe._dict(number=doc.sales_invoice, date=formatdate(doc.delivered_on, "d MMM yyyy"))
@@ -392,6 +474,8 @@ def _bill(order, note=None) -> dict:
 		"refunded": flt(sum(returns.given_back(n.name) for n in notes), 2),
 		"credited": flt(sum(returns.kept_on(n.name) for n in notes), 2),
 		"cancelled": cancelled,
+		"replaces": replaces["bill_no"] if replaces else None,
+		"replaced_by": replaced_by["bill_no"] if replaced_by else None,
 		"paid": flt(total - back - balance, 2),
 		"balance": balance,
 		"words": money_in_words(total, "INR").replace("INR ", "Rupees ", 1),

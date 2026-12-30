@@ -11,6 +11,7 @@ from frappe.utils import flt
 
 CONFIRMED = "Confirmed"
 DELIVERED = "Delivered"
+CANCELLED = "Cancelled"
 
 
 class CustomerOrder(Document):

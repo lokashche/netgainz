@@ -13,6 +13,7 @@ const READS: Record<string, [string, string?]> = {
   purchases: ["purchases.overview"],
   purchase: ["purchases.get_bill", "bill"],
   supplier: ["purchases.supplier", "name"],
+  opening: ["opening.get", "name"],
 };
 const ACTIONS: Record<string, string> = {
   collect: "parties.collect",
@@ -21,6 +22,8 @@ const ACTIONS: Record<string, string> = {
   reverse: "payments.reverse",
   count: "goods.set_count",
   save: "parties.save_party",
+  "opening-add": "opening.add",
+  "opening-cancel": "opening.cancel",
 };
 const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });
 

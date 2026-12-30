@@ -36,11 +36,15 @@ def details() -> dict:
 		"Company", _company_or_throw(), ["name", "gstin", "phone_no", "email"], as_dict=True
 	)
 	settings = frappe.get_cached_doc(SETTINGS)
+	address = _address(company.name)
 	return {
 		"name": company.name,
 		"gstin": company.gstin,
 		"phone": company.phone_no or "",
 		"email": company.email or "",
+		"address": {"line": address.address_line1, "city": address.city, "pincode": address.pincode}
+		if address
+		else {"line": "", "city": "", "pincode": ""},
 		"logo": _data_url(settings.get("bill_logo")),
 		**{f.removeprefix("bill_"): settings.get(f) or "" for f in FIELDS},
 	}
@@ -58,8 +62,10 @@ def save_details(
 	note="",
 	logo=None,
 	remove_logo=0,
+	address=None,
 ) -> dict:
-	"""Owner: change them. Bills show the new details from then on. ``logo`` is a new picture."""
+	"""Owner: change them. Bills show the new details from then on. ``logo`` is a new picture;
+	``address`` is ``{line, city, pincode}``, left as it is when not given."""
 	permissions.require_role(permissions.GYM_OWNER)
 	phone, email, upi_id, account_name, bank_name, note = (
 		" ".join((v or "").split()) for v in (phone, email, upi_id, account_name, bank_name, note)
@@ -86,6 +92,8 @@ def save_details(
 	try:
 		with billing._as_engine():
 			frappe.db.set_value("Company", _company_or_throw(), {"phone_no": phone, "email": email})
+			if address is not None:
+				_save_address(_company_or_throw(), address)
 			values = {
 				"bill_upi_id": upi_id,
 				"bill_account_name": account_name,
@@ -108,6 +116,57 @@ def save_details(
 		raise
 	frappe.clear_document_cache(SETTINGS, SETTINGS)
 	return details()
+
+
+def _address(company) -> frappe._dict | None:
+	from frappe.contacts.doctype.address.address import get_default_address
+
+	name = get_default_address("Company", company)
+	return name and frappe.db.get_value(
+		"Address", name, ["name", "address_line1", "city", "state", "pincode", "gstin"], as_dict=True
+	)
+
+
+def _save_address(company, address) -> None:
+	"""Where the business is, for its invoices. A changed one is a new record, so invoices
+	already made keep the address they were made with."""
+	from netgainz.net_gainz.operations import orders, parties
+
+	address = frappe.parse_json(address) if isinstance(address, str) else address or {}
+	line, city, pincode = (" ".join((address.get(k) or "").split()) for k in ("line", "city", "pincode"))
+	old = _address(company)
+	if not any((line, city, pincode)) and not old:
+		return
+	if not all((line, city, pincode)):
+		frappe.throw("Enter the business address, city and PIN code.")
+	gstin = frappe.db.get_value("Company", company, "gstin") or ""
+	# "supplier": the state comes from the GSTIN, or the PIN code when there is none.
+	state = parties._state("supplier", gstin, pincode)
+	orders._check_pincode(pincode, state)
+	new = {
+		"address_line1": line,
+		"city": city,
+		"state": state,
+		"pincode": pincode,
+		"gstin": gstin or None,
+	}
+	if old:
+		if all((old[k] or None) == v for k, v in new.items()):
+			return
+		orders.retire_address(old.name)
+	frappe.get_doc(
+		{
+			"doctype": "Address",
+			"address_title": company,
+			"address_type": "Billing",
+			**new,
+			"country": "India",
+			"gst_category": "Registered Regular" if gstin else "Unregistered",
+			"is_primary_address": 1,
+			"is_your_company_address": 1,
+			"links": [{"link_doctype": "Company", "link_name": company}],
+		}
+	).insert()
 
 
 def _data_url(logo) -> str | None:

@@ -13,6 +13,7 @@ const READS: Record<string, string> = {
 const ACTIONS: Record<string, string> = {
   create: "bills.create_bill",
   collect: "bills.collect",
+  correct: "bills.correct_bill",
   "take-back": "returns.take_back",
   "use-credit": "returns.use_credit",
   "give-back": "returns.give_back",

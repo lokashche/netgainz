@@ -13,7 +13,7 @@ from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.doctype.customer_order.customer_order import CONFIRMED
-from netgainz.net_gainz.operations import bills, goods, orders, packs, payments, purchases, returns
+from netgainz.net_gainz.operations import bills, goods, opening, orders, packs, payments, purchases, returns
 from netgainz.net_gainz.operations.bookings import EPSILON, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -32,12 +32,14 @@ def _by_customer(rows) -> list[dict]:
 				"owed": 0.0,
 				"billed": 0.0,
 				"bills": 0,
-				"last": str(r.delivered_on),
+				"last": None,
 				"oldest_unpaid": None,
 			},
 		)
-		c["bills"] += 1
-		c["billed"] = flt(c["billed"] + flt(r.grand_total), 2)
+		if not r.get("opening"):
+			c["bills"] += 1
+			c["billed"] = flt(c["billed"] + flt(r.grand_total), 2)
+			c["last"] = c["last"] or str(r.delivered_on)
 		if r.balance > EPSILON:
 			c["owed"] = flt(c["owed"] + r.balance, 2)
 			c["oldest_unpaid"] = date_diff(today(), r.delivered_on)
@@ -122,6 +124,9 @@ def _sales(customer=None) -> list:
 			"outstanding_amount",
 			"is_return",
 			"return_against",
+			"is_opening",
+			"po_no",
+			"po_date",
 		],
 		order_by="posting_date desc, creation desc",
 		limit_page_length=0,
@@ -132,11 +137,14 @@ def _sales(customer=None) -> list:
 			back[r.return_against] = back.get(r.return_against, 0.0) + flt(r.grand_total)
 	out = []
 	for r in rows:
+		r.opening = r.is_opening == "Yes"
+		if r.opening:
+			r.delivered_on = r.po_date or r.delivered_on
 		r.balance = max(0.0, flt(r.outstanding_amount, 2))
 		r.grand_total = flt(flt(r.grand_total) + back.get(r.name, 0.0), 2)
 		if not r.is_return and (r.grand_total > EPSILON or r.balance > EPSILON):
 			out.append(r)
-	return out
+	return sorted(out, key=lambda r: r.delivered_on, reverse=True)
 
 
 def _origins(invoices) -> dict[str, dict]:
@@ -207,7 +215,14 @@ def customer(name) -> dict:
 	bills._desk()
 	doc = _open(name)
 	rows = _sales(name)
-	origins = _origins([r.name for r in rows])
+	origins = _origins([r.name for r in rows if not r.opening])
+	for r in rows:
+		if r.opening:
+			origins[r.name] = {
+				"what": opening.LABEL,
+				"href": f"/opening/{r.name}",
+				"bill_no": r.po_no or r.name,
+			}
 	waiting = [
 		o for o in orders.list_orders()["orders"] if o["status"] == CONFIRMED and o["customer"] == name
 	]
@@ -218,7 +233,7 @@ def customer(name) -> dict:
 		"owed": flt(sum(r.balance for r in rows), 2),
 		"credit": returns.credit_of(name),
 		"is_owner": goods.is_owner(),
-		"billed": flt(sum(flt(r.grand_total) for r in rows), 2),
+		"billed": flt(sum(flt(r.grand_total) for r in rows if not r.opening), 2),
 		"bills": [
 			{
 				"href": None,
@@ -228,6 +243,7 @@ def customer(name) -> dict:
 			}
 			for r in rows
 		],
+		"adds_opening": opening.offered() and not doc.member and not _is_walk_in(doc.customer_name),
 		"orders": waiting,
 	}
 
@@ -426,7 +442,7 @@ def home() -> dict:
 	bills._desk()
 	now = getdate(today())
 	rows = [r for r in bills._billed() if not r.cancelled]
-	owing = [c for c in _by_customer(rows) if c["owed"] > EPSILON]
+	owing = [c for c in _by_customer([*rows, *opening.unpaid()]) if c["owed"] > EPSILON]
 	waiting = [o for o in orders.list_orders()["orders"] if o["status"] == CONFIRMED]
 	sold = lambda since: flt(sum(flt(r.grand_total) for r in rows if r.delivered_on >= since), 2)  # noqa: E731
 	out = {

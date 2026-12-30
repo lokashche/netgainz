@@ -32,7 +32,7 @@ export type OrderRow = {
   customer_name: string;
   promised_on: string | null;
   delivered_on: string | null;
-  status: "Confirmed" | "Delivered";
+  status: "Confirmed" | "Delivered" | "Cancelled";
   total: number;
   paid: number;
   balance: number;
@@ -61,7 +61,7 @@ export type Order = {
   order_date: string;
   promised_on: string | null;
   delivered_on: string | null;
-  status: "Confirmed" | "Delivered";
+  status: "Confirmed" | "Delivered" | "Cancelled";
   items: {
     goods_item: string;
     photo: string | null;
@@ -79,6 +79,13 @@ export type Order = {
   /** Came back, GST and all. */
   returned: number;
   cancelled: boolean;
+  cancel_reason: string | null;
+  /** What happened to the advance on an order cancelled before delivery. */
+  advance_refunded: number;
+  advance_kept: number;
+  /** The invoice this one replaced, and the one that replaced it. */
+  corrects: { name: string; bill_no: string } | null;
+  corrected_by: { name: string; bill_no: string } | null;
   notes: { name: string; date: string; amount: number; given_back: number; held: number }[];
   /** Held for this customer from goods they returned. */
   credit: number;

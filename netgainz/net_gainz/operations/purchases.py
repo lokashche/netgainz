@@ -48,7 +48,7 @@ def company_address(company) -> str | None:
 
 	address = get_default_address("Company", company)
 	if not address and frappe.db.get_value("Company", company, "gstin"):
-		frappe.throw("Add your business address. It is required on a GST invoice.")
+		frappe.throw("Enter your business address in Invoice settings. It is required on a GST invoice.")
 	return address
 
 
@@ -244,6 +244,7 @@ def bills_from(supplier=None, cancelled=False) -> list[frappe._dict]:
 			"grand_total",
 			"outstanding_amount",
 			"docstatus",
+			"is_opening",
 		],
 		order_by="bill_date desc, creation desc",
 		limit_page_length=0,
@@ -263,6 +264,7 @@ def line(b) -> dict:
 		"total": flt(b.grand_total, 2),
 		"balance": 0.0 if cancelled else flt(b.outstanding_amount, 2),
 		"cancelled": cancelled,
+		"opening": b.is_opening == "Yes",
 	}
 
 
@@ -358,6 +360,7 @@ def get_bill(bill) -> dict:
 def supplier(name) -> dict:
 	"""Owner: one supplier, what is owed to them, and their bills."""
 	permissions.require_role(permissions.GYM_OWNER)
+	from netgainz.net_gainz.operations import opening
 	from netgainz.net_gainz.operations.parties import address_of
 
 	doc = frappe.db.get_value("Supplier", name, ["name", "supplier_name", "gstin", "mobile_no"], as_dict=True)
@@ -369,6 +372,7 @@ def supplier(name) -> dict:
 		"address": address_of("Supplier", name),
 		"owed": flt(sum(b["balance"] for b in bills), 2),
 		"bills": bills,
+		"adds_opening": opening.offered(),
 		"expenses": [
 			{"name": e.name, "date": str(e.date), "category": e.category, "amount": flt(e.amount, 2)}
 			for e in _spent()

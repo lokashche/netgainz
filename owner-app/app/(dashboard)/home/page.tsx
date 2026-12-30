@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Empty, List, ListRow, Loading, Problem } from "@/app/components/kit";
 import { call, day, rs } from "@/lib/orders";
-import { dueText, type Home } from "@/lib/parties";
+import { billTitle, dueText, type Home } from "@/lib/parties";
 
 function Block({ title, total, tone, href, children }: { title: string; total?: string; tone?: string; href: string; children: React.ReactNode }) {
   return (
@@ -95,7 +95,7 @@ export default function HomePage() {
                     href={`/purchases/${encodeURIComponent(b.name)}`}
                     mark={b.supplier_name}
                     title={b.supplier_name}
-                    sub={`Bill ${b.bill_no}`}
+                    sub={billTitle(b)}
                     right={rs(b.balance)}
                     under={dueText(b.days_left)}
                     tone={b.days_left < 0 ? "late" : b.days_left <= 7 ? "due" : "muted"}

@@ -95,8 +95,9 @@ def kept_on(note) -> float:
 
 def credit_used_on(sales_invoice) -> list[dict]:
 	"""Credit from the customer's other bills that was set against this one."""
-	return frappe.db.sql(
-		"""SELECT je.posting_date AS date, 'Customer credit' AS mode, bill.credit_in_account_currency AS amount
+	rows = frappe.db.sql(
+		"""SELECT je.posting_date AS date, 'Customer credit' AS mode, note.return_against AS source,
+			bill.credit_in_account_currency AS amount
 		FROM `tabJournal Entry Account` bill
 		INNER JOIN `tabJournal Entry` je ON je.name = bill.parent
 		INNER JOIN `tabJournal Entry Account` other
@@ -108,6 +109,12 @@ def credit_used_on(sales_invoice) -> list[dict]:
 		{"bill": sales_invoice},
 		as_dict=True,
 	)
+	corrected = frappe.db.get_value("Customer Order", {"sales_invoice": sales_invoice}, "corrects")
+	source = corrected and frappe.db.get_value("Customer Order", corrected, "sales_invoice")
+	for r in rows:
+		if r.pop("source") == source:
+			r.mode = f"Transferred from invoice {source}"
+	return rows
 
 
 def _held_notes(customer) -> list[frappe._dict]:
@@ -115,7 +122,7 @@ def _held_notes(customer) -> list[frappe._dict]:
 	rows = frappe.get_all(
 		"Sales Invoice",
 		filters={"docstatus": 1, "is_return": 1, "customer": customer, "outstanding_amount": ["<", 0]},
-		fields=["name", "return_against", "outstanding_amount"],
+		fields=["name", "posting_date", "return_against", "outstanding_amount"],
 		order_by="posting_date asc, creation asc",
 		limit_page_length=0,
 	)
@@ -130,9 +137,49 @@ def _held_notes(customer) -> list[frappe._dict]:
 	return [r for r in rows if r.return_against in ours]
 
 
+def _held(customer) -> list[frappe._dict]:
+	"""Everything held for this customer, oldest first: credit notes, and advances kept
+	when an order was cancelled. ``amount`` is what is left of each."""
+	out = [
+		frappe._dict(note=r.name, date=r.posting_date, amount=-flt(r.outstanding_amount, 2))
+		for r in _held_notes(customer)
+	]
+	if frappe.db.exists("Customer Order", {"customer": customer, "advance_kept": [">", 0]}):
+		out += [
+			frappe._dict(payment=r.name, date=r.posting_date, amount=flt(r.unallocated_amount, 2))
+			for r in frappe.get_all(
+				"Payment Entry",
+				filters={
+					"docstatus": 1,
+					"payment_type": "Receive",
+					"party_type": "Customer",
+					"party": customer,
+					"unallocated_amount": [">", 0],
+				},
+				fields=["name", "posting_date", "unallocated_amount"],
+				order_by="posting_date asc, creation asc",
+				limit_page_length=0,
+			)
+		]
+	return sorted(out, key=lambda r: r.date)
+
+
+def holders() -> dict[str, float]:
+	"""``{customer: credit}`` for everyone the shop is holding money for."""
+	names = {
+		*frappe.get_all(
+			"Sales Invoice",
+			filters={"docstatus": 1, "is_return": 1, "outstanding_amount": ["<", 0]},
+			pluck="customer",
+		),
+		*frappe.get_all("Customer Order", filters={"advance_kept": [">", 0]}, pluck="customer"),
+	}
+	return {c: credit_of(c) for c in names}
+
+
 def credit_of(customer) -> float:
 	"""What the shop is holding for this customer."""
-	return flt(sum(-flt(r.outstanding_amount) for r in _held_notes(customer)), 2)
+	return flt(sum(r.amount for r in _held(customer)), 2)
 
 
 # --------------------------------------------------------------------------- #
@@ -225,26 +272,37 @@ def take_back(order, items=None, money=BACK, payment_mode="Cash", reason=None, r
 	save_point = "take_back"
 	frappe.db.savepoint(save_point)
 	try:
-		with billing._as_engine():
-			note = _credit_note(si, wanted, (reason or "").strip())
-			_net_off(si.name, note.name, company)
-			payable, over = refunds._refundable_document(si.name, note.name)
-			if payable and payable != note.name:
-				frappe.throw("The return could not be recorded in the accounts. No changes were saved.")
-			if payable and money == BACK:
-				refunds.pay_refund(
-					payable,
-					over,
-					payment_mode,
-					company=company,
-					reference_no=payments.reference_of(reference),
-				)
-			_clear_paise(si, company)
+		note = credit(si, wanted, (reason or "").strip(), company)
+		if money == BACK:
+			refund_note(note, payment_mode, company, reference)
 	except Exception:
 		frappe.db.rollback(save_point=save_point)
 		raise
 	del frappe.local.message_log[messages:]
-	return {**orders.get_order(doc.name), "note": note.name}
+	return {**orders.get_order(doc.name), "note": note}
+
+
+def credit(si, wanted, reason, company) -> str:
+	"""The credit note for ``wanted`` lines of a bill, set against what is unpaid on it.
+	What it still holds after that is the customer's money."""
+	with billing._as_engine():
+		note = _credit_note(si, wanted, reason).name
+		_net_off(si.name, note, company)
+		payable, _over = refunds._refundable_document(si.name, note)
+		if payable and payable != note:
+			frappe.throw("The return could not be recorded in the accounts. No changes were saved.")
+		_clear_paise(si, company)
+	return note
+
+
+def refund_note(note, payment_mode, company, reference=None) -> None:
+	"""Give back whatever a credit note still holds."""
+	over = -flt(frappe.db.get_value("Sales Invoice", note, "outstanding_amount"), 2)
+	if over > 0:
+		with billing._as_engine():
+			refunds.pay_refund(
+				note, over, payment_mode, company=company, reference_no=payments.reference_of(reference)
+			)
 
 
 def _clear_paise(si, company) -> None:
@@ -288,10 +346,13 @@ def _clear_paise(si, company) -> None:
 def spend(sales_invoice, company) -> None:
 	"""Set the customer's credit against this bill, oldest first, as far as it goes."""
 	customer = frappe.db.get_value("Sales Invoice", sales_invoice, "customer")
-	for note in _held_notes(customer):
+	for held in _held(customer):
 		if flt(frappe.db.get_value("Sales Invoice", sales_invoice, "outstanding_amount")) <= EPSILON:
 			break
-		_net_off(sales_invoice, note.name, company)
+		if held.note:
+			_net_off(sales_invoice, held.note, company)
+		else:
+			payments.match(held.payment, "Sales Invoice", sales_invoice, company)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -319,17 +380,20 @@ def give_back(customer, payment_mode="Cash", reference=None) -> dict:
 	permissions.require_role(permissions.GYM_OWNER)
 	payment_mode = _payment_mode(payment_mode)
 	_lock_customer(customer)
-	held = _held_notes(customer)
+	held = _held(customer)
 	if not held:
 		frappe.throw("There is no credit balance to refund.")
 	save_point = "give_back"
 	frappe.db.savepoint(save_point)
 	try:
 		with billing._as_engine():
-			for note in held:
+			for part in held:
+				if part.payment:
+					payments.refund(part.payment, payment_mode, company, reference)
+					continue
 				refunds.pay_refund(
-					note.name,
-					-flt(note.outstanding_amount, 2),
+					part.note,
+					part.amount,
 					payment_mode,
 					company=company,
 					reference_no=payments.reference_of(reference),
@@ -337,7 +401,7 @@ def give_back(customer, payment_mode="Cash", reference=None) -> dict:
 	except Exception:
 		frappe.db.rollback(save_point=save_point)
 		raise
-	return {"given": flt(sum(-flt(n.outstanding_amount) for n in held), 2)}
+	return {"given": flt(sum(part.amount for part in held), 2)}
 
 
 def _lock_customer(customer) -> None:

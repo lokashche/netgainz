@@ -35,10 +35,21 @@ function shorthand(text: string) {
 
 /** The records every sale without a name shares; "Walk-in" is offered in their place. */
 const WALK_IN = /^walk-in/i;
+const WALK_IN_NAME = "Walk-in Customer";
 
 const paise = (n: number) => Math.round(n * 100) / 100;
 
-export default function SaleForm({ later = false }: { later?: boolean }) {
+/** The same discount as a choice on this form. */
+function discountOf(order?: Order): { by: Off | null; amount: string } {
+  if (!order || !(order.discount > 0)) return { by: null, amount: "" };
+  const items = order.items.reduce((s, i) => s + i.amount, 0);
+  const by = ([5, 10] as const).find((pct) => paise((items * pct) / 100) === order.discount);
+  return by ? { by, amount: "" } : { by: "other", amount: String(order.discount) };
+}
+
+/** ``correct`` is an invoice with a mistake on it: the form opens filled in, and saving
+ *  replaces that invoice. */
+export default function SaleForm({ later = false, correct }: { later?: boolean; correct?: Order }) {
   const router = useRouter();
   const [goods, setGoods] = useState<Goods[] | null>(null);
   const [owner, setOwner] = useState(false);
@@ -48,12 +59,16 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
     new_item: { gst_rate: 18, gst_hsn_code: "" },
   });
   const [step, setStep] = useState<1 | 2>(1);
-  const [lines, setLines] = useState<NewLine[]>([]);
+  const [lines, setLines] = useState<NewLine[]>(() =>
+    (correct?.items ?? []).map((i) => ({ goods: i.goods_item, label: i.goods_item, qty: i.qty, price: String(i.rate), gst: 0 }))
+  );
   const [find, setFind] = useState("");
-  const [customer, setCustomer] = useState("");
+  const [customer, setCustomer] = useState(correct && correct.customer_name !== WALK_IN_NAME ? correct.customer_name : "");
   const [needed, setNeeded] = useState(todayString);
-  const [offBy, setOffBy] = useState<Off | null>(null);
-  const [discount, setDiscount] = useState("");
+  const [offBy, setOffBy] = useState<Off | null>(() => discountOf(correct).by);
+  const [discount, setDiscount] = useState(() => discountOf(correct).amount);
+  const [reason, setReason] = useState("");
+  const [surplus, setSurplus] = useState<"back" | "keep">("back");
   const [pay, setPay] = useState<Pay | null>(null);
   const [part, setPart] = useState("");
   const [mode, setMode] = useState<string | null>(null);
@@ -80,7 +95,8 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
   const close = useCallback(() => setSheet(null), []);
   const known = options.customers.find((c) => c.customer_name.toLowerCase() === customer.trim().toLowerCase());
   const sold = lines.filter((l) => l.qty > 0);
-  const priced = sold.map((l) => ({ ...l, price: Number(l.price) || 0 }));
+  // The rate is the item's own; an invoice being corrected does not carry it.
+  const priced = sold.map((l) => ({ ...l, price: Number(l.price) || 0, gst: goods?.find((g) => g.name === l.goods)?.gst_rate ?? l.gst }));
   const pieces = sold.reduce((n, l) => n + l.qty, 0);
 
   // Worked out again whenever the items change. Rounding is whatever brings the total,
@@ -99,9 +115,12 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
         : paise((items * (offBy ?? 0)) / 100);
   const { taxable, gst: tax, total } = sums(priced, off);
   // Credit from goods they returned pays first.
-  const held = later ? 0 : (known?.credit ?? 0);
-  const credit = spend ? Math.min(held, paise(total)) : 0;
+  const held = correct ? correct.paid : later ? 0 : (known?.credit ?? 0);
+  const credit = spend || correct ? Math.min(held, paise(total)) : 0;
   const due = paise(total - credit);
+  // Paid on the old invoice and more than the corrected one comes to.
+  const extra = correct ? paise(Math.max(0, correct.paid - total)) : 0;
+  const refunds = extra > 0 && (surplus === "back" || !customer.trim());
   const offers: [Off, string][] = [
     ...(canRound ? ([["round", `Round to ${rs(round)}`]] as [Off, string][]) : []),
     [5, "5%"],
@@ -116,7 +135,9 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
     .sort((a, b) => Number(!!a.track_stock && a.free <= 0) - Number(!!b.track_stock && b.free <= 0));
   const left = (name: string) => {
     const g = goods?.find((x) => x.name === name);
-    return g?.track_stock ? g.free : Infinity;
+    // What is on the invoice being corrected comes back first.
+    const back = correct?.items.find((i) => i.goods_item === name)?.qty ?? 0;
+    return g?.track_stock ? g.free + back : Infinity;
   };
 
   function clear() {
@@ -171,7 +192,8 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
       if (due > 0 && pay !== "full" && !name) return setError("Select a customer. A walk-in sale must be paid in full.");
     }
     if (now > due + 0.005 && (later || pay === "part")) return setError(`The amount cannot be more than the balance due of ${rs(due)}.`);
-    const takesMoney = later ? now > 0 : due > 0 && pay !== "later";
+    if (correct && !reason.trim()) return setError("Enter the reason for the correction.");
+    const takesMoney = later ? now > 0 : refunds || (due > 0 && pay !== "later");
     if (takesMoney && !mode) return setError("Select a payment mode.");
 
     setBusy(true);
@@ -185,7 +207,16 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
       reference: mode === "Cash" ? "" : reference,
       request_id: tap,
     };
-    const res = later
+    const res = correct
+      ? await call<Order>("/api/bills/correct", {
+          ...body,
+          order: correct.name,
+          reason,
+          money: refunds ? "back" : "keep",
+          paid: pay === "part" ? now : 0,
+          paid_in_full: pay === "full" && due > 0 ? 1 : 0,
+        })
+      : later
       ? await call<Order>("/api/orders/create", { ...body, promised_on: needed, advance: now })
       : await call<Order>("/api/bills/create", {
           ...body,
@@ -198,24 +229,24 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
     setError(res.error);
   }
 
-  const home = later ? "/orders" : "/bills";
+  const home = correct ? `/bills/${encodeURIComponent(correct.name)}` : later ? "/orders" : "/bills";
   function back() {
     if (step === 2) {
       clear();
       setStep(1);
-    } else if (sold.length) setSheet("leave");
+    } else if (sold.length && !correct) setSheet("leave");
     else router.push(home);
   }
 
   const money = (
     <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary w-full !min-h-[52px] !text-base">
-      {busy ? "Saving…" : `${later ? "Save order" : "Create invoice"} · ${rs(total)}`}
+      {busy ? "Saving…" : `${correct ? "Save corrected invoice" : later ? "Save order" : "Create invoice"} · ${rs(total)}`}
     </button>
   );
 
   return (
     <FullScreen
-      title={later ? "New order" : "New invoice"}
+      title={correct ? `Correct ${correct.bill_no}` : later ? "New order" : "New invoice"}
       back={step === 2 ? "Back to items" : "Close"}
       onBack={back}
       footer={
@@ -444,7 +475,45 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
               </label>
             ) : (
               <>
-                {held > 0 && (
+                {correct && (
+                  <label>
+                    <span className="ng-label">Reason for the correction</span>
+                    <input
+                      className="ng-input"
+                      value={reason}
+                      maxLength={500}
+                      placeholder="e.g. Wrong price entered"
+                      onChange={(e) => {
+                        setReason(e.target.value);
+                        clear();
+                      }}
+                    />
+                    <span className="block mt-1.5 text-sm text-[#9CAAA4]">
+                      {`Invoice ${correct.bill_no} is cancelled with a credit note, and a new invoice with today's date replaces it.`}
+                    </span>
+                  </label>
+                )}
+                {correct && correct.paid > 0 && (
+                  <dl className="ng-card p-4 flex flex-col gap-2.5">
+                    <Sum label={`Paid on ${correct.bill_no}`} value={rs(correct.paid)} />
+                    {extra > 0 ? <Sum label="Refundable to customer" value={rs(extra)} strong /> : <Sum label="Balance due" value={rs(due)} strong />}
+                  </dl>
+                )}
+                {extra > 0 && !!customer.trim() && (
+                  <Choices
+                    label="Refund option"
+                    items={[
+                      { key: "back", label: "Refund now" },
+                      { key: "keep", label: "Keep as credit" },
+                    ]}
+                    on={surplus}
+                    onPick={(k) => {
+                      setSurplus(k);
+                      clear();
+                    }}
+                  />
+                )}
+                {!correct && held > 0 && (
                   <label className="flex items-center gap-3 min-h-[48px] text-[15px] text-[#E6EDEA]">
                     <input
                       type="checkbox"
@@ -490,7 +559,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                 )}
               </>
             )}
-            {(later ? Number(part) > 0 : due > 0 && (pay === "full" || pay === "part")) && (
+            {(later ? Number(part) > 0 : refunds || due > 0 && (pay === "full" || pay === "part")) && (
               <>
                 <PayModes
                   mode={mode}

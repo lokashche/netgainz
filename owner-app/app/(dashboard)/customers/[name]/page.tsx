@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import OpeningSheet from "@/app/components/OpeningSheet";
 import MoneySheet from "@/app/components/MoneySheet";
 import PayModes from "@/app/components/PayModes";
 import PayReference from "@/app/components/PayReference";
@@ -71,6 +72,7 @@ export default function CustomerPage() {
   const [collecting, setCollecting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [giving, setGiving] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -83,6 +85,7 @@ export default function CustomerPage() {
     void load();
   }, [load]);
   const close = useCallback(() => setCollecting(false), []);
+  const closeOpening = useCallback(() => setOpening(false), []);
   const closeEdit = useCallback(() => setEditing(false), []);
   const closeGive = useCallback(() => setGiving(false), []);
 
@@ -170,12 +173,19 @@ export default function CustomerPage() {
       )}
 
       <section className="flex flex-col gap-2.5">
-        <h2 className="text-[17px] font-medium text-[#E6EDEA] px-1">Invoices</h2>
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h2 className="text-[17px] font-medium text-[#E6EDEA]">Invoices</h2>
+          {data.adds_opening && (
+            <button type="button" className="min-h-[44px] text-[15px] text-[#34D399]" onClick={() => setOpening(true)}>
+              + Opening balance
+            </button>
+          )}
+        </div>
         {data.bills.length ? (
           <List>
             {data.bills.map((b) => (
               <ListRow
-                key={b.bill_no}
+                key={b.name}
                 href={b.href ?? undefined}
                 title={b.what ?? day(b.date)}
                 sub={b.what ? `${day(b.date)} · ${b.bill_no}` : b.bill_no}
@@ -196,6 +206,19 @@ export default function CustomerPage() {
             Receive payment
           </button>
         </BottomBar>
+      )}
+      {opening && (
+        <OpeningSheet
+          kind="customer"
+          party={data.name}
+          partyName={data.customer_name}
+          onClose={closeOpening}
+          onDone={(amount) => {
+            setOpening(false);
+            setNote(`Opening balance of ${rs(amount)} added.`);
+            void load();
+          }}
+        />
       )}
       {editing && (
         <PartySheet

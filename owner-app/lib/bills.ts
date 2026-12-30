@@ -9,6 +9,8 @@ export type BillRow = {
   balance: number;
   cancelled: boolean;
   returned: number;
+  /** Owed from before the app was used; not a sale. */
+  opening: boolean;
 };
 
 export type BillsOverview = {

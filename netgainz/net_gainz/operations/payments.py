@@ -99,14 +99,21 @@ def made_on(doctype, name, own=()) -> list[dict]:
 def _orders_paid(pe) -> list[str]:
 	"""The orders a customer's payment is for. Memberships and bookings keep their own
 	records of what was paid, so theirs are not undone from here."""
-	out = []
+	out, opening = [], False
 	for ref in pe.references:
+		if ref.reference_doctype == "Payment Entry":
+			frappe.throw("Part of this payment has been refunded, so it cannot be reversed.")
+		if ref.reference_doctype == "Sales Invoice" and (
+			frappe.db.get_value("Sales Invoice", ref.reference_name, "is_opening") == "Yes"
+		):
+			opening = True
+			continue
 		field = {"Sales Invoice": "sales_invoice", "Sales Order": "sales_order"}.get(ref.reference_doctype)
 		order = field and frappe.db.get_value("Customer Order", {field: ref.reference_name})
 		if not order:
 			frappe.throw("This payment is for a membership or booking and cannot be reversed here.")
 		out.append(order)
-	if not out:
+	if not out and not opening:
 		frappe.throw("This payment is for a membership or booking and cannot be reversed here.")
 	return sorted(set(out))
 
@@ -147,3 +154,73 @@ def reverse(payment, reason=None) -> dict:
 		frappe.db.rollback(save_point=save_point)
 		raise
 	return {"reversed": pe.name, "amount": flt(pe.paid_amount, 2)}
+
+
+# --------------------------------------------------------------------------- #
+# a customer's money that is not against any invoice
+# --------------------------------------------------------------------------- #
+def match(payment, doctype, name, company) -> float:
+	"""Set what is unused of ``payment`` against ``name``: an invoice, or the refund that
+	gave it back. Done by ERPNext's own Payment Reconciliation, like ``bookings._net_off``.
+	Returns the amount matched."""
+	pe = frappe.db.get_value(
+		"Payment Entry", payment, ["party", "paid_from", "unallocated_amount"], as_dict=True, for_update=True
+	)
+	with billing._as_engine():
+		pr = frappe.new_doc("Payment Reconciliation")
+		pr.update(
+			{
+				"company": company,
+				"party_type": "Customer",
+				"party": pe.party,
+				"receivable_payable_account": pe.paid_from,
+				"invoice_name": name,
+				"payment_name": payment,
+			}
+		)
+		pr.get_unreconciled_entries()
+		have = [p.as_dict() for p in pr.payments if p.reference_name == payment]
+		due = [i.as_dict() for i in pr.invoices if (i.invoice_type, i.invoice_number) == (doctype, name)]
+		if not have or not due:
+			return 0.0
+		pr.allocate_entries(frappe._dict({"invoices": due, "payments": have}))
+		pr.reconcile()
+	left = frappe.db.get_value("Payment Entry", payment, "unallocated_amount")
+	return flt(flt(pe.unallocated_amount) - flt(left), 2)
+
+
+def refund(payment, payment_mode, company, reference=None) -> float:
+	"""Give a customer back what is unused of ``payment``."""
+	from netgainz.net_gainz.accounting import payment_modes
+
+	paid = frappe.get_doc("Payment Entry", payment)
+	amount = flt(paid.unallocated_amount, 2)
+	if amount <= 0:
+		return 0.0
+	day = paid_day(None, company)
+	with billing._as_engine():
+		pe = frappe.new_doc("Payment Entry")
+		pe.update(
+			{
+				"payment_type": "Pay",
+				"company": company,
+				"posting_date": day,
+				"reference_date": day,
+				"party_type": "Customer",
+				"party": paid.party,
+				"mode_of_payment": payment_mode,
+				"paid_from": payment_modes.paid_to_account(company, payment_mode) or paid.paid_to,
+				"paid_to": paid.paid_from,
+				"paid_amount": amount,
+				"received_amount": amount,
+				"cost_center": paid.cost_center,
+				"reference_no": reference_of(reference),
+			}
+		)
+		if not pe.reference_no and frappe.db.get_value("Account", pe.paid_from, "account_type") == "Bank":
+			pe.reference_no = payment
+		pe.insert()
+		pe.submit()
+	if match(payment, "Payment Entry", pe.name, company) != amount:
+		frappe.throw("The refund could not be recorded in the accounts. No changes were saved.")
+	return amount

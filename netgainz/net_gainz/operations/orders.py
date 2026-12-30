@@ -21,7 +21,7 @@ from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing, branch, currency, payment_modes, period_lock, stock_setup
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.accounting.provisioning import DEFAULT_CUSTOMER_TYPE, _resolve
-from netgainz.net_gainz.doctype.customer_order.customer_order import CONFIRMED, DELIVERED
+from netgainz.net_gainz.doctype.customer_order.customer_order import CANCELLED, CONFIRMED, DELIVERED
 from netgainz.net_gainz.doctype.shop_product.shop_product import item_tax_template
 from netgainz.net_gainz.operations import goods, payments, purchases
 from netgainz.net_gainz.operations.bookings import EPSILON, _company_or_throw, _payment_mode
@@ -286,6 +286,66 @@ def create_order(
 	return get_order(order.name)
 
 
+def _assert_pending(doc) -> None:
+	if doc.status == CANCELLED:
+		frappe.throw("This order has been cancelled.")
+	if doc.status != CONFIRMED:
+		frappe.throw("This order has already been delivered.")
+
+
+@frappe.whitelist(methods=["POST"])
+@once
+def cancel_order(order, reason=None, money="back", payment_mode="Cash", reference=None) -> dict:
+	"""Owner: the customer called it off before delivery. Its items are free to sell again.
+	The advance is given back by ``payment_mode``, or with ``money="keep"`` held for the
+	customer's next invoice."""
+	from erpnext.accounts.utils import unlink_ref_doc_from_payment_entries
+
+	company = _ready()
+	permissions.require_role(permissions.GYM_OWNER)
+	doc = _locked(order)
+	_assert_pending(doc)
+	reason = payments.reason_of(reason, "cancelling this order")
+	if money not in ("back", "keep"):
+		frappe.throw("Select whether to refund the advance or keep it as credit.")
+	payment_mode = _payment_mode(payment_mode)
+	# In the order every sale takes them, so this waits for one in progress, not against it.
+	goods.lock([row.goods_item for row in doc.items])
+	advances = [p for p in payments.made_on("Sales Order", doc.sales_order) if not p.reversed]
+	paid = flt(sum(flt(p.amount) for p in advances), 2)
+
+	messages = len(frappe.local.message_log)
+	save_point = "cancel_order"
+	frappe.db.savepoint(save_point)
+	try:
+		with billing._as_engine():
+			# The money stays in the books as the customer's own, no longer for this order.
+			unlink_ref_doc_from_payment_entries(frappe.get_doc("Sales Order", doc.sales_order))
+			frappe.get_doc("Sales Order", doc.sales_order).cancel()
+			if money == "back":
+				given = flt(
+					sum(payments.refund(p.name, payment_mode, company, reference) for p in advances), 2
+				)
+				if given != paid:
+					frappe.throw("The advance could not be refunded in the accounts. No changes were saved.")
+		doc.update(
+			{
+				"status": CANCELLED,
+				"cancelled_on": getdate(today()),
+				"cancel_reason": reason,
+				"advance_refunded": paid if money == "back" else 0,
+				"advance_kept": paid if money == "keep" else 0,
+			}
+		)
+		doc.flags.by_order_action = True
+		doc.save(ignore_permissions=True)
+	except Exception:
+		frappe.db.rollback(save_point=save_point)
+		raise
+	del frappe.local.message_log[messages:]
+	return get_order(doc.name)
+
+
 @frappe.whitelist(methods=["POST"])
 def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 	"""Hand the goods over: invoice, stock out, advance used, and ``collect`` taken now."""
@@ -293,8 +353,7 @@ def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 
 	company = _ready()
 	doc = _locked(order)
-	if doc.status != CONFIRMED:
-		frappe.throw("This order has already been delivered.")
+	_assert_pending(doc)
 	collect = flt(collect, 2)
 	if collect < 0:
 		frappe.throw("The amount received cannot be negative.")
@@ -308,6 +367,8 @@ def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 		with billing._as_engine():
 			setup = stock_setup.ensure(company)
 			si = make_sales_invoice(doc.sales_order, ignore_permissions=True)
+			# Where the business is today, which may have changed since the order was taken.
+			si.company_address = purchases.company_address(company)
 			si.set_posting_time = 1
 			si.posting_date = si.due_date = getdate(today())
 			si.set("payment_schedule", [])
@@ -391,6 +452,8 @@ def add_cost(order, amount, note=None, payment_mode="Cash") -> dict:
 def _paid_and_balance(order) -> tuple[float, float]:
 	from netgainz.net_gainz.operations import returns
 
+	if order.status == CANCELLED:
+		return 0.0, 0.0
 	if order.sales_invoice:
 		balance = flt(frappe.db.get_value("Sales Invoice", order.sales_invoice, "outstanding_amount"), 2)
 		back = returns.returned_on([order.sales_invoice]).get(order.sales_invoice, 0.0)
@@ -479,6 +542,14 @@ def _came_back(doc) -> dict:
 	}
 
 
+def _other(order) -> dict | None:
+	"""The invoice on the other side of a correction."""
+	return order and {
+		"name": order,
+		"bill_no": frappe.db.get_value("Customer Order", order, "sales_invoice"),
+	}
+
+
 @frappe.whitelist()
 def get_order(order) -> dict:
 	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
@@ -526,7 +597,12 @@ def get_order(order) -> dict:
 		"balance": balance,
 		"payments": back["payments"] if back else payments.made_on("Sales Order", doc.sales_order),
 		"returned": back["returned"] if back else 0.0,
-		"cancelled": back["cancelled"] if back else False,
+		"cancelled": back["cancelled"] if back else doc.status == CANCELLED,
+		"cancel_reason": doc.cancel_reason,
+		"advance_refunded": flt(doc.advance_refunded, 2),
+		"advance_kept": flt(doc.advance_kept, 2),
+		"corrects": _other(doc.corrects),
+		"corrected_by": _other(frappe.db.get_value("Customer Order", {"corrects": doc.name})),
 		"notes": back["notes"] if back else [],
 		"credit": back["credit"] if back else 0.0,
 		"is_owner": owner,
@@ -534,13 +610,10 @@ def get_order(order) -> dict:
 	}
 
 
-@frappe.whitelist()
-def list_orders() -> dict:
-	"""Open orders first, soonest needed at the top; then what was delivered."""
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
-	rows = frappe.get_all(
+def _orders(status) -> list:
+	return frappe.get_all(
 		"Customer Order",
-		filters=branch_mod.filter_by_branch({}, branch_mod.scope(None)),
+		filters=branch_mod.filter_by_branch({"status": status}, branch_mod.scope(None)),
 		fields=[
 			"name",
 			"customer",
@@ -552,9 +625,18 @@ def list_orders() -> dict:
 			"sales_order",
 			"sales_invoice",
 		],
-		order_by="status asc, promised_on asc, creation desc",
+		order_by="promised_on asc, creation desc" if status == CONFIRMED else "modified desc",
 		limit_page_length=200,
 	)
+
+
+@frappe.whitelist()
+def list_orders() -> dict:
+	"""Open orders first, soonest needed at the top; then delivered, then cancelled."""
+	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	rows = []
+	for status in (CONFIRMED, DELIVERED, CANCELLED):
+		rows += _orders(status)
 	lines: dict[str, list] = {}
 	if rows:
 		for r in frappe.get_all(

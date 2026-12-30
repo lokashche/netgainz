@@ -22,6 +22,13 @@
   "column_break_books",
   "sales_invoice",
   "delivered_on",
+  "corrects",
+  "cancel_section",
+  "cancelled_on",
+  "cancel_reason",
+  "column_break_cancel",
+  "advance_refunded",
+  "advance_kept",
   "notes_section",
   "notes"
  ],
@@ -76,7 +83,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Confirmed\nDelivered",
+   "options": "Confirmed\nDelivered\nCancelled",
    "read_only": 1,
    "search_index": 1
   },
@@ -132,6 +139,54 @@
    "read_only": 1
   },
   {
+   "fieldname": "corrects",
+   "fieldtype": "Link",
+   "label": "Corrects",
+   "options": "Customer Order",
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1,
+   "description": "The order whose invoice this one replaced."
+  },
+  {
+   "fieldname": "cancel_section",
+   "fieldtype": "Section Break",
+   "label": "Cancellation",
+   "depends_on": "eval:doc.status=='Cancelled'"
+  },
+  {
+   "fieldname": "cancelled_on",
+   "fieldtype": "Date",
+   "label": "Cancelled On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_cancel",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "advance_refunded",
+   "fieldtype": "Currency",
+   "label": "Advance Refunded",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "advance_kept",
+   "fieldtype": "Currency",
+   "label": "Advance Kept as Credit",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "notes_section",
    "fieldtype": "Section Break"
   },
@@ -144,7 +199,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-30 12:00:00.000000",
+ "modified": "2026-12-30 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Customer Order",

@@ -12,6 +12,7 @@ const ACTIONS: Record<string, string> = {
   create: "orders.create_order",
   deliver: "orders.deliver",
   cost: "orders.add_cost",
+  cancel: "orders.cancel_order",
 };
 
 const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 });

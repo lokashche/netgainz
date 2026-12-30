@@ -24,6 +24,7 @@ export default function OrdersPage() {
   }, []);
 
   const open = (list?.orders ?? []).filter((o) => o.status === "Confirmed");
+  const cancelled = (list?.orders ?? []).filter((o) => o.status === "Cancelled");
   const add = (
     <Link href="/orders/new" className="ng-btn ng-btn-primary shrink-0">
       + New order
@@ -56,6 +57,27 @@ export default function OrdersPage() {
         <Empty title="No pending orders" action={add}>
           Create an order for items to be delivered later. Stock is reserved for the customer.
         </Empty>
+      )}
+      {cancelled.length > 0 && (
+        <details>
+          <summary className="px-1 min-h-[48px] flex items-center text-[15px] text-[#C9D5CF] cursor-pointer">
+            Cancelled orders ({cancelled.length})
+          </summary>
+          <List>
+            {cancelled.map((o) => (
+              <ListRow
+                key={o.name}
+                href={`/bills/${encodeURIComponent(o.name)}`}
+                mark={o.customer_name}
+                title={o.customer_name}
+                sub={o.items_text}
+                right={rs(o.total)}
+                under="Cancelled"
+                tone="muted"
+              />
+            ))}
+          </List>
+        </details>
       )}
     </div>
   );

@@ -4,8 +4,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import BillPaper from "@/app/components/BillPaper";
+import CancelOrderSheet from "@/app/components/CancelOrderSheet";
 import MoneySheet from "@/app/components/MoneySheet";
 import PayModes from "@/app/components/PayModes";
 import PaymentList from "@/app/components/PaymentList";
@@ -190,10 +191,11 @@ function EarnedSheet({ earned, onClose, onCost }: { earned: NonNullable<Order["e
 
 export default function BillPage() {
   const id = decodeId(useParams<{ id: string }>().id);
+  const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [open, setOpen] = useState<"deliver" | "collect" | "cost" | "earned" | "more" | "paper" | "back" | "cancel" | null>(null);
+  const [open, setOpen] = useState<"deliver" | "collect" | "cost" | "earned" | "more" | "paper" | "back" | "cancel" | "cancel-order" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [crediting, setCrediting] = useState(false);
   const [stamp, setStamp] = useState(0);
@@ -202,7 +204,9 @@ export default function BillPage() {
   const paper = useRef<HTMLIFrameElement>(null);
 
   // Arriving from halfway down another screen, start at the top.
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const load = useCallback(async () => {
     const res = await call<Order>(`/api/orders/one?name=${encodeURIComponent(id)}`);
@@ -253,6 +257,8 @@ export default function BillPage() {
   if (!order) return <Loading />;
 
   const billed = !!order.bill_no;
+  const pending = order.status === "Confirmed";
+  const other = order.corrects ?? order.corrected_by;
   const canShare = !!file && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] });
 
   function download() {
@@ -301,8 +307,15 @@ export default function BillPage() {
           <p className="text-[15px] text-[#9CAAA4] mt-1">
             {billed ? `${order.bill_no} · ${day(order.delivered_on)}` : `Order · Delivery date ${day(order.promised_on)}`}
           </p>
+          {other && (
+            <p className="text-[15px] mt-1">
+              <Link href={`/bills/${encodeURIComponent(other.name)}`} className="text-[#6EE7B7] underline underline-offset-4">
+                {order.corrected_by ? "Replaced by" : "Replaces"} {other.bill_no}
+              </Link>
+            </p>
+          )}
         </div>
-        {billed && (
+        {(billed || (pending && order.is_owner)) && (
           <button
             type="button"
             aria-label="More actions"
@@ -341,6 +354,18 @@ export default function BillPage() {
               )}
             </div>
           </section>
+
+          {order.cancel_reason && (
+            <p className="px-1 text-[15px] text-[#C9D5CF] break-words">
+              {[
+                `Reason: ${order.cancel_reason}`,
+                order.advance_refunded > 0 && `Advance of ${rs(order.advance_refunded)} refunded`,
+                order.advance_kept > 0 && `Advance of ${rs(order.advance_kept)} kept as credit`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
 
           {collects && order.credit > 0 && (
             <div className="ng-card p-4 flex items-center justify-between gap-3">
@@ -427,28 +452,30 @@ export default function BillPage() {
           )}
           <Problem>{problem ?? fileError}</Problem>
 
-          <BottomBar>
-            {!billed && (
-              <button type="button" className={BIG} onClick={() => setOpen("deliver")}>
-                Deliver and create invoice
-              </button>
-            )}
-            {billed && (
-              <button
-                type="button"
-                disabled={!file && !fileError}
-                className={`ng-btn !min-h-[52px] !text-base ${collects ? "ng-btn-secondary" : "ng-btn-primary"}`}
-                onClick={send}
-              >
-                {sendLabel}
-              </button>
-            )}
-            {collects && (
-              <button type="button" className={BIG} onClick={() => setOpen("collect")}>
-                Receive payment
-              </button>
-            )}
-          </BottomBar>
+          {(billed || pending) && (
+            <BottomBar>
+              {pending && (
+                <button type="button" className={BIG} onClick={() => setOpen("deliver")}>
+                  Deliver and create invoice
+                </button>
+              )}
+              {billed && (
+                <button
+                  type="button"
+                  disabled={!file && !fileError}
+                  className={`ng-btn !min-h-[52px] !text-base ${collects ? "ng-btn-secondary" : "ng-btn-primary"}`}
+                  onClick={send}
+                >
+                  {sendLabel}
+                </button>
+              )}
+              {collects && (
+                <button type="button" className={BIG} onClick={() => setOpen("collect")}>
+                  Receive payment
+                </button>
+              )}
+            </BottomBar>
+          )}
         </div>
 
         {billed && open !== "paper" && (
@@ -480,16 +507,18 @@ export default function BillPage() {
         />
       )}
       {open === "more" && (
-        <Sheet open title={`Invoice ${order.bill_no}`} onClose={close}>
+        <Sheet open title={billed ? `Invoice ${order.bill_no}` : "Order"} onClose={close}>
           <div className="flex flex-col divide-y divide-[#29352F] -mx-5">
             {(
               [
-                ["View or print invoice", () => setOpen("paper"), true],
+                ["View or print invoice", () => setOpen("paper"), billed],
                 ["Download PDF", () => (download(), close()), !!file],
+                ["Correct invoice", () => router.push(`/bills/${encodeURIComponent(order.name)}/correct`), billed && order.is_owner && !order.notes.length],
                 ["View gross profit", () => setOpen("earned"), !!order.earned],
                 ["Add expense", () => setOpen("cost"), order.is_owner && !order.cancelled],
-                ["Record sales return", () => setOpen("back"), order.is_owner && !order.cancelled],
-                ["Cancel invoice", () => setOpen("cancel"), order.is_owner && !order.cancelled],
+                ["Record sales return", () => setOpen("back"), billed && order.is_owner && !order.cancelled],
+                ["Cancel invoice", () => setOpen("cancel"), billed && order.is_owner && !order.cancelled],
+                ["Cancel order", () => setOpen("cancel-order"), pending && order.is_owner],
               ] as const
             )
               .filter(([, , show]) => show)
@@ -501,6 +530,7 @@ export default function BillPage() {
           </div>
         </Sheet>
       )}
+      {open === "cancel-order" && <CancelOrderSheet order={order} onClose={close} onDone={done} />}
       {(open === "back" || open === "cancel") && (
         <TakeBackSheet order={order} whole={open === "cancel"} onClose={close} onDone={done} />
       )}

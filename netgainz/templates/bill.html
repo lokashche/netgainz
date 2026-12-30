@@ -58,7 +58,7 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
     {% if b.buyer.phone %}<div class="soft">{{ b.buyer.phone|e }}</div>{% endif %}
     {% if b.buyer.gstin %}<div>GSTIN {{ b.buyer.gstin|e }}</div>{% endif %}
   </td>
-  <td class="n"><div class="k">{{ "Credit note number" if b.against else "Invoice number" }}</div>{{ b.number|e }}</td>
+  <td class="n"><div class="k">{{ "Credit note number" if b.against else "Invoice number" }}</div>{{ b.number|e }}{% if b.replaces %}<div class="soft">Replaces {{ b.replaces|e }}</div>{% endif %}</td>
   <td class="n"><div class="k">{{ "Credit note date" if b.against else "Invoice date" }}</div>{{ b.date }}</td>
   {% if b.order_no and not b.against %}<td class="n"><div class="k">Order number</div>{{ b.order_no|e }}</td>{% endif %}
   {% if b.against %}<td class="n"><div class="k">Original invoice</div>{{ b.against.number|e }}<div class="soft">{{ b.against.date }}</div></td>{% endif %}
@@ -106,7 +106,7 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
         {% if b.given_back > 0.005 %}<tr class="status paid"><td>Refunded</td><td class="r n">₹{{ money(b.given_back) }}</td></tr>{% endif %}
         {% if b.held > 0.005 %}<tr class="status paid"><td>Credited to your account</td><td class="r n">₹{{ money(b.held) }}</td></tr>{% endif %}
       {% elif b.cancelled %}
-        <tr class="status due"><td colspan="2">Cancelled by credit note {{ b.notes|map(attribute="name")|join(", ")|e }}</td></tr>
+        <tr class="status due"><td colspan="2">Cancelled by credit note {{ b.notes|map(attribute="name")|join(", ")|e }}{% if b.replaced_by %}<br>Replaced by invoice {{ b.replaced_by|e }}{% endif %}</td></tr>
       {% else %}
       {% for n in b.notes %}<tr><td class="soft">Less: credit note {{ n.name|e }}</td><td class="r n">{{ money(-n.amount) }}</td></tr>{% endfor %}
       {% if b.refunded > 0.005 %}<tr><td class="soft">Refunded</td><td class="r n">{{ money(b.refunded) }}</td></tr>{% endif %}

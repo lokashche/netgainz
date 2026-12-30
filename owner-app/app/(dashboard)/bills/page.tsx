@@ -71,10 +71,10 @@ export default function BillsPage() {
               {shown.map((b) => (
                 <ListRow
                   key={b.name}
-                  href={`/bills/${encodeURIComponent(b.name)}`}
+                  href={`/${b.opening ? "opening" : "bills"}/${encodeURIComponent(b.name)}`}
                   mark={b.customer_name}
                   title={b.customer_name}
-                  sub={`${shortDay(b.date)} · ${b.bill_no}`}
+                  sub={`${shortDay(b.date)} · ${b.opening ? "Opening balance" : b.bill_no}`}
                   right={rs(b.total)}
                   under={b.cancelled ? "Cancelled" : b.balance <= 0 ? "Paid" : b.balance < b.total ? `${rs(b.balance)} due` : "Unpaid"}
                   tone={b.cancelled ? "muted" : b.balance > 0 ? "due" : "good"}

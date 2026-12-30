@@ -43,6 +43,8 @@ export type Customer = {
   is_owner: boolean;
   billed: number;
   bills: CustomerBill[];
+  /** Whether this login may add what was owed from before. */
+  adds_opening: boolean;
   orders: OrderRow[];
 };
 
@@ -57,6 +59,7 @@ export type SupplierBill = {
   total: number;
   balance: number;
   cancelled: boolean;
+  opening: boolean;
 };
 export type SupplierRow = {
   /** Expenses that name them, for a business that does not enter supplier bills. */
@@ -77,6 +80,7 @@ export type Supplier = {
   address: PartyAddress;
   owed: number;
   bills: SupplierBill[];
+  adds_opening: boolean;
   expenses: { name: string; date: string; category: string; amount: number }[];
 };
 export type SupplierBillPage = SupplierBill & {
@@ -86,6 +90,23 @@ export type SupplierBillPage = SupplierBill & {
   payments: Payment[];
   cancel_reason: string | null;
 };
+
+export type OpeningBalance = {
+  name: string;
+  customer: string;
+  customer_name: string;
+  number: string | null;
+  date: string;
+  total: number;
+  balance: number;
+  payments: Payment[];
+  cancelled: boolean;
+  cancel_reason: string | null;
+};
+
+/** A supplier bill by its number, or by what it is when none was printed on it. */
+export const billTitle = (b: SupplierBill) =>
+  !b.opening ? `Bill ${b.bill_no}` : b.bill_no === "Opening balance" ? b.bill_no : `Opening balance · Bill ${b.bill_no}`;
 
 export type Home = {
   business: string;

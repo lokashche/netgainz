@@ -7,7 +7,7 @@ import PartySheet from "@/app/components/PartySheet";
 import Link from "next/link";
 import { Choices, Empty, List, ListRow, Loading, Problem, Title } from "@/app/components/kit";
 import { call, rs, shortDay } from "@/lib/orders";
-import { dueText, type Purchases } from "@/lib/parties";
+import { billTitle, dueText, type Purchases } from "@/lib/parties";
 
 const VIEWS = [
   { key: "pay", label: "Unpaid" },
@@ -93,7 +93,7 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
                   href={`/purchases/${encodeURIComponent(b.name)}`}
                   mark={b.supplier_name}
                   title={b.supplier_name}
-                  sub={`${shortDay(b.date)} · Bill ${b.bill_no}`}
+                  sub={`${shortDay(b.date)} · ${billTitle(b)}`}
                   right={rs(view === "pay" ? b.balance : b.total)}
                   under={b.cancelled ? "Cancelled" : b.balance > 0 ? dueText(b.days_left) : "Paid"}
                   tone={b.cancelled ? "muted" : b.balance <= 0 ? "good" : b.days_left < 0 ? "late" : b.days_left <= 7 ? "due" : "muted"}
