@@ -23,14 +23,14 @@ const notFound = () => NextResponse.json({ error: "Not found" }, { status: 404 }
 /** The invoice file, passed straight through. */
 async function pdf(query: string) {
   const session = await getSession();
-  if (!session.frappeCookies) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session.frappeCookies) return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 });
   const res = await fetch(
     `${process.env.FRAPPE_URL}/api/method/netgainz.net_gainz.operations.bills.bill_pdf${query}`,
     { headers: { Cookie: session.frappeCookies }, cache: "no-store" }
   );
   if (!res.ok || !res.headers.get("content-type")?.includes("pdf")) {
     const error = extractFrappeError(await res.json().catch(() => ({})));
-    return NextResponse.json({ error: error ?? "The bill could not be made into a file." }, { status: 502 });
+    return NextResponse.json({ error: error ?? "The invoice PDF could not be created." }, { status: 502 });
   }
   return new NextResponse(res.body, {
     headers: {

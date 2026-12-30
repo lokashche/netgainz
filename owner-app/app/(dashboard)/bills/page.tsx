@@ -38,21 +38,21 @@ export default function BillsPage() {
       {!data && !error && <Loading />}
       {data && data.bills.length === 0 && (
         <Empty
-          title="No bills yet"
+          title="No invoices yet"
           action={
             <Link href="/bills/new" className="ng-btn ng-btn-primary">
-              Make the first bill
+              Create invoice
             </Link>
           }
         >
-          Pick what was sold and the GST invoice is made for you.
+          Create an invoice to record a sale.
         </Empty>
       )}
       {data && data.bills.length > 0 && (
         <>
           <div className="grid grid-cols-2 gap-3">
             <div className="ng-card p-4">
-              <div className="text-sm text-[#9CAAA4]">Sold this month</div>
+              <div className="text-sm text-[#9CAAA4]">Sales this month</div>
               <div className="ng-fig text-[22px] text-[#E6EDEA] mt-0.5">{rs(data.month.billed)}</div>
             </div>
             <button
@@ -65,7 +65,7 @@ export default function BillsPage() {
               <div className="ng-fig text-[22px] text-[#FBBF24] mt-0.5">{rs(data.to_collect.amount)}</div>
             </button>
           </div>
-          <SearchBox value={find} onChange={setFind} label="Customer or bill number" />
+          <SearchBox value={find} onChange={setFind} label="Customer name or invoice number" />
           {shown.length ? (
             <List>
               {shown.map((b) => (
@@ -76,13 +76,13 @@ export default function BillsPage() {
                   title={b.customer_name}
                   sub={`${shortDay(b.date)} · ${b.bill_no}`}
                   right={rs(b.total)}
-                  under={b.cancelled ? "Cancelled" : b.balance <= 0 ? "Paid" : b.balance < b.total ? `${rs(b.balance)} left` : "Unpaid"}
+                  under={b.cancelled ? "Cancelled" : b.balance <= 0 ? "Paid" : b.balance < b.total ? `${rs(b.balance)} due` : "Unpaid"}
                   tone={b.cancelled ? "muted" : b.balance > 0 ? "due" : "good"}
                 />
               ))}
             </List>
           ) : (
-            <p className="px-1 text-[15px] text-[#9CAAA4]">{unpaid && !find ? "Every bill is paid." : "No bill matches."}</p>
+            <p className="px-1 text-[15px] text-[#9CAAA4]">{unpaid && !find ? "No unpaid invoices." : "No matching invoices."}</p>
           )}
         </>
       )}

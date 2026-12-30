@@ -13,7 +13,7 @@ from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.doctype.customer_order.customer_order import CONFIRMED
-from netgainz.net_gainz.operations import bills, goods, orders, packs, purchases, returns
+from netgainz.net_gainz.operations import bills, goods, orders, packs, payments, purchases, returns
 from netgainz.net_gainz.operations.bookings import EPSILON, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -236,7 +236,7 @@ def _open(name) -> frappe._dict:
 	"""The customer's own record, if this login may see them."""
 	doc = frappe.db.get_value("Customer", name, ["name", "customer_name", "gstin", "mobile_no"], as_dict=True)
 	if not doc:
-		frappe.throw("That customer does not exist.")
+		frappe.throw("Customer not found.")
 	m = frappe.db.get_value("Member", {"customer": name}, ["name", "full_name", "phone"], as_dict=True)
 	if m:
 		branch_mod.assert_can_see("Member", m.name)
@@ -263,28 +263,28 @@ def save_party(
 	elif kind == "customer":
 		bills._desk()
 	else:
-		frappe.throw("Say whether this is a customer or a supplier.")
+		frappe.throw("Select customer or supplier.")
 	doctype, label = kind.title(), f"{kind}_name"
 	party_name = " ".join((party_name or "").split())
 	if not party_name:
-		frappe.throw("Type a name.")
+		frappe.throw("Enter a name.")
 	if _is_walk_in(party_name) or (kind == "customer" and name and _is_walk_in(_name_of(name))):
-		frappe.throw("Walk-in is for anyone who does not give a name. It has no details to save.")
+		frappe.throw("Details cannot be saved for a walk-in customer. Enter the customer's name.")
 	if kind == "customer" and name and frappe.db.exists("Member", {"customer": name}):
-		frappe.throw(f"{party_name} is a member. Change their details on their member page.")
+		frappe.throw(f"{party_name} is a member. Edit the details on the member page.")
 	same = frappe.db.get_value(doctype, {label: party_name, "disabled": 0, "name": ["!=", name or ""]})
 	if same:
-		frappe.throw(f"{party_name} is already in your list.")
+		frappe.throw(f"{party_name} already exists.")
 	if name and not frappe.db.exists(doctype, name):
-		frappe.throw(f"That {kind} does not exist.")
+		frappe.throw(f"{doctype} not found.")
 
 	gstin = (gstin or "").replace(" ", "").upper()
 	line, city, pincode = ((v or "").strip() for v in (line, city, pincode))
 	state = _state(kind, gstin, pincode)
 	if any((line, city, pincode)) and not all((line, city, pincode)):
-		frappe.throw("Fill in the address, city and PIN code, or leave all three empty.")
+		frappe.throw("Enter the address, city and PIN code, or leave all three blank.")
 	if gstin and kind == "customer" and not line:
-		frappe.throw("Add the address, city and PIN code. A bill to a GST number has to show them.")
+		frappe.throw("Enter the address, city and PIN code. They are required on an invoice with a GSTIN.")
 	if pincode and state:
 		orders._check_pincode(pincode, state)
 
@@ -320,9 +320,7 @@ def _state(kind, gstin, pincode) -> str | None:
 	if gstin:
 		state = next((s for s, number in STATE_NUMBERS.items() if number == gstin[:2]), None)
 		if len(gstin) != 15 or not state:
-			frappe.throw(
-				"That GST number is not right. It has 15 letters and digits, starting with the state."
-			)
+			frappe.throw("Invalid GSTIN. It must have 15 characters and start with the state code.")
 		return state
 	if not pincode:
 		return None
@@ -332,27 +330,27 @@ def _state(kind, gstin, pincode) -> str | None:
 		if home:
 			return next((s for s, number in STATE_NUMBERS.items() if number == home[:2]), None)
 	if not (pincode.isdigit() and len(pincode) == 6):
-		frappe.throw("A PIN code has 6 digits.")
+		frappe.throw("Enter a 6-digit PIN code.")
 	first = int(pincode[:3])
 	for state, spans in STATE_PINCODE_MAPPING.items():
 		for low, high in spans if isinstance(spans[0], tuple | list) else (spans,):
 			if low <= first <= high:
 				return state
-	frappe.throw(f"PIN code {pincode} is not one we know. Check it.")
+	frappe.throw(f"PIN code {pincode} is not valid.")
 
 
 @frappe.whitelist(methods=["POST"])
 @once
-def collect(customer, amount, payment_mode="Cash") -> dict:
+def collect(customer, amount, payment_mode="Cash", paid_on=None, reference=None) -> dict:
 	"""Money from a customer, set against their oldest unpaid bill first."""
 	company = orders._ready()
 	amount = flt(amount, 2)
 	if amount <= 0:
-		frappe.throw("How much was collected? It must be more than zero.")
+		frappe.throw("Enter an amount greater than zero.")
 	payment_mode = _payment_mode(payment_mode)
-	who = _open(customer).customer_name
-	if _is_walk_in(who):
-		frappe.throw("Many people share this name. Collect on the booking itself.")
+	paid_on, reference = payments.paid_day(paid_on, company), payments.reference_of(reference)
+	if _is_walk_in(_open(customer).customer_name):
+		frappe.throw("This walk-in record is shared. Receive the payment on the invoice or booking.")
 	seen = [r.name for r in _sales(customer) if r.balance > EPSILON]
 	rows = (
 		frappe.db.sql(
@@ -367,7 +365,7 @@ def collect(customer, amount, payment_mode="Cash") -> dict:
 	)
 	owed = flt(sum(flt(r.outstanding_amount) for r in rows), 2)
 	if amount > owed + EPSILON:
-		frappe.throw(f"Only {owed:,.2f} is owed by {who}.")
+		payments.too_much(owed)
 	save_point = "collect_customer"
 	frappe.db.savepoint(save_point)
 	try:
@@ -379,9 +377,25 @@ def collect(customer, amount, payment_mode="Cash") -> dict:
 				membership = billing._membership_for_invoice(row)
 				if membership:
 					# Its own way in, which also brings the member's status up to date.
-					billing.record_payment(membership, part, payment_mode, today(), sales_invoice=row.name)
+					billing.record_payment(
+						membership,
+						part,
+						payment_mode,
+						paid_on,
+						sales_invoice=row.name,
+						reference_no=reference,
+					)
 				else:
-					orders._take("Sales Invoice", row.name, part, payment_mode, row.cost_center, company)
+					orders._take(
+						"Sales Invoice",
+						row.name,
+						part,
+						payment_mode,
+						row.cost_center,
+						company,
+						paid_on,
+						reference,
+					)
 				amount = flt(amount - part, 2)
 	except Exception:
 		frappe.db.rollback(save_point=save_point)

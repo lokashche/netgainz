@@ -384,14 +384,14 @@ def _booking_row(name) -> dict:
 def _payment_mode(payment_mode) -> str:
 	mode = (payment_mode or "Cash").strip()
 	if mode not in payment_modes.PAYMENT_MODES and not frappe.db.exists("Mode of Payment", mode):
-		frappe.throw(f"{mode} is not a way this business takes money. Use Cash, UPI, Card or Bank Transfer.")
+		frappe.throw(f"{mode} is not an accepted payment mode. Use Cash, UPI, Card or Bank Transfer.")
 	return mode
 
 
 def _company_or_throw() -> str:
 	company = _company()
 	if not company:
-		frappe.throw("No default Company is set. Create or set a Company in ERPNext first.")
+		frappe.throw("Your business is not set up yet. Contact your administrator.")
 	return company
 
 

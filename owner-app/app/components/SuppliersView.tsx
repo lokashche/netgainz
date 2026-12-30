@@ -39,7 +39,7 @@ export default function SuppliersView() {
       {!data && !error && <Loading />}
       {data && !all.length && (
         <Empty title="No suppliers yet" action={add}>
-          Save a supplier once, then pick the name when you add stock, equipment or an expense.
+          Add suppliers to select them for stock, equipment and expenses.
         </Empty>
       )}
       {all.length > 0 && (
@@ -52,14 +52,14 @@ export default function SuppliersView() {
                 href={`/suppliers/${encodeURIComponent(s.name)}`}
                 mark={s.supplier_name}
                 title={s.supplier_name}
-                sub={s.phone ?? (s.owed > 0 || s.spent ? undefined : "Nothing bought yet")}
+                sub={s.phone ?? (s.owed > 0 || s.spent ? undefined : "No purchases yet")}
                 right={s.owed > 0 ? rs(s.owed) : s.spent ? rs(s.spent) : undefined}
-                under={s.owed > 0 ? "to pay" : s.spent ? "spent" : undefined}
+                under={s.owed > 0 ? "Balance due" : s.spent ? "Total spent" : undefined}
                 tone={s.owed > 0 ? "due" : "muted"}
               />
             ))}
           </List>
-          {!shown.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No supplier matches.</p>}
+          {!shown.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No matching suppliers.</p>}
         </>
       )}
       {adding && (

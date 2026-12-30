@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "NetGainZ",
     short_name: "NetGainZ",
-    description: "Know what your business kept, not just what it took.",
+    description: "Sales, payments and accounts for your business.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

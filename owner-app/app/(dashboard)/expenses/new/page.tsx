@@ -6,6 +6,7 @@ import type { ExpenseCategory, ExpenseFrequency } from "@/lib/types";
 import { extractFrappeError } from "@/lib/frappe";
 import { todayString } from "@/lib/slots";
 import LinkFieldPicker, { type LinkFieldOption } from "@/app/components/LinkFieldPicker";
+import PayModes from "@/app/components/PayModes";
 import BranchSelect from "@/app/components/BranchSelect";
 import { SupplierPick } from "@/app/components/PersonPick";
 
@@ -37,6 +38,7 @@ export default function NewExpensePage() {
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [vendor, setVendor] = useState("");
+  const [mode, setMode] = useState<string | null>(null);
   const [is_recurring, setIsRecurring] = useState(false);
   const [frequency, setFrequency] = useState<ExpenseFrequency>("Monthly");
   const [notes, setNotes] = useState("");
@@ -46,6 +48,7 @@ export default function NewExpensePage() {
 
   async function handleSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!mode) return setError("Select a payment mode.");
     setSubmitting(true);
     setError(null);
 
@@ -53,6 +56,7 @@ export default function NewExpensePage() {
       date,
       category,
       amount: parseFloat(amount),
+      payment_mode: mode,
       is_recurring: is_recurring ? 1 : 0,
     };
     if (vendor) payload.vendor = vendor;
@@ -69,7 +73,7 @@ export default function NewExpensePage() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(extractFrappeError(body) ?? `Error ${res.status}`);
+        setError(extractFrappeError(body) ?? "The expense could not be saved. Try again.");
         setSubmitting(false);
         return;
       }
@@ -77,8 +81,8 @@ export default function NewExpensePage() {
       const body = await res.json() as { data?: { name?: string } };
       const name = body?.data?.name;
       router.push(name ? `/expenses/${name}` : "/expenses");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unexpected error");
+    } catch {
+      setError("The expense could not be saved. Try again.");
       setSubmitting(false);
     }
   }
@@ -87,9 +91,9 @@ export default function NewExpensePage() {
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
         <a href="/expenses" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
-          ← Back to Expenses
+          ← Expenses
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDEA]">Add Expense</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Add expense</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-[#131A17] rounded-xl border border-[#232D28] p-6 sm:p-8 space-y-5">
@@ -130,7 +134,7 @@ export default function NewExpensePage() {
         </div>
 
         {/* Branch — which location spent this (Stage 10.2) */}
-        <BranchSelect value={branch} onChange={setBranch} hint="Which location this expense belongs to." />
+        <BranchSelect value={branch} onChange={setBranch} />
 
         {/* Amount + Vendor */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -150,9 +154,17 @@ export default function NewExpensePage() {
             />
           </div>
           <div>
-            <SupplierPick label="Vendor / Payee" value={vendor} onChange={setVendor} placeholder="e.g. MSEB, Landlord" />
+            <SupplierPick label="Supplier or payee" value={vendor} onChange={setVendor} placeholder="e.g. Electricity board, landlord" />
           </div>
         </div>
+
+        <PayModes
+          mode={mode}
+          onChange={(m) => {
+            setMode(m);
+            setError(null);
+          }}
+        />
 
         {/* Recurring checkbox */}
         <div className="flex items-center gap-3">
@@ -203,7 +215,7 @@ export default function NewExpensePage() {
             disabled={submitting}
             className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
-            {submitting ? "Saving…" : "Save Expense"}
+            {submitting ? "Saving…" : "Save expense"}
           </button>
           <a
             href="/expenses"

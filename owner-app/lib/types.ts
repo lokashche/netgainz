@@ -906,6 +906,7 @@ export type GymExpense = {
   date?: string;
   category?: string;   // Link to Expense Category name
   amount?: number;
+  payment_mode?: string;
   vendor?: string;
   is_recurring: 0 | 1;
   frequency?: ExpenseFrequency | '';

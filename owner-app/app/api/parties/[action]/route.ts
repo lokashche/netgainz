@@ -17,6 +17,8 @@ const READS: Record<string, [string, string?]> = {
 const ACTIONS: Record<string, string> = {
   collect: "parties.collect",
   pay: "purchases.pay",
+  "cancel-bill": "purchases.cancel_bill",
+  reverse: "payments.reverse",
   count: "goods.set_count",
   save: "parties.save_party",
 };

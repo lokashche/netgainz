@@ -15,13 +15,13 @@ class GoodsItem(Document):
 	def validate(self):
 		self.goods_name = (self.goods_name or "").strip()
 		if not self.goods_name:
-			frappe.throw("Give the item a name.")
+			frappe.throw("Enter an item name.")
 		if flt(self.sell_price) < 0:
-			frappe.throw("The selling price cannot be less than zero.")
+			frappe.throw("The selling price cannot be negative.")
 		self.gst_rate = flt(self.gst_rate)
 		rates = billable_tax_rates()
 		if self.gst_rate not in rates and (self.gst_rate or rates):
-			allowed = ", ".join(f"{rate:g}" for rate in rates) or "0"
+			allowed = ", ".join(f"{rate:g}%" for rate in rates) or "0%"
 			frappe.throw(
-				f"This business can bill GST at {allowed} percent. {self.gst_rate:g} is not one of them."
+				f"A GST rate of {self.gst_rate:g}% is not set up for this business. Available rates: {allowed}."
 			)

@@ -115,12 +115,12 @@ export default async function ExpensesPage({
         <Title action={total > 0 && add}>Expenses</Title>
         {total === 0 ? (
           <Empty title="No expenses yet" action={add}>
-            Rent, salaries, power and transport. Goods you buy go under Purchases.
+            Record rent, salaries, electricity and transport here. Record stock purchases in Purchases.
           </Empty>
         ) : (
           <>
             <div className="ng-card p-4 flex items-baseline justify-between gap-3">
-              <span className="text-[15px] text-[#9CAAA4]">Spent so far</span>
+              <span className="text-[15px] text-[#9CAAA4]">Total expenses</span>
               <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(totalAmount)}</span>
             </div>
             <List>

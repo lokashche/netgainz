@@ -52,7 +52,7 @@ class Expense(Document):
 			return
 		if not frappe.db.exists("Booking Channel", self.payment_mode):
 			frappe.throw(
-				f"{self.payment_mode} is not a way this business pays. "
+				f"{self.payment_mode} is not an accepted payment mode. "
 				f"Use one of: {', '.join(payment_modes.PAYMENT_MODES)}."
 			)
 

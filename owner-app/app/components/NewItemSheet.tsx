@@ -37,9 +37,9 @@ export default function NewItemSheet({
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!name.trim()) return setError("What is it called?");
-    if (!(Number(price) > 0)) return setError("What does one cost the customer?");
-    if (counted && Number(count) > 0 && !(Number(cost) > 0)) return setError("What did one cost you?");
+    if (!name.trim()) return setError("Enter an item name.");
+    if (!(Number(price) > 0)) return setError("Enter a selling price.");
+    if (counted && Number(count) > 0 && !(Number(cost) > 0)) return setError("Enter a cost price.");
     setBusy(true);
     setError(null);
     const res = await call<{ name: string }>("/api/goods", {
@@ -58,8 +58,8 @@ export default function NewItemSheet({
   return (
     <Sheet
       open
-      title={counted ? "Add an item" : "Something else"}
-      subtitle={counted ? "Goods already on your shelves." : "Work, transport, or an item you don't count in stock."}
+      title={counted ? "Add item" : "Add service or other item"}
+      subtitle={counted ? "For stock you already have." : "For services, transport or items not tracked in stock."}
       onClose={onClose}
       error={error}
       footer={
@@ -69,29 +69,29 @@ export default function NewItemSheet({
           onClick={save}
           className="ng-btn ng-btn-primary w-full !min-h-[48px] text-[15px]"
         >
-          {busy ? "Saving…" : (counted ? "Add to stock" : "Add to the bill")}
+          {busy ? "Saving…" : (counted ? "Save item" : "Add item")}
         </button>
       }
     >
       <div className="flex flex-col gap-4" onChange={() => setError(null)}>
         <label>
-          <span className="ng-label">What it is</span>
+          <span className="ng-label">Item name</span>
           <input
             className="ng-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={counted ? "Name or code" : "Stage setup"}
+            placeholder={counted ? "Name or code" : "e.g. Stage setup"}
             autoComplete="off"
           />
         </label>
         {counted && <PhotoPick picture={photo} onPick={setPhoto} onRemove={() => setPhoto(null)} />}
         <div className="grid grid-cols-2 gap-3">
           <label>
-            <span className="ng-label">Price, before GST</span>
+            <span className="ng-label">Selling price, before GST</span>
             <NumInput value={price} onChange={setPrice} />
           </label>
           <label>
-            <span className="ng-label">HSN or SAC code</span>
+            <span className="ng-label">HSN/SAC code</span>
             <input
               className="ng-input ng-fig"
               inputMode="numeric"
@@ -105,16 +105,16 @@ export default function NewItemSheet({
           <>
             <div className="grid grid-cols-2 gap-3">
               <label>
-                <span className="ng-label">How many you have</span>
+                <span className="ng-label">Opening stock</span>
                 <NumInput value={count} onChange={setCount} />
               </label>
               <label>
-                <span className="ng-label">One cost you</span>
+                <span className="ng-label">Cost price per unit</span>
                 <NumInput value={cost} onChange={setCost} />
               </label>
             </div>
             <Choices
-              label="Counted in"
+              label="Unit"
               items={[
                 { key: "Nos", label: "Pieces" },
                 { key: "Set", label: "Sets" },
@@ -125,7 +125,7 @@ export default function NewItemSheet({
           </>
         )}
         <div>
-          <span className="ng-label">GST</span>
+          <span className="ng-label">GST rate</span>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="GST rate">
             {rates.map((r) => (
               <button

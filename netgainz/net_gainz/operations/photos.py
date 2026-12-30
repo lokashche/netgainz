@@ -26,13 +26,13 @@ def save(doctype, name, field, data, side, see_through=False) -> str:
 	except (binascii.Error, ValueError):
 		raw = b""
 	if not raw:
-		frappe.throw("That picture could not be read. Try another one.")
+		frappe.throw("The image could not be read. Select another image.")
 	if len(raw) > LIMIT:
-		frappe.throw("That picture is too large. Choose one under 8 MB.")
+		frappe.throw("The image is too large. Select an image under 8 MB.")
 	try:
 		picture = Image.open(io.BytesIO(raw), formats=KINDS)
 		if picture.width * picture.height > 50_000_000:
-			frappe.throw("That picture is too large. Choose a smaller one.")
+			frappe.throw("The image is too large. Select a smaller image.")
 		picture = ImageOps.exif_transpose(picture)
 		picture.thumbnail((side, side))
 		out = io.BytesIO()
@@ -44,7 +44,7 @@ def save(doctype, name, field, data, side, see_through=False) -> str:
 			paper.paste(clear, mask=clear.getchannel("A"))
 			paper.save(out, "JPEG", quality=82, optimize=True)
 	except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError):
-		frappe.throw("That file is not a picture we can use. Choose a photo (JPG or PNG).")
+		frappe.throw("This file cannot be used. Select a JPG or PNG image.")
 
 	clear_old(doctype, name, field)
 	return (

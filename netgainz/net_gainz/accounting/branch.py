@@ -178,7 +178,7 @@ def assert_can_see(doctype, name) -> None:
 	if not name or not is_branch_limited():
 		return
 	if not frappe.has_permission(doctype, "read", doc=name):
-		frappe.throw(f"This {doctype.lower()} belongs to another branch.", frappe.PermissionError)
+		frappe.throw("This record belongs to another branch.", frappe.PermissionError)
 
 
 def filter_by_branch(filters, branches, field="branch"):

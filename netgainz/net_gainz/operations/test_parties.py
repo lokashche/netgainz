@@ -43,8 +43,8 @@ class TestParties(OrderCase):
 		self._bill()
 		first, second = self._sell(qty=1), self._sell(qty=1)
 		name = self._customer()["name"]
-		self._refused("Only 7,080.00 is owed", parties.collect, name, 7081)
-		self._refused("more than zero", parties.collect, name, 0)
+		self._refused("balance due of ₹7,080.00", parties.collect, name, 7081)
+		self._refused("greater than zero", parties.collect, name, 0)
 		self.assertEqual(parties.collect(name, 4000, "UPI")["owed"], 3080)
 		self.assertEqual(orders.get_order(first["name"])["balance"], 0)
 		paid = orders.get_order(second["name"])
@@ -53,10 +53,10 @@ class TestParties(OrderCase):
 
 	def test_a_walk_in_neither_owes_nor_lends_a_gst_number(self):
 		self._bill()
-		self._refused("Who will pay the rest", self._sell, who=orders.WALK_IN, paid=100)
+		self._refused("must be paid in full", self._sell, who=orders.WALK_IN, paid=100)
 		self.assertEqual(self._sell(who=orders.WALK_IN, paid_in_full=1)["balance"], 0)
 		self._refused(
-			"Type the customer's name",
+			"Enter the customer's name",
 			self._sell,
 			who=orders.WALK_IN,
 			paid_in_full=1,
@@ -76,10 +76,10 @@ class TestParties(OrderCase):
 		paper = bills.bill_html(self._sell()["name"])
 		for text in (gstin, "1 Old Street", "600017"):
 			self.assertIn(text, paper)
-		self._refused("already in your list", parties.save_party, "customer", self.who.upper())
+		self._refused("already exists", parties.save_party, "customer", self.who.upper())
 		self._refused("address, city and PIN", parties.save_party, "customer", "PTYT X", gstin=gstin)
-		self._refused("leave all three empty", parties.save_party, "customer", "PTYT X", city="Chennai")
-		self._refused("Walk-in is for", parties.save_party, "customer", orders.WALK_IN, phone="1")
+		self._refused("leave all three blank", parties.save_party, "customer", "PTYT X", city="Chennai")
+		self._refused("for a walk-in customer", parties.save_party, "customer", orders.WALK_IN, phone="1")
 		self.assertEqual(parties.customer(saved["name"])["address"], where)
 
 	def test_correcting_a_customer_leaves_bills_already_made_alone(self):
@@ -142,7 +142,7 @@ class TestParties(OrderCase):
 			self.assertEqual(parties.collect(name, 1000, request_id=tap)["owed"], 2540)
 		# A refused try is not remembered: put right, the same form can be sent again.
 		other = frappe.generate_hash(length=12)
-		self._refused("only 9 free", self._sell, qty=99, request_id=other)
+		self._refused("only 9 available", self._sell, qty=99, request_id=other)
 		self.assertEqual(self._sell(qty=1, request_id=other)["status"], "Delivered")
 
 	# ---- suppliers --------------------------------------------------------- #
@@ -157,7 +157,7 @@ class TestParties(OrderCase):
 		expenses = frappe.db.count("Expense")
 		listed = next(s for s in purchases.overview()["suppliers"] if s["name"] == self.supplier)
 		self.assertEqual((listed["owed"], listed["due_date"]), (3540, str(add_days(today(), 3))))
-		self._refused("Only 3,540.00 is owed", purchases.pay, self.supplier, 3541)
+		self._refused("balance due of ₹3,540.00", purchases.pay, self.supplier, 3541)
 		self.assertEqual(purchases.pay(self.supplier, 1500)["owed"], 2040)
 		self.assertEqual(purchases.get_bill(soon["bill"])["balance"], 0, "the one due first is paid first")
 		self.assertEqual(purchases.get_bill(late["bill"])["balance"], 2040)
@@ -183,7 +183,7 @@ class TestParties(OrderCase):
 		]
 		hsn = frappe.db.get_value("Goods Item", self.backdrop, "gst_hsn_code")
 		shared = {"gst_rate": 18, "gst_hsn_code": hsn}
-		self._refused("at two prices", purchases.add_bill, self.supplier, rows, "P", None, None, shared)
+		self._refused("at two cost prices", purchases.add_bill, self.supplier, rows, "P", None, None, shared)
 		pack = f"PTYT Packing {self.tag}"
 		rows[0]["sell_price"] = 900
 		rows[1] = {"goods_item": pack, "qty": 1, "unit_cost": 165, "not_for_sale": 1}
@@ -194,7 +194,7 @@ class TestParties(OrderCase):
 
 	# ---- counting ---------------------------------------------------------- #
 	def test_what_is_already_on_the_shelf_can_be_counted_in_and_corrected(self):
-		self._refused("What did one cost", goods.set_count, self.backdrop, 5)
+		self._refused("Enter the cost price", goods.set_count, self.backdrop, 5)
 		self.assertEqual(goods.set_count(self.backdrop, 5, 2000)["on_hand"], 5)
 		self.assertEqual(self._level().value, 10000)
 		sale = self._sell(qty=1, paid_in_full=1)

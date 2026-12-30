@@ -41,7 +41,16 @@ export type OrderRow = {
 
 export type OrderList = { orders: OrderRow[]; to_deliver: number; to_collect: number };
 
-export type Payment = { date: string; mode: string | null; amount: number };
+/** Credit set against a bill has no ``name``: there is no payment to reverse. */
+export type Payment = {
+  name?: string;
+  date: string;
+  mode: string | null;
+  amount: number;
+  reference?: string | null;
+  reversed?: boolean;
+  reason?: string | null;
+};
 
 export type Order = {
   name: string;
@@ -171,7 +180,7 @@ export async function call<T>(
     );
     const json = await res.json().catch(() => null);
     if (res.ok) return { data: json as T };
-    return { error: extractFrappeError(json ?? {}) ?? `Something went wrong (${res.status}).` };
+    return { error: extractFrappeError(json ?? {}) ?? `The request could not be completed (${res.status}). Try again.` };
   } catch {
     return { error: "Could not reach the server. Check the connection and try again." };
   }

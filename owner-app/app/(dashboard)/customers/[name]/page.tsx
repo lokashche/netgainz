@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import MoneySheet from "@/app/components/MoneySheet";
 import PayModes from "@/app/components/PayModes";
+import PayReference from "@/app/components/PayReference";
 import Sheet from "@/app/components/Sheet";
 import PartySheet from "@/app/components/PartySheet";
 import { Back, BottomBar, List, ListRow, Loading, Mark, Problem } from "@/app/components/kit";
@@ -16,15 +17,21 @@ import type { Customer } from "@/lib/parties";
 
 function GiveBackSheet({ data, onClose, onDone }: { data: Customer; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
   const [tap] = useState(newTap);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!mode) return setError("Giving it back by cash, UPI, card or bank? Pick one.");
+    if (!mode) return setError("Select a payment mode for the refund.");
     setBusy(true);
     setError(null);
-    const res = await call("/api/bills/give-back", { customer: data.name, payment_mode: mode, request_id: tap });
+    const res = await call("/api/bills/give-back", {
+      customer: data.name,
+      payment_mode: mode,
+      reference: mode === "Cash" ? "" : reference,
+      request_id: tap,
+    });
     setBusy(false);
     if (res.error) setError(res.error);
     else onDone();
@@ -33,23 +40,26 @@ function GiveBackSheet({ data, onClose, onDone }: { data: Customer; onClose: () 
   return (
     <Sheet
       open
-      title={`Give ${rs(data.credit)} back`}
-      subtitle="This records what you gave; it does not move money."
+      title={`Refund ${rs(data.credit)}`}
+      subtitle="This only records the refund. No money is transferred."
       onClose={onClose}
       error={error}
       footer={
         <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary w-full !min-h-[52px] !text-base">
-          {busy ? "Saving…" : `Give back ${rs(data.credit)}`}
+          {busy ? "Saving…" : `Record refund · ${rs(data.credit)}`}
         </button>
       }
     >
-      <PayModes
-        mode={mode}
-        onChange={(m) => {
-          setMode(m);
-          setError(null);
-        }}
-      />
+      <div className="flex flex-col gap-4">
+        <PayModes
+          mode={mode}
+          onChange={(m) => {
+            setMode(m);
+            setError(null);
+          }}
+        />
+        <PayReference mode={mode} value={reference} onChange={setReference} />
+      </div>
     </Sheet>
   );
 }
@@ -86,7 +96,7 @@ export default function CustomerPage() {
         <Mark name={data.customer_name} size={56} />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-medium text-[#E6EDEA] leading-tight">{data.customer_name}</h1>
-          {data.gstin && <p className="text-sm text-[#9CAAA4] ng-fig">GST {data.gstin}</p>}
+          {data.gstin && <p className="text-sm text-[#9CAAA4] ng-fig">GSTIN {data.gstin}</p>}
           {data.address.line && (
             <p className="text-sm text-[#9CAAA4]">
               {data.address.line}, {data.address.city} {data.address.pincode}
@@ -119,11 +129,11 @@ export default function CustomerPage() {
       )}
       <section className="ng-hero p-5 grid grid-cols-2 gap-4">
         <div>
-          <div className="text-sm text-[#9CAAA4]">Owes you</div>
+          <div className="text-sm text-[#9CAAA4]">Balance due</div>
           <div className={`ng-fig text-[28px] leading-tight ${data.owed > 0 ? "text-[#FBBF24]" : "text-[#34D399]"}`}>{rs(data.owed)}</div>
         </div>
         <div>
-          <div className="text-sm text-[#9CAAA4]">Bought so far</div>
+          <div className="text-sm text-[#9CAAA4]">Total sales</div>
           <div className="ng-fig text-[28px] leading-tight text-[#E6EDEA]">{rs(data.billed)}</div>
         </div>
       </section>
@@ -131,11 +141,11 @@ export default function CustomerPage() {
       {data.credit > 0 && (
         <div className="ng-card p-4 flex items-center justify-between gap-3">
           <span className="text-[15px] text-[#C9D5CF]">
-            You hold <span className="ng-fig text-[#E6EDEA]">{rs(data.credit)}</span> of theirs, for their next bill.
+            Credit balance: <span className="ng-fig text-[#E6EDEA]">{rs(data.credit)}</span>
           </span>
           {data.is_owner && (
             <button type="button" className="ng-btn ng-btn-secondary shrink-0" onClick={() => setGiving(true)}>
-              Give it back
+              Refund
             </button>
           )}
         </div>
@@ -143,16 +153,16 @@ export default function CustomerPage() {
 
       {data.orders.length > 0 && (
         <section className="flex flex-col gap-2.5">
-          <h2 className="text-[17px] font-medium text-[#E6EDEA] px-1">To deliver</h2>
+          <h2 className="text-[17px] font-medium text-[#E6EDEA] px-1">Pending orders</h2>
           <List>
             {data.orders.map((o) => (
               <ListRow
                 key={o.name}
                 href={`/bills/${encodeURIComponent(o.name)}`}
                 title={o.items_text}
-                sub={`Needed ${day(o.promised_on)}`}
+                sub={`Delivery date ${day(o.promised_on)}`}
                 right={rs(o.total)}
-                under={o.paid > 0 ? `${rs(o.paid)} advance` : undefined}
+                under={o.paid > 0 ? `${rs(o.paid)} advance received` : undefined}
               />
             ))}
           </List>
@@ -160,7 +170,7 @@ export default function CustomerPage() {
       )}
 
       <section className="flex flex-col gap-2.5">
-        <h2 className="text-[17px] font-medium text-[#E6EDEA] px-1">Bills</h2>
+        <h2 className="text-[17px] font-medium text-[#E6EDEA] px-1">Invoices</h2>
         {data.bills.length ? (
           <List>
             {data.bills.map((b) => (
@@ -170,20 +180,20 @@ export default function CustomerPage() {
                 title={b.what ?? day(b.date)}
                 sub={b.what ? `${day(b.date)} · ${b.bill_no}` : b.bill_no}
                 right={rs(b.total)}
-                under={b.balance <= 0 ? "Paid" : `${rs(b.balance)} left`}
+                under={b.balance <= 0 ? "Paid" : `${rs(b.balance)} due`}
                 tone={b.balance > 0 ? "due" : "good"}
               />
             ))}
           </List>
         ) : (
-          <p className="px-1 text-[15px] text-[#9CAAA4]">No bills yet.</p>
+          <p className="px-1 text-[15px] text-[#9CAAA4]">No invoices yet.</p>
         )}
       </section>
 
       {data.owed > 0 && !data.walk_in && (
         <BottomBar>
           <button type="button" className="ng-btn ng-btn-primary !min-h-[52px] !text-base" onClick={() => setCollecting(true)}>
-            Collect payment
+            Receive payment
           </button>
         </BottomBar>
       )}
@@ -204,23 +214,23 @@ export default function CustomerPage() {
           onClose={closeGive}
           onDone={() => {
             setGiving(false);
-            setNote(`${rs(data.credit)} given back.`);
+            setNote(`${rs(data.credit)} refunded.`);
             void load();
           }}
         />
       )}
       {collecting && (
         <MoneySheet
-          title={`From ${data.customer_name}`}
-          note={`${rs(data.owed)} is owed. The oldest bill is cleared first.`}
+          title={`Payment from ${data.customer_name}`}
+          note={`Balance due: ${rs(data.owed)}. The payment is applied to the oldest invoice first.`}
           owed={data.owed}
-          verb="Collect"
+          verb="Receive payment"
           path="/api/parties/collect"
           body={{ customer: data.name }}
           onClose={close}
           onDone={(amount) => {
             setCollecting(false);
-            setNote(`${rs(amount)} collected.`);
+            setNote(`${rs(amount)} received.`);
             void load();
           }}
         />

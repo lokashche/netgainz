@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import PayModes from "@/app/components/PayModes";
+import PayReference from "@/app/components/PayReference";
 import Sheet from "@/app/components/Sheet";
 import { Choices, Mark, Sum } from "@/app/components/kit";
 import { call, newTap, photoUrl, rs, units, WALK_IN, type Order } from "@/lib/orders";
@@ -22,6 +23,8 @@ export default function TakeBackSheet({
   const [back, setBack] = useState<Record<string, number>>({});
   const [money, setMoney] = useState<"back" | "keep">("back");
   const [mode, setMode] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
+  const [reason, setReason] = useState("");
   const [tap] = useState(newTap);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +40,9 @@ export default function TakeBackSheet({
   const walkIn = order.customer_name === WALK_IN;
 
   async function save() {
-    if (!(worth > 0)) return setError("How many came back? Add at least one.");
-    if (over > 0 && money === "back" && !mode) return setError("Giving it back by cash, UPI, card or bank? Pick one.");
+    if (!(worth > 0)) return setError("Enter the quantity returned for at least one item.");
+    if (over > 0 && money === "back" && !mode) return setError("Select a payment mode for the refund.");
+    if (!reason.trim()) return setError(whole ? "Enter the reason for cancelling." : "Enter the reason for the return.");
     setBusy(true);
     setError(null);
     const res = await call<Order>("/api/bills/take-back", {
@@ -46,6 +50,8 @@ export default function TakeBackSheet({
       items: whole ? null : lines.filter((l) => count(l) > 0).map((l) => ({ line: l.line, qty: count(l) })),
       money: over > 0 ? money : "back",
       payment_mode: mode ?? "Cash",
+      reference: over > 0 && money === "back" && mode !== "Cash" ? reference : "",
+      reason,
       request_id: tap,
     });
     setBusy(false);
@@ -57,17 +63,17 @@ export default function TakeBackSheet({
   return (
     <Sheet
       open
-      title={whole ? "Cancel this bill" : "Take goods back"}
+      title={whole ? "Cancel invoice" : "Sales return"}
       subtitle={
         whole
-          ? "Everything goes back to stock. The bill stays in your list, marked Cancelled."
-          : "They go back to stock, and the bill comes down."
+          ? "All items return to stock and a credit note is issued. The invoice stays in the list as Cancelled."
+          : "Returned items go back to stock and a credit note is issued."
       }
       onClose={onClose}
       error={error}
       footer={
         <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary w-full !min-h-[52px] !text-base">
-          {busy ? "Saving…" : whole ? "Cancel the bill" : worth > 0 ? `Take back · ${rs(worth)}` : "Take back"}
+          {busy ? "Saving…" : whole ? "Cancel invoice" : worth > 0 ? `Save return · ${rs(worth)}` : "Save return"}
         </button>
       }
     >
@@ -85,22 +91,22 @@ export default function TakeBackSheet({
                 <span className="flex-1 min-w-0">
                   <span className="block text-[15px] text-[#E6EDEA] leading-snug">{l.goods_item}</span>
                   <span className="block text-sm text-[#9CAAA4]">
-                    {whole ? units(l.left, l.unit) : `${units(l.left, l.unit)} on the bill`}
+                    {whole ? units(l.left, l.unit) : `${units(l.left, l.unit)} on the invoice`}
                   </span>
                 </span>
                 {!whole && (
                   <span className="flex items-center rounded-xl border border-[#4A5851] shrink-0">
-                    <button type="button" aria-label={`One less ${l.goods_item}`} disabled={n <= 0} className={`${step} text-[#C9D5CF]`} onClick={() => set(Math.max(0, n - 1))}>
+                    <button type="button" aria-label={`Decrease return quantity of ${l.goods_item}`} disabled={n <= 0} className={`${step} text-[#C9D5CF]`} onClick={() => set(Math.max(0, n - 1))}>
                       −
                     </button>
                     <input
-                      aria-label={`How many ${l.goods_item} came back`}
+                      aria-label={`Quantity of ${l.goods_item} returned`}
                       className="w-9 h-11 !bg-transparent text-center ng-fig text-base text-[#E6EDEA] focus:outline-none"
                       inputMode="numeric"
                       value={n}
                       onChange={(e) => set(Math.min(l.left, Number(e.target.value.replace(/\D/g, "")) || 0))}
                     />
-                    <button type="button" aria-label={`One more ${l.goods_item}`} disabled={n >= l.left} className={`${step} text-[#34D399]`} onClick={() => set(Math.min(l.left, n + 1))}>
+                    <button type="button" aria-label={`Increase return quantity of ${l.goods_item}`} disabled={n >= l.left} className={`${step} text-[#34D399]`} onClick={() => set(Math.min(l.left, n + 1))}>
                       +
                     </button>
                   </span>
@@ -111,16 +117,16 @@ export default function TakeBackSheet({
         </div>
         {worth > 0 && (
           <dl className="flex flex-col gap-2.5 border-t border-[#29352F] pt-4">
-            {cleared > 0 && <Sum label="Taken off what they owe" value={rs(cleared)} />}
-            {over > 0 && <Sum label="Already paid, so due to them" value={rs(over)} strong />}
+            {cleared > 0 && <Sum label="Adjusted against balance due" value={rs(cleared)} />}
+            {over > 0 && <Sum label="Refundable to customer" value={rs(over)} strong />}
           </dl>
         )}
         {over > 0 && !walkIn && (
           <Choices
-            label="The money"
+            label="Refund option"
             items={[
-              { key: "back", label: "Give it back" },
-              { key: "keep", label: "Keep for next bill" },
+              { key: "back", label: "Refund now" },
+              { key: "keep", label: "Keep as credit" },
             ]}
             on={money}
             onPick={(k) => {
@@ -138,6 +144,20 @@ export default function TakeBackSheet({
             }}
           />
         )}
+        {over > 0 && money === "back" && <PayReference mode={mode} value={reference} onChange={setReference} />}
+        <label>
+          <span className="ng-label">Reason</span>
+          <input
+            className="ng-input"
+            value={reason}
+            maxLength={500}
+            placeholder={whole ? "e.g. Entered by mistake" : "e.g. Damaged item"}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setError(null);
+            }}
+          />
+        </label>
       </div>
     </Sheet>
   );

@@ -248,9 +248,9 @@ def require_role(*roles: str) -> None:
 	permitted = set(roles) | {SYSTEM_MANAGER}
 	if permitted.isdisjoint(frappe.get_roles(user)):
 		frappe.throw(
-			"You do not have permission to do this. It is restricted to: " + ", ".join(sorted(roles)),
+			"You do not have permission to do this. Contact the business owner.",
 			frappe.PermissionError,
-			title="Not Permitted",
+			title="Not permitted",
 		)
 
 

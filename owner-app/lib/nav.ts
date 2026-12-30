@@ -99,7 +99,7 @@ export function buildNav(input: NavInput): Nav {
     const sales: NavItem = { href: "/bills", label: "Sales", also: ["/orders", "/customers"] };
     const purchases: NavItem = { href: "/purchases", label: "Purchases", also: ["/suppliers"] };
     const stock: NavItem = { href: "/goods", label: "Stock" };
-    const onBills: NavItem = { href: "/business", label: "Logo and bank" };
+    const onBills: NavItem = { href: "/business", label: "Invoice settings" };
     return {
       isTurf: false,
       hideSettings: true,
@@ -107,7 +107,7 @@ export function buildNav(input: NavInput): Nav {
       groups: [],
       tail: [onBills],
       tabs: [home, sales, purchases, stock],
-      action: { href: "/bills/new", label: "Bill" },
+      action: { href: "/bills/new", label: "Invoice" },
       drawer: [...people, expenses, onBills],
     };
   }

@@ -15,7 +15,7 @@ from frappe.utils import cint, flt, getdate, nowtime, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing, refunds
-from netgainz.net_gainz.operations import orders
+from netgainz.net_gainz.operations import orders, payments
 from netgainz.net_gainz.operations.bookings import EPSILON, _net_off, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -96,7 +96,7 @@ def kept_on(note) -> float:
 def credit_used_on(sales_invoice) -> list[dict]:
 	"""Credit from the customer's other bills that was set against this one."""
 	return frappe.db.sql(
-		"""SELECT je.posting_date AS date, 'Their credit' AS mode, bill.credit_in_account_currency AS amount
+		"""SELECT je.posting_date AS date, 'Customer credit' AS mode, bill.credit_in_account_currency AS amount
 		FROM `tabJournal Entry Account` bill
 		INNER JOIN `tabJournal Entry` je ON je.name = bill.parent
 		INNER JOIN `tabJournal Entry Account` other
@@ -145,7 +145,7 @@ def _wanted(si, items) -> dict[str, float]:
 	if items in (None, ""):
 		out = {line: qty for line, qty in left.items() if qty > 0}
 		if not out:
-			frappe.throw("Everything on this bill has already come back.")
+			frappe.throw("All items on this invoice have already been returned.")
 		return out
 	names = {row.name: row for row in si.items}
 	out = {}
@@ -154,17 +154,17 @@ def _wanted(si, items) -> dict[str, float]:
 		if not qty:
 			continue
 		if line not in names:
-			frappe.throw("That item is not on this bill.")
+			frappe.throw("This item is not on the invoice.")
 		row = names[line]
 		if qty < 0:
-			frappe.throw(f"{row.item_name}: how many came back? It must be more than zero.")
+			frappe.throw(f"{row.item_name}: enter a return quantity greater than zero.")
 		if cint(frappe.db.get_value("UOM", row.uom, "must_be_whole_number")) and qty != int(qty):
 			frappe.throw(f"{row.item_name}: the quantity must be a whole number.")
 		out[line] = out.get(line, 0.0) + qty
 		if out[line] > left[line]:
-			frappe.throw(f"{row.item_name}: only {left[line]:g} can come back on this bill.")
+			frappe.throw(f"{row.item_name}: only {left[line]:g} can be returned on this invoice.")
 	if not out:
-		frappe.throw("Say how many of which item came back.")
+		frappe.throw("Enter the quantity returned for at least one item.")
 	return out
 
 
@@ -194,7 +194,7 @@ def _credit_note(si, wanted, reason):
 	# later sale, and the value on the shelf, waiting to be worked out again.
 	note.posting_time = nowtime()
 	note.cost_center = si.cost_center
-	note.remarks = f"NetGainz: goods came back. {reason}".strip()
+	note.remarks = f"NetGainz: sales return. {reason}".strip()
 	note.insert()
 	note.submit()
 	return note
@@ -202,7 +202,7 @@ def _credit_note(si, wanted, reason):
 
 @frappe.whitelist(methods=["POST"])
 @once
-def take_back(order, items=None, money=BACK, payment_mode="Cash", reason=None) -> dict:
+def take_back(order, items=None, money=BACK, payment_mode="Cash", reason=None, reference=None) -> dict:
 	"""Owner: goods came back on a bill, or (without ``items``) the bill is cancelled.
 
 	``items`` is ``[{line, qty}]``. ``money`` says what happens to anything already paid
@@ -212,11 +212,11 @@ def take_back(order, items=None, money=BACK, payment_mode="Cash", reason=None) -
 	permissions.require_role(permissions.GYM_OWNER)
 	doc = orders._locked(order)
 	if not doc.sales_invoice:
-		frappe.throw("This order has no bill yet, so there is nothing to take back.")
+		frappe.throw("This order has no invoice, so a return cannot be recorded.")
 	if money not in (BACK, KEEP):
-		frappe.throw("Say whether the money goes back or is kept for their next bill.")
+		frappe.throw("Select whether to refund the amount or keep it as credit.")
 	if money == KEEP and doc.customer_name == orders.WALK_IN:
-		frappe.throw("A walk-in has no name to keep it under. Give the money back.")
+		frappe.throw("Credit cannot be kept for a walk-in customer. Refund the amount.")
 	payment_mode = _payment_mode(payment_mode)
 	si = frappe.get_doc("Sales Invoice", doc.sales_invoice, for_update=True)
 	wanted = _wanted(si, items)
@@ -230,9 +230,15 @@ def take_back(order, items=None, money=BACK, payment_mode="Cash", reason=None) -
 			_net_off(si.name, note.name, company)
 			payable, over = refunds._refundable_document(si.name, note.name)
 			if payable and payable != note.name:
-				frappe.throw("The books did not take this back cleanly, so nothing was changed.")
+				frappe.throw("The return could not be recorded in the accounts. No changes were saved.")
 			if payable and money == BACK:
-				refunds.pay_refund(payable, over, payment_mode, company=company)
+				refunds.pay_refund(
+					payable,
+					over,
+					payment_mode,
+					company=company,
+					reference_no=payments.reference_of(reference),
+				)
 			_clear_paise(si, company)
 	except Exception:
 		frappe.db.rollback(save_point=save_point)
@@ -253,7 +259,7 @@ def _clear_paise(si, company) -> None:
 			"voucher_type": "Journal Entry",
 			"company": company,
 			"posting_date": getdate(today()),
-			"user_remark": f"NetGainz: rounding on returned bill {si.name}",
+			"user_remark": f"NetGainz: rounding on returned invoice {si.name}",
 			"accounts": [
 				{
 					"account": si.debit_to,
@@ -295,10 +301,10 @@ def use_credit(order) -> dict:
 	company = orders._ready()
 	doc = orders._locked(order)
 	if not doc.sales_invoice:
-		frappe.throw("Make the bill first, then use their credit on it.")
+		frappe.throw("Create the invoice before applying credit.")
 	_lock_customer(doc.customer)
 	if credit_of(doc.customer) <= EPSILON:
-		frappe.throw(f"{doc.customer_name} has no credit left.")
+		frappe.throw(f"{doc.customer_name} has no credit balance.")
 	messages = len(frappe.local.message_log)
 	spend(doc.sales_invoice, company)
 	del frappe.local.message_log[messages:]
@@ -307,7 +313,7 @@ def use_credit(order) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @once
-def give_back(customer, payment_mode="Cash") -> dict:
+def give_back(customer, payment_mode="Cash", reference=None) -> dict:
 	"""Owner: hand a customer the credit held for them, all of it."""
 	company = orders._ready()
 	permissions.require_role(permissions.GYM_OWNER)
@@ -315,13 +321,19 @@ def give_back(customer, payment_mode="Cash") -> dict:
 	_lock_customer(customer)
 	held = _held_notes(customer)
 	if not held:
-		frappe.throw("There is no credit to give back.")
+		frappe.throw("There is no credit balance to refund.")
 	save_point = "give_back"
 	frappe.db.savepoint(save_point)
 	try:
 		with billing._as_engine():
 			for note in held:
-				refunds.pay_refund(note.name, -flt(note.outstanding_amount, 2), payment_mode, company=company)
+				refunds.pay_refund(
+					note.name,
+					-flt(note.outstanding_amount, 2),
+					payment_mode,
+					company=company,
+					reference_no=payments.reference_of(reference),
+				)
 	except Exception:
 		frappe.db.rollback(save_point=save_point)
 		raise

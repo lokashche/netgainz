@@ -56,6 +56,7 @@ export type SupplierBill = {
   days_left: number;
   total: number;
   balance: number;
+  cancelled: boolean;
 };
 export type SupplierRow = {
   /** Expenses that name them, for a business that does not enter supplier bills. */
@@ -83,6 +84,7 @@ export type SupplierBillPage = SupplierBill & {
   gst: number;
   items: { item: string; goods_item?: string; photo?: string | null; qty: number; unit: string; rate: number; amount: number }[];
   payments: Payment[];
+  cancel_reason: string | null;
 };
 
 export type Home = {
@@ -97,8 +99,8 @@ export type Home = {
 
 /** When a supplier has to be paid, in the owner's words. */
 export function dueText(daysLeft: number): string {
-  if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? "day" : "days"} late`;
-  if (daysLeft === 0) return "Pay today";
-  if (daysLeft === 1) return "Pay by tomorrow";
-  return `Pay in ${daysLeft} days`;
+  if (daysLeft < 0) return `Overdue by ${-daysLeft} ${daysLeft === -1 ? "day" : "days"}`;
+  if (daysLeft === 0) return "Due today";
+  if (daysLeft === 1) return "Due tomorrow";
+  return `Due in ${daysLeft} days`;
 }

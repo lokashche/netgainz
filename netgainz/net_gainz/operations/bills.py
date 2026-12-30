@@ -15,7 +15,7 @@ from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.doctype.customer_order.customer_order import DELIVERED
-from netgainz.net_gainz.operations import business, orders, returns
+from netgainz.net_gainz.operations import business, orders, payments, returns
 from netgainz.net_gainz.operations.bookings import EPSILON, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -39,6 +39,7 @@ def create_bill(
 	discount=0,
 	paid_in_full=0,
 	use_credit=0,
+	reference=None,
 ):
 	"""Record a sale and raise its invoice. ``paid`` is what the customer gave now;
 	``paid_in_full`` leaves working that out, to the paisa, to the books. ``use_credit``
@@ -50,17 +51,17 @@ def create_bill(
 			customer_name, items, phone=phone, gstin=gstin, address=address, discount=discount
 		)
 		if cint(use_credit) and customer_name != orders.WALK_IN:
-			return _bill_on_credit(order, flt(paid, 2), payment_mode, cint(paid_in_full))
+			return _bill_on_credit(order, flt(paid, 2), payment_mode, cint(paid_in_full), reference)
 		paid = order["balance"] if cint(paid_in_full) else flt(paid, 2)
 		if customer_name == orders.WALK_IN and paid < order["balance"] - EPSILON:
-			frappe.throw("Who will pay the rest? Type the customer's name to let them pay later.")
-		return orders.deliver(order["name"], paid, payment_mode)
+			frappe.throw("Select a customer. A walk-in sale must be paid in full.")
+		return orders.deliver(order["name"], paid, payment_mode, reference)
 	except Exception:
 		frappe.db.rollback(save_point=save_point)
 		raise
 
 
-def _bill_on_credit(order, paid, payment_mode, in_full) -> dict:
+def _bill_on_credit(order, paid, payment_mode, in_full, reference=None) -> dict:
 	company = orders._ready()
 	returns._lock_customer(order["customer"])
 	bill = orders.deliver(order["name"], 0, payment_mode)
@@ -71,25 +72,33 @@ def _bill_on_credit(order, paid, payment_mode, in_full) -> dict:
 	if in_full:
 		paid = left
 	if paid > left + EPSILON:
-		frappe.throw(f"Only {left:,.2f} is left to pay after their credit.")
+		payments.too_much(left, " after credit")
 	if paid > EPSILON:
 		center = frappe.db.get_value("Sales Invoice", bill["bill_no"], "cost_center")
 		with billing._as_engine():
-			orders._take("Sales Invoice", bill["bill_no"], paid, _payment_mode(payment_mode), center, company)
+			orders._take(
+				"Sales Invoice",
+				bill["bill_no"],
+				paid,
+				_payment_mode(payment_mode),
+				center,
+				company,
+				reference=reference,
+			)
 	return orders.get_order(order["name"])
 
 
 @frappe.whitelist(methods=["POST"])
 @once
-def collect(order, amount, payment_mode="Cash") -> dict:
+def collect(order, amount, payment_mode="Cash", paid_on=None, reference=None) -> dict:
 	"""Take money still owed on a bill."""
 	company = orders._ready()
 	doc = orders._locked(order)
 	if not doc.sales_invoice:
-		frappe.throw("Make the bill first, then collect on it.")
+		frappe.throw("Create the invoice before receiving payment.")
 	amount = flt(amount, 2)
 	if amount <= 0:
-		frappe.throw("How much was collected? It must be more than zero.")
+		frappe.throw("Enter an amount greater than zero.")
 	payment_mode = _payment_mode(payment_mode)
 	si = frappe.db.get_value(
 		"Sales Invoice",
@@ -99,9 +108,18 @@ def collect(order, amount, payment_mode="Cash") -> dict:
 		for_update=True,
 	)
 	if amount > flt(si.outstanding_amount, 2) + EPSILON:
-		frappe.throw(f"Only {flt(si.outstanding_amount):,.2f} is left to pay on this bill.")
+		payments.too_much(si.outstanding_amount)
 	with billing._as_engine():
-		orders._take("Sales Invoice", doc.sales_invoice, amount, payment_mode, si.cost_center, company)
+		orders._take(
+			"Sales Invoice",
+			doc.sales_invoice,
+			amount,
+			payment_mode,
+			si.cost_center,
+			company,
+			paid_on,
+			reference,
+		)
 	return orders.get_order(doc.name)
 
 
@@ -258,17 +276,45 @@ def _address_lines(name) -> list[str]:
 	return [p for p in (a.address_line1, a.address_line2, ", ".join(x for x in (place, a.state) if x)) if p]
 
 
+def _tax_table(si, sign) -> list[dict]:
+	"""Taxable value and tax for each HSN/SAC and GST rate, as a GST return asks for them."""
+	out: dict[tuple, dict] = {}
+	for row in si.items:
+		rates = {
+			t.upper(): flt(row.get(f"{t}_rate"))
+			for t in ("cgst", "sgst", "igst")
+			if flt(row.get(f"{t}_rate"))
+		}
+		if not rates:
+			continue
+		key = (row.get("gst_hsn_code") or "", *sorted(rates.items()))
+		line = out.setdefault(
+			key,
+			{
+				"hsn": key[0],
+				"rate": sum(rates.values()),
+				"rates": rates,
+				"taxable": 0.0,
+				"tax": dict.fromkeys(rates, 0.0),
+			},
+		)
+		line["taxable"] = flt(line["taxable"] + sign * flt(row.net_amount), 2)
+		for t in rates:
+			line["tax"][t] = flt(line["tax"][t] + sign * flt(row.get(f"{t.lower()}_amount")), 2)
+	return list(out.values())
+
+
 def _bill(order, note=None) -> dict:
 	"""Everything printed on the invoice, read from the books; or on one of its credit notes."""
 	_desk()
 	if not order or not frappe.db.exists("Customer Order", order):
-		frappe.throw("That bill does not exist.")
+		frappe.throw("Invoice not found.")
 	branch_mod.assert_can_see("Customer Order", order)
 	doc = frappe.get_doc("Customer Order", order)
 	if not doc.sales_invoice:
-		frappe.throw("This order has no bill yet. It is made when the goods are delivered.")
+		frappe.throw("This order has no invoice yet. The invoice is created on delivery.")
 	if note and note not in [n.name for n in returns.notes_on([doc.sales_invoice])]:
-		frappe.throw("That credit note is not for this bill.")
+		frappe.throw("This credit note does not belong to this invoice.")
 	si = frappe.get_doc("Sales Invoice", note or doc.sales_invoice)
 	# A credit note is minus everywhere in the books, and plain figures on paper.
 	sign = -1 if note else 1
@@ -291,13 +337,23 @@ def _bill(order, note=None) -> dict:
 		if flt(t.tax_amount):
 			label = next((k for k in ("CGST", "SGST", "IGST") if k in t.account_head.upper()), t.description)
 			taxes[label] = flt(taxes.get(label, 0.0) + sign * flt(t.tax_amount), 2)
+	tax_table = _tax_table(si, sign)
+	rates = {tuple(sorted(row["rates"].items())) for row in tax_table}
+	# One rate on the whole invoice goes beside CGST and SGST; mixed ones are in the table.
+	one_rate = tax_table[0]["rates"] if len(rates) == 1 else {}
 	registered = bool(company.gstin)
 	total = sign * flt(si.grand_total, 2)
-	back = 0.0 if note else returns.returned_on([si.name]).get(si.name, 0.0)
+	notes = [] if note else returns.notes_on([si.name])
+	back = flt(sum(n.amount for n in notes), 2)
+	received = [
+		{**p, "date": formatdate(p["date"], "d MMM yyyy")}
+		for p in (orders._came_back(doc)["payments"] if not note else [])
+		if not p.get("reversed")
+	]
 	balance = 0.0 if note else flt(si.outstanding_amount, 2)
 	cancelled = bool(back) and total - back <= returns.PAISE
 	return {
-		"title": "Credit Note" if note else "Tax Invoice" if registered else "Bill",
+		"title": "Credit Note" if note else "Tax Invoice" if registered else "Invoice",
 		"against": frappe._dict(number=doc.sales_invoice, date=formatdate(doc.delivered_on, "d MMM yyyy"))
 		if note
 		else None,
@@ -318,16 +374,23 @@ def _bill(order, note=None) -> dict:
 			"gstin": si.get("billing_address_gstin"),
 			"phone": doc.phone,
 		},
-		"place_of_supply": (si.get("place_of_supply") or "").split("-", 1)[-1] if registered else "",
+		"place_of_supply": si.get("place_of_supply") if registered else "",
+		"reverse_charge": "Yes" if si.get("is_reverse_charge") else "No",
+		"order_no": doc.name if getdate(doc.order_date) < getdate(doc.delivered_on) else None,
 		"lines": lines,
 		"registered": registered,
 		"subtotal": sign * flt(si.total, 2),
 		"discount": sign * flt(si.discount_amount, 2),
 		"discount_pct": _whole_percent(si.discount_amount, si.total),
 		"taxable": sign * flt(si.net_total, 2),
-		"taxes": [{"label": k, "amount": taxes[k]} for k in sorted(taxes)],
+		"taxes": [{"label": k, "amount": taxes[k], "rate": one_rate.get(k)} for k in sorted(taxes)],
 		"total": total,
 		"returned": back,
+		"notes": notes,
+		"tax_table": tax_table,
+		"payments": received,
+		"refunded": flt(sum(returns.given_back(n.name) for n in notes), 2),
+		"credited": flt(sum(returns.kept_on(n.name) for n in notes), 2),
 		"cancelled": cancelled,
 		"paid": flt(total - back - balance, 2),
 		"balance": balance,
@@ -335,21 +398,10 @@ def _bill(order, note=None) -> dict:
 	}
 
 
-def _money(value) -> str:
-	"""1234567.5 -> 12,34,567.50"""
-	whole, paise = f"{abs(flt(value)):.2f}".split(".")
-	head, tail = whole[:-3], whole[-3:]
-	groups = []
-	while head:
-		groups.insert(0, head[-2:])
-		head = head[:-2]
-	return f"{'-' if flt(value) < 0 else ''}{','.join([*groups, tail])}.{paise}"
-
-
 def _render(order, note=None) -> tuple[str, str]:
 	bill = _bill(order, note)
 	return bill["number"], frappe.render_template(
-		"netgainz/templates/bill.html", {"b": bill, "money": _money}
+		"netgainz/templates/bill.html", {"b": bill, "money": payments.money}
 	)
 
 

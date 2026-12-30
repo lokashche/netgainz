@@ -6,7 +6,7 @@ import type { GymExpense } from "@/lib/types";
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session.frappeCookies) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 });
   }
 
   const { searchParams } = req.nextUrl;
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session.frappeCookies) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 });
   }
 
   const body = await req.text();

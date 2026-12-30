@@ -10,7 +10,7 @@ import { call, rs, shortDay } from "@/lib/orders";
 import { dueText, type Purchases } from "@/lib/parties";
 
 const VIEWS = [
-  { key: "pay", label: "To pay" },
+  { key: "pay", label: "Unpaid" },
   { key: "bills", label: "All bills" },
   { key: "suppliers", label: "Suppliers" },
 ] as const;
@@ -44,7 +44,7 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
     </button>
   ) : (
     <Link href="/purchases/new" className="ng-btn ng-btn-primary shrink-0">
-      + Supplier bill
+      + New bill
     </Link>
   );
 
@@ -54,22 +54,22 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
       <Problem>{error}</Problem>
       {!data && !error && <Loading />}
       {data && !any && (
-        <Empty title="No supplier bills yet" action={add}>
-          Enter a supplier&apos;s bill and the goods go into stock, with the day to pay it.
+        <Empty title="No purchase bills yet" action={add}>
+          Enter a supplier&apos;s bill to add items to stock and track the due date.
         </Empty>
       )}
       {data && any && (
         <>
           <section className="ng-hero p-5">
-            <div className="text-sm text-[#9CAAA4]">You owe suppliers</div>
+            <div className="text-sm text-[#9CAAA4]">Total payables</div>
             <div className="ng-fig text-[30px] leading-tight text-[#E6EDEA]">{rs(data.owed)}</div>
             {unpaid[0] && (
               <div className="text-sm text-[#9CAAA4] mt-1">
-                Next: {unpaid[0].supplier_name}, {rs(unpaid[0].balance)} by {shortDay(unpaid[0].due_date)}
+                Next due: {unpaid[0].supplier_name}, {rs(unpaid[0].balance)} on {shortDay(unpaid[0].due_date)}
               </div>
             )}
           </section>
-          <Choices items={VIEWS} on={view} onPick={setView} label="Show" />
+          <Choices items={VIEWS} on={view} onPick={setView} label="View" />
           {view === "suppliers" ? (
             <List>
               {data.suppliers.map((s) => (
@@ -80,7 +80,7 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
                   title={s.supplier_name}
                   sub={s.bills ? `${s.bills} ${s.bills === 1 ? "bill" : "bills"}` : (s.phone ?? "No bills yet")}
                   right={s.bills ? rs(s.owed) : undefined}
-                  under={s.owed > 0 ? "to pay" : s.bills ? "all paid" : undefined}
+                  under={s.owed > 0 ? "Balance due" : s.bills ? "Paid" : undefined}
                   tone={s.owed > 0 ? "due" : "good"}
                 />
               ))}
@@ -95,13 +95,13 @@ export default function PurchasesView({ start = "pay" }: { start?: (typeof VIEWS
                   title={b.supplier_name}
                   sub={`${shortDay(b.date)} · Bill ${b.bill_no}`}
                   right={rs(view === "pay" ? b.balance : b.total)}
-                  under={b.balance > 0 ? dueText(b.days_left) : "Paid"}
-                  tone={b.balance <= 0 ? "good" : b.days_left < 0 ? "late" : b.days_left <= 7 ? "due" : "muted"}
+                  under={b.cancelled ? "Cancelled" : b.balance > 0 ? dueText(b.days_left) : "Paid"}
+                  tone={b.cancelled ? "muted" : b.balance <= 0 ? "good" : b.days_left < 0 ? "late" : b.days_left <= 7 ? "due" : "muted"}
                 />
               ))}
             </List>
           ) : (
-            <p className="px-1 text-[15px] text-[#9CAAA4]">Every supplier is paid.</p>
+            <p className="px-1 text-[15px] text-[#9CAAA4]">No unpaid bills.</p>
           )}
         </>
       )}

@@ -69,8 +69,8 @@ class TestPeople(FrappeTestCase):
 		walk_in = self._billed_to(booked["sales_invoice"])
 		self.assertNotEqual(walk_in, self.saved, "typing a name does not guess who it is")
 		self.assertTrue(parties.customer(walk_in)["walk_in"])
-		self._refused("Collect on the booking", parties.collect, walk_in, 100)
-		self._refused("Walk-in is for", parties.save_party, "customer", "Someone", name=walk_in)
+		self._refused("Receive the payment on", parties.collect, walk_in, 100)
+		self._refused("for a walk-in customer", parties.save_party, "customer", "Someone", name=walk_in)
 		self.assertNotIn(walk_in, [p["name"] for p in parties.people()])
 
 	def test_a_cancelled_booking_is_not_a_sale(self):
@@ -109,9 +109,7 @@ class TestPeople(FrappeTestCase):
 		ms.reload()
 		self.assertEqual(ms.status, "Paid")
 		self.assertEqual(self._row(member.customer)["owed"], 0)
-		self._refused(
-			"on their member page", parties.save_party, "customer", "New Name", name=member.customer
-		)
+		self._refused("on the member page", parties.save_party, "customer", "New Name", name=member.customer)
 
 	def test_a_branch_manager_does_not_see_another_branchs_members(self):
 		here = branch.create_branch(f"PPL Here {self.tag}")["name"]

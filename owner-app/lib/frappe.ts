@@ -38,11 +38,11 @@ export function decodeId(raw: string): string {
  * browser console for whoever is fixing it.
  */
 export const NOT_READY =
-  "This part of NetGainZ isn't available on your account yet. It arrives with the next update.";
+  "This feature is not available on your account yet.";
 // Worded to be true whether a screen failed to load or an action failed to save.
 export const SERVER_FAULT =
-  "Something went wrong on our side. Nothing has been changed — please try again in a minute.";
-export const NOT_ALLOWED = "Your login isn't allowed to do this. Ask the owner.";
+  "A server error occurred. No changes were saved. Try again in a minute.";
+export const NOT_ALLOWED = "You do not have permission to do this. Contact the business owner.";
 
 // The server does not have this feature (the app was updated before the server).
 const MISSING_FEATURE =
@@ -61,10 +61,10 @@ function plainMessage(raw: string, excType = ""): string {
   let shown = text;
   if (MISSING_FEATURE.test(probe)) shown = NOT_READY;
   else if (/country code/i.test(text)) {
-    shown = "Enter the phone number with its country code, like +91 98765 43210.";
+    shown = "Enter the phone number with country code, for example +91 98765 43210.";
   }
   else if (/Duplicate entry|DuplicateEntryError/i.test(probe)) {
-    shown = "That name is already in use. Pick another.";
+    shown = "This name already exists. Enter a different name.";
   } else if (PERMISSION.test(probe)) {
     // Keep a refusal the backend worded itself ("Only the owner can refund");
     // replace only the framework's bare "Not permitted".

@@ -23,7 +23,7 @@ from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.accounting.provisioning import DEFAULT_CUSTOMER_TYPE, _resolve
 from netgainz.net_gainz.doctype.customer_order.customer_order import CONFIRMED, DELIVERED
 from netgainz.net_gainz.doctype.shop_product.shop_product import item_tax_template
-from netgainz.net_gainz.operations import goods, purchases
+from netgainz.net_gainz.operations import goods, payments, purchases
 from netgainz.net_gainz.operations.bookings import EPSILON, _company_or_throw, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -44,7 +44,7 @@ def _customer(name, phone=None, gstin=None, address=None) -> str:
 	found = frappe.db.get_value("Customer", {"customer_name": name, "disabled": 0})
 	if gstin and name == WALK_IN:
 		# It would stay on the one record every walk-in shares.
-		frappe.throw("Type the customer's name. A bill with a GST number has to show whose it is.")
+		frappe.throw("Enter the customer's name. It is required on an invoice with a GSTIN.")
 	if found:
 		if phone and not frappe.db.get_value("Customer", found, "mobile_no"):
 			frappe.db.set_value("Customer", found, "mobile_no", phone, update_modified=False)
@@ -72,10 +72,10 @@ def _set_gstin(customer, gstin, address) -> None:
 	line, city, pincode = ((address.get(k) or "").strip() for k in ("line", "city", "pincode"))
 	state = next((name for name, number in STATE_NUMBERS.items() if number == gstin[:2]), None)
 	if len(gstin) != 15 or not state:
-		frappe.throw("That GST number is not right. It has 15 letters and digits, starting with the state.")
+		frappe.throw("Invalid GSTIN. It must have 15 characters and start with the state code.")
 	if not (line and city and pincode):
 		frappe.throw(
-			"Add the customer's address, city and PIN code. A bill to a GST number has to show them."
+			"Enter the customer's address, city and PIN code. They are required on an invoice with a GSTIN."
 		)
 	_check_pincode(pincode, state)
 	doc = frappe.get_doc("Customer", customer)
@@ -129,20 +129,21 @@ def _check_pincode(pincode, state) -> None:
 		validate_pincode(frappe._dict(country="India", pincode=pincode, state=state, name=""))
 	except frappe.ValidationError:
 		frappe.clear_last_message()
-		frappe.throw(f"PIN code {pincode} is not in {state}, where the GST number is from. Check both.")
+		frappe.throw(f"PIN code {pincode} is not in {state}, the state of the GSTIN. Check both.")
 
 
-def _take(doctype, name, amount, payment_mode, cost_center, company) -> str:
+def _take(doctype, name, amount, payment_mode, cost_center, company, paid_on=None, reference=None) -> str:
 	"""Take ``amount`` against an order (an advance) or its invoice (the balance)."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	pe = get_payment_entry(doctype, name)
-	pe.posting_date = pe.reference_date = getdate(today())
+	pe.posting_date = pe.reference_date = payments.paid_day(paid_on, company)
 	pe.mode_of_payment = payment_mode
 	pe.paid_to = payment_modes.paid_to_account(company, payment_mode) or pe.paid_to
 	pe.paid_amount = pe.received_amount = amount
 	pe.cost_center = cost_center
-	if frappe.db.get_value("Account", pe.paid_to, "account_type") == "Bank":
+	pe.reference_no = payments.reference_of(reference)
+	if not pe.reference_no and frappe.db.get_value("Account", pe.paid_to, "account_type") == "Bank":
 		pe.reference_no = name
 	billing._allocate_oldest_first(pe, name, amount)
 	pe.insert()
@@ -153,7 +154,7 @@ def _take(doctype, name, amount, payment_mode, cost_center, company) -> str:
 def _locked(name):
 	"""The order, held until this request ends."""
 	if not name or not frappe.db.sql("SELECT name FROM `tabCustomer Order` WHERE name = %s FOR UPDATE", name):
-		frappe.throw("That order does not exist.")
+		frappe.throw("Order not found.")
 	branch_mod.assert_can_see("Customer Order", name)
 	return frappe.get_doc("Customer Order", name, for_update=True)
 
@@ -171,6 +172,7 @@ def create_order(
 	gstin=None,
 	address=None,
 	discount=0,
+	reference=None,
 ) -> dict:
 	"""Confirm an order: promise the goods and take any advance, in one action.
 
@@ -179,22 +181,22 @@ def create_order(
 	company = _ready()
 	customer_name = (customer_name or "").strip()
 	if not customer_name:
-		frappe.throw("Who is the order for? A name is needed.")
+		frappe.throw("Select a customer for this order.")
 	needed = getdate(promised_on or today())
 	if needed < getdate(today()):
-		frappe.throw("The date the goods are needed cannot be in the past.")
+		frappe.throw("The delivery date cannot be in the past.")
 	gstin = (gstin or "").replace(" ", "").upper()
 	phone = (phone or "").strip() or None
 	advance = flt(advance, 2)
 	if advance < 0:
-		frappe.throw("The advance cannot be less than zero.")
+		frappe.throw("The advance cannot be negative.")
 	payment_mode = _payment_mode(payment_mode)
 	lines = goods.merge_lines(items, "rate")
 	discount = flt(discount, 2)
 	if discount < 0:
-		frappe.throw("The discount cannot be less than zero.")
+		frappe.throw("The discount cannot be negative.")
 	if discount >= sum(line.qty * line.rate for line in lines):
-		frappe.throw("The discount has to be less than the goods come to.")
+		frappe.throw("The discount must be less than the subtotal.")
 	goods.assert_free(lines)
 
 	save_point = "customer_order"
@@ -246,9 +248,20 @@ def create_order(
 			so.submit()
 			total = flt(so.grand_total, 2)
 			if advance > total + EPSILON:
-				frappe.throw(f"The advance ({advance:,.2f}) is more than the order comes to ({total:,.2f}).")
+				frappe.throw(
+					f"The advance (₹{payments.money(advance)}) cannot be more than the order total "
+					f"(₹{payments.money(total)})."
+				)
 			if advance > 0:
-				_take("Sales Order", so.name, advance, payment_mode, cost_center, company)
+				_take(
+					"Sales Order",
+					so.name,
+					advance,
+					payment_mode,
+					cost_center,
+					company,
+					reference=reference,
+				)
 		order = frappe.get_doc(
 			{
 				"doctype": "Customer Order",
@@ -274,7 +287,7 @@ def create_order(
 
 
 @frappe.whitelist(methods=["POST"])
-def deliver(order, collect=0, payment_mode="Cash") -> dict:
+def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 	"""Hand the goods over: invoice, stock out, advance used, and ``collect`` taken now."""
 	from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 
@@ -284,7 +297,7 @@ def deliver(order, collect=0, payment_mode="Cash") -> dict:
 		frappe.throw("This order has already been delivered.")
 	collect = flt(collect, 2)
 	if collect < 0:
-		frappe.throw("The amount collected cannot be less than zero.")
+		frappe.throw("The amount received cannot be negative.")
 	payment_mode = _payment_mode(payment_mode)
 	lines = [frappe._dict(goods=goods.get(row.goods_item), qty=flt(row.qty)) for row in doc.items]
 	goods.assert_free(lines, exclude_order=doc.name)
@@ -311,9 +324,17 @@ def deliver(order, collect=0, payment_mode="Cash") -> dict:
 			si.submit()
 			balance = flt(frappe.db.get_value("Sales Invoice", si.name, "outstanding_amount"), 2)
 			if collect > balance + EPSILON:
-				frappe.throw(f"Only {balance:,.2f} is left to pay on this order.")
+				payments.too_much(balance)
 			if collect > 0:
-				_take("Sales Invoice", si.name, collect, payment_mode, si.cost_center, company)
+				_take(
+					"Sales Invoice",
+					si.name,
+					collect,
+					payment_mode,
+					si.cost_center,
+					company,
+					reference=reference,
+				)
 		doc.update({"status": DELIVERED, "sales_invoice": si.name, "delivered_on": getdate(today())})
 		doc.flags.by_order_action = True
 		doc.save(ignore_permissions=True)
@@ -332,16 +353,16 @@ def add_cost(order, amount, note=None, payment_mode="Cash") -> dict:
 	doc = _locked(order)
 	amount = flt(amount, 2)
 	if amount <= 0:
-		frappe.throw("How much was spent? It must be more than zero.")
+		frappe.throw("Enter an amount greater than zero.")
 	if payment_mode not in payment_modes.PAYMENT_MODES:
-		frappe.throw(f"{payment_mode} is not a way this business pays.")
+		frappe.throw(f"{payment_mode} is not an accepted payment mode.")
 	if not frappe.db.exists("Expense Category", DELIVERY_CATEGORY):
 		frappe.get_doc(
 			{
 				"doctype": "Expense Category",
 				"category_name": DELIVERY_CATEGORY,
 				"pf_bucket": "Pass-Through",
-				"description": "Getting goods to customers. Counts against the order it was spent on.",
+				"description": "Transport and delivery expenses for an order.",
 			}
 		).insert(ignore_permissions=True)
 	stock_setup.ensure(company)
@@ -367,20 +388,6 @@ def add_cost(order, amount, note=None, payment_mode="Cash") -> dict:
 # --------------------------------------------------------------------------- #
 # reading
 # --------------------------------------------------------------------------- #
-def payments_on(doctype, name) -> list[dict]:
-	"""Every payment set against one bill, oldest first."""
-	return frappe.db.sql(
-		"""SELECT pe.posting_date AS date, pe.mode_of_payment AS mode, SUM(ref.allocated_amount) AS amount
-		FROM `tabPayment Entry Reference` ref
-		INNER JOIN `tabPayment Entry` pe ON pe.name = ref.parent
-		WHERE pe.docstatus = 1 AND ref.reference_doctype = %s AND ref.reference_name = %s
-			AND ref.allocated_amount > 0
-		GROUP BY pe.name ORDER BY pe.posting_date, pe.creation""",
-		(doctype, name),
-		as_dict=True,
-	)
-
-
 def _paid_and_balance(order) -> tuple[float, float]:
 	from netgainz.net_gainz.operations import returns
 
@@ -452,7 +459,10 @@ def _came_back(doc) -> dict:
 			)
 			for r in rows
 		},
-		"payments": [*payments_on("Sales Invoice", si), *returns.credit_used_on(si)],
+		"payments": [
+			*payments.made_on("Sales Invoice", si, own=(doc.sales_order,)),
+			*returns.credit_used_on(si),
+		],
 		"returned": flt(sum(n.amount for n in notes), 2),
 		"cancelled": bool(notes) and all(flt(r.qty - pieces.get(r.name, 0.0), 3) <= 0 for r in rows),
 		"notes": [
@@ -473,7 +483,7 @@ def _came_back(doc) -> dict:
 def get_order(order) -> dict:
 	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
 	if not frappe.db.exists("Customer Order", order):
-		frappe.throw("That order does not exist.")
+		frappe.throw("Order not found.")
 	branch_mod.assert_can_see("Customer Order", order)
 	doc = frappe.get_doc("Customer Order", order)
 	paid, balance = _paid_and_balance(doc)
@@ -514,7 +524,7 @@ def get_order(order) -> dict:
 		"gst": flt(doc.grand_total - books.net_total, 2),
 		"paid": paid,
 		"balance": balance,
-		"payments": back["payments"] if back else [],
+		"payments": back["payments"] if back else payments.made_on("Sales Order", doc.sales_order),
 		"returned": back["returned"] if back else 0.0,
 		"cancelled": back["cancelled"] if back else False,
 		"notes": back["notes"] if back else [],

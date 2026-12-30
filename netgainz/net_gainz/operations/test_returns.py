@@ -45,7 +45,7 @@ class TestReturns(OrderCase):
 		self.assertEqual(parties.home()["month"], before["month"])
 		self.assertTrue(self._row(sale)["cancelled"])
 		self.assertEqual(parties.customer(after["customer"])["owed"], 0)
-		self._refused("already come back", returns.take_back, sale["name"])
+		self._refused("already been returned", returns.take_back, sale["name"])
 
 	def test_a_paid_bill_gives_the_money_back(self):
 		before = parties.home()["today"]["received"]
@@ -57,17 +57,17 @@ class TestReturns(OrderCase):
 
 	def test_part_of_a_bill_comes_back_and_only_what_was_sold(self):
 		sale = self._sell(paid=14160)
-		self._refused("only 4 can come back", self._back, sale, 5)
+		self._refused("only 4 can be returned", self._back, sale, 5)
 		self._refused("whole number", self._back, sale, 1.5)
-		self._refused("more than zero", self._back, sale, -1)
-		self._refused("how many", self._back, sale, 0)
-		self._refused("not on this bill", returns.take_back, sale["name"], [{"line": "nope", "qty": 1}])
+		self._refused("greater than zero", self._back, sale, -1)
+		self._refused("quantity returned", self._back, sale, 0)
+		self._refused("not on the invoice", returns.take_back, sale["name"], [{"line": "nope", "qty": 1}])
 		after = self._back(sale, 1)
 		self.assertFalse(after["cancelled"])
 		self.assertEqual((after["items"][0]["returned"], after["paid"], after["returned"]), (1, 10620, 3540))
 		self.assertEqual((after["earned"]["revenue"], after["earned"]["goods_cost"]), (9000, 6000))
 		self.assertEqual(self._level().on_hand, 7)
-		self._refused("only 3 can come back", self._back, sale, 4)
+		self._refused("only 3 can be returned", self._back, sale, 4)
 		self.assertTrue(self._back(sale, 3)["cancelled"])
 		self.assertEqual(self._level().on_hand, 10)
 
@@ -107,7 +107,7 @@ class TestReturns(OrderCase):
 		self.assertEqual((following["balance"], following["credit"], following["paid"]), (0, 0, 7080))
 		self.assertAlmostEqual(self._collected() - collected, 3000)  # before GST
 		self.assertEqual(sorted(flt(p["amount"]) for p in following["payments"]), [3540, 3540])
-		self._refused("no credit left", returns.use_credit, following["name"])
+		self._refused("no credit balance", returns.use_credit, following["name"])
 		# The paper already handed over does not change when the credit is used.
 		self.assertEqual(bills._bill(sale["name"], after["note"])["held"], 3540)
 
@@ -124,11 +124,11 @@ class TestReturns(OrderCase):
 		customer = self._back(sale, 1, money="keep")["customer"]
 		self.assertEqual(returns.give_back(customer, "UPI")["given"], 3540)
 		self.assertEqual(returns.credit_of(customer), 0)
-		self._refused("no credit to give back", returns.give_back, customer)
+		self._refused("no credit balance to refund", returns.give_back, customer)
 
 	def test_a_walk_in_has_nobody_to_keep_credit_for(self):
 		sale = self._sell(paid=14160, who=orders.WALK_IN)
-		self._refused("no name to keep it under", self._back, sale, 1, money="keep")
+		self._refused("cannot be kept for a walk-in", self._back, sale, 1, money="keep")
 		self.assertEqual(self._back(sale, 1)["notes"][0]["given_back"], 3540)
 
 	def test_only_the_owner_takes_goods_back(self):
@@ -173,7 +173,7 @@ class TestReturns(OrderCase):
 		)
 
 	def test_an_order_without_a_bill_has_nothing_to_take_back(self):
-		self._refused("no bill yet", returns.take_back, self._order()["name"])
+		self._refused("has no invoice", returns.take_back, self._order()["name"])
 
 	def test_the_paper(self):
 		sale = self._sell(paid=14160)
@@ -184,4 +184,4 @@ class TestReturns(OrderCase):
 		self.assertEqual((note["title"], note["against"].number), ("Credit Note", sale["bill_no"]))
 		self.assertEqual((note["lines"][0]["qty"], note["total"], note["given_back"]), ("1", 3540, 3540))
 		self.assertEqual([t["amount"] for t in note["taxes"]], [270, 270])
-		self._refused("not for this bill", bills.bill_html, self._sell(qty=1)["name"], after["note"])
+		self._refused("does not belong", bills.bill_html, self._sell(qty=1)["name"], after["note"])

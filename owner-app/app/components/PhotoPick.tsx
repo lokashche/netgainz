@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const UNREADABLE = "That file is not a picture we can use. Choose a photo (JPG or PNG).";
+const UNREADABLE = "This file cannot be used. Select a JPG or PNG image.";
 
 /** Made small on the phone, so it goes up quickly on a weak connection. */
 async function shrink(file: File, side: number, seeThrough: boolean): Promise<string> {

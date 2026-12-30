@@ -6,7 +6,7 @@ import { getSession } from "@/lib/session";
 export async function relay(method: string, req?: NextRequest, query = "") {
   const session = await getSession();
   if (!session.frappeCookies) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Your session has expired. Sign in again." }, { status: 401 });
   }
   const { data, status } = await frappeRequest<{ message: unknown }>(
     `api/method/netgainz.net_gainz.operations.${method}${query}`,

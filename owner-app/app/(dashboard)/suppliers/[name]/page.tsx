@@ -40,7 +40,7 @@ export default function SupplierPage() {
         <Mark name={data.supplier_name} size={56} />
         <div className="min-w-0">
           <h1 className="text-2xl font-medium text-[#E6EDEA] leading-tight">{data.supplier_name}</h1>
-          {data.gstin && <p className="text-sm text-[#9CAAA4] ng-fig">GST {data.gstin}</p>}
+          {data.gstin && <p className="text-sm text-[#9CAAA4] ng-fig">GSTIN {data.gstin}</p>}
           {data.address.line && (
             <p className="text-sm text-[#9CAAA4]">
               {data.address.line}, {data.address.city} {data.address.pincode}
@@ -60,11 +60,11 @@ export default function SupplierPage() {
       </div>
       {(data.bills.length > 0 || !data.expenses.length) && (
         <section className="ng-hero p-5">
-          <div className="text-sm text-[#9CAAA4]">You owe them</div>
+          <div className="text-sm text-[#9CAAA4]">Balance due</div>
           <div className={`ng-fig text-[30px] leading-tight ${data.owed > 0 ? "text-[#FBBF24]" : "text-[#34D399]"}`}>{rs(data.owed)}</div>
         </section>
       )}
-      {!data.bills.length && !data.expenses.length && <p className="px-1 text-[15px] text-[#9CAAA4]">Nothing bought yet.</p>}
+      {!data.bills.length && !data.expenses.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No purchases yet.</p>}
       {data.bills.length > 0 && <List>
         {data.bills.map((b) => (
           <ListRow
@@ -73,15 +73,15 @@ export default function SupplierPage() {
             title={`Bill ${b.bill_no}`}
             sub={day(b.date)}
             right={rs(b.total)}
-            under={b.balance <= 0 ? "Paid" : dueText(b.days_left)}
-            tone={b.balance <= 0 ? "good" : b.days_left < 0 ? "late" : "due"}
+            under={b.cancelled ? "Cancelled" : b.balance <= 0 ? "Paid" : dueText(b.days_left)}
+            tone={b.cancelled ? "muted" : b.balance <= 0 ? "good" : b.days_left < 0 ? "late" : "due"}
           />
         ))}
       </List>}
       {data.expenses.length > 0 && (
         <section className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-3 px-1">
-            <h2 className="text-[17px] font-medium text-[#E6EDEA]">Spent with them</h2>
+            <h2 className="text-[17px] font-medium text-[#E6EDEA]">Expenses</h2>
             <span className="ng-fig text-[17px] text-[#E6EDEA]">{rs(data.expenses.reduce((n, e) => n + e.amount, 0))}</span>
           </div>
           <List>
@@ -100,7 +100,7 @@ export default function SupplierPage() {
       {data.owed > 0 && (
         <BottomBar>
           <button type="button" className="ng-btn ng-btn-primary !min-h-[52px] !text-base" onClick={() => setPaying(true)}>
-            Pay {data.supplier_name}
+            Record payment
           </button>
         </BottomBar>
       )}
@@ -117,10 +117,10 @@ export default function SupplierPage() {
       )}
       {paying && (
         <MoneySheet
-          title={`Pay ${data.supplier_name}`}
-          note="The bill due first is cleared first. This records what you paid; it does not move money."
+          title={`Payment to ${data.supplier_name}`}
+          note="The payment is applied to the earliest due bill first. This only records the payment. No money is transferred."
           owed={data.owed}
-          verb="Pay"
+          verb="Record payment"
           path="/api/parties/pay"
           body={{ supplier: data.name }}
           onClose={close}

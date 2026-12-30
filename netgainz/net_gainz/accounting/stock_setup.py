@@ -22,7 +22,7 @@ def ensure(company) -> frappe._dict:
 		frappe.db.set_single_value("Business Settings", "expense_post_to_ledger", 1)
 	doc = frappe.get_cached_doc("Company", company)
 	if not doc.enable_perpetual_inventory or not doc.default_inventory_account:
-		frappe.throw("The books are not set up to hold stock yet. Finish setting up the business first.")
+		frappe.throw("Stock accounts are not set up. Complete the business setup first.")
 	return frappe._dict(
 		warehouse=_warehouse(company),
 		income_account=pf_accounts._ensure_account(

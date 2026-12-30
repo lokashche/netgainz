@@ -67,19 +67,19 @@ def save_details(
 	account_number = re.sub(r"[\s-]", "", account_number or "")
 	ifsc = re.sub(r"\s", "", ifsc or "").upper()
 	if email and not frappe.utils.validate_email_address(email):
-		frappe.throw("That email address is not right. Check it.")
+		frappe.throw("Enter a valid email address.")
 	if upi_id and not re.fullmatch(r"[\w.\-]{2,256}@[A-Za-z][A-Za-z0-9]{1,64}", upi_id, re.ASCII):
-		frappe.throw("That UPI ID is not right. It looks like name@bank.")
+		frappe.throw("Enter a valid UPI ID, for example name@bank.")
 	bank = (account_name, account_number, ifsc, bank_name)
 	if any(bank):
 		if not all(bank):
-			frappe.throw("Fill in all four bank details, or leave all four empty.")
+			frappe.throw("Enter all four bank details, or leave all four blank.")
 		if not re.fullmatch(r"[0-9]{6,18}", account_number):
-			frappe.throw("That account number is not right. It has 6 to 18 digits.")
+			frappe.throw("Enter a valid account number (6 to 18 digits).")
 		if not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", ifsc):
-			frappe.throw("That IFSC code is not right. It has 11 letters and digits, like ABCD0123456.")
+			frappe.throw("Enter a valid 11-character IFSC code, for example ABCD0123456.")
 	if len(note) > 200:
-		frappe.throw("Keep the closing line under 200 letters.")
+		frappe.throw("The footer note cannot be longer than 200 characters.")
 
 	save_point = "business_details"
 	frappe.db.savepoint(save_point)

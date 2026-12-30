@@ -51,7 +51,7 @@ export default function PartySheet({
 
   async function save() {
     if (!form) return;
-    if (!form.party_name.trim()) return setError("Type a name.");
+    if (!form.party_name.trim()) return setError("Enter a name.");
     setBusy(true);
     setError(null);
     const res = await call("/api/parties/save", { kind, name: name ?? null, ...form });
@@ -64,7 +64,7 @@ export default function PartySheet({
     <Sheet
       open
       title={name ? "Edit details" : kind === "customer" ? "New customer" : "New supplier"}
-      subtitle={name ? "Bills already made stay as they are." : "Saved once. After this, just pick the name."}
+      subtitle={name ? `Existing ${kind === "customer" ? "invoices" : "bills"} are not changed.` : undefined}
       onClose={onClose}
       error={error}
       footer={
@@ -82,7 +82,7 @@ export default function PartySheet({
             [
               ["party_name", "Name", "col-span-2", undefined],
               ["phone", "Phone (optional)", "col-span-2", "tel"],
-              ["gstin", "GST number (leave empty if none)", "col-span-2", undefined],
+              ["gstin", "GSTIN (optional)", "col-span-2", undefined],
               ["line", "Address", "col-span-2", undefined],
               ["city", "City", "", undefined],
               ["pincode", "PIN code", "", "numeric"],
@@ -121,11 +121,11 @@ export function PartyNote({
   onOpen: () => void;
 }) {
   if (!typed.trim()) return null;
-  const saved = known && [known.gstin && `GST ${known.gstin}`, known.mobile_no].filter(Boolean).join(" · ");
+  const saved = known && [known.gstin && `GSTIN ${known.gstin}`, known.mobile_no].filter(Boolean).join(" · ");
   return (
     <div className="flex items-center justify-between gap-3 -mt-1">
       <span className="text-sm text-[#9CAAA4] min-w-0">
-        {known ? saved || "Only the name is saved" : kind === "customer" ? "New customer" : "New supplier. Add the GST number if the bill shows one."}
+        {known ? saved || "No GSTIN or phone saved" : kind === "customer" ? "New customer" : "New supplier. Add the GSTIN if it is on the bill."}
       </span>
       <button type="button" onClick={onOpen} className="shrink-0 min-h-[44px] px-2 -mr-2 text-[15px] text-[#34D399]">
         {known ? "Edit" : "+ Add details"}

@@ -47,30 +47,31 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
     {% if b.seller.contact %}<div class="soft">{{ b.seller.contact|e }}</div>{% endif %}
     {% if b.seller.gstin %}<div>GSTIN {{ b.seller.gstin|e }}</div>{% endif %}
   </td>
-  <td class="r"><div class="title">{{ b.title }}</div></td>
+  <td class="r"><div class="title">{{ b.title }}</div>{% if b.registered %}<div class="soft">Original for recipient</div>{% endif %}</td>
 </tr></table>
 
 <table class="meta"><tr>
   <td style="width:46%">
-    <div class="k">Billed to</div>
+    <div class="k">Bill to</div>
     <div class="buyer">{{ b.buyer.name|e }}</div>
     {% for line in b.buyer.lines %}<div class="soft">{{ line|e }}</div>{% endfor %}
     {% if b.buyer.phone %}<div class="soft">{{ b.buyer.phone|e }}</div>{% endif %}
     {% if b.buyer.gstin %}<div>GSTIN {{ b.buyer.gstin|e }}</div>{% endif %}
   </td>
   <td class="n"><div class="k">{{ "Credit note number" if b.against else "Invoice number" }}</div>{{ b.number|e }}</td>
-  <td class="n"><div class="k">Date</div>{{ b.date }}</td>
-  {% if b.against %}<td class="n"><div class="k">Against invoice</div>{{ b.against.number|e }}<div class="soft">{{ b.against.date }}</div></td>{% endif %}
-  {% if b.place_of_supply %}<td style="padding-right:0"><div class="k">Place of supply</div>{{ b.place_of_supply|e }}</td>{% endif %}
+  <td class="n"><div class="k">{{ "Credit note date" if b.against else "Invoice date" }}</div>{{ b.date }}</td>
+  {% if b.order_no and not b.against %}<td class="n"><div class="k">Order number</div>{{ b.order_no|e }}</td>{% endif %}
+  {% if b.against %}<td class="n"><div class="k">Original invoice</div>{{ b.against.number|e }}<div class="soft">{{ b.against.date }}</div></td>{% endif %}
+  {% if b.place_of_supply %}<td style="padding-right:0"><div class="k">Place of supply</div>{{ b.place_of_supply|e }}<div class="soft">Reverse charge: {{ b.reverse_charge }}</div></td>{% endif %}
 </tr></table>
 
 <table class="items">
   <thead><tr>
     <th>Item</th>
-    {% if b.registered %}<th>HSN</th>{% endif %}
+    {% if b.registered %}<th>HSN/SAC</th>{% endif %}
     <th class="r">Qty</th>
     <th class="r">Rate</th>
-    {% if b.registered %}<th class="r">GST</th>{% endif %}
+    {% if b.registered %}<th class="r">GST rate</th>{% endif %}
     <th class="r">Amount</th>
   </tr></thead>
   <tbody>
@@ -89,23 +90,29 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
   <td style="width:52%; padding-right:36px">
     <div class="k">Amount in words</div>
     <div>{{ b.words|e }}</div>
+    {% if b.payments %}<div class="k" style="padding-top:16px">Payments received</div>
+    <table class="money">{% for p in b.payments %}<tr><td>{{ p.date }}<div class="soft">{{ p.mode|e }}{% if p.reference %} · {{ p.reference|e }}{% endif %}</div></td><td class="r n">{{ money(p.amount) }}</td></tr>{% endfor %}</table>{% endif %}
   </td>
   <td>
     <table class="money">
-      {% if b.discount %}<tr><td class="soft">Items</td><td class="r n">{{ money(b.subtotal) }}</td></tr>
+      {% if b.discount %}<tr><td class="soft">Subtotal</td><td class="r n">{{ money(b.subtotal) }}</td></tr>
       <tr><td class="soft">Discount{% if b.discount_pct %} {{ b.discount_pct }}%{% endif %}</td><td class="r n">{{ money(-b.discount) }}</td></tr>{% endif %}
       {% if b.registered %}<tr><td class="soft">Taxable value</td><td class="r n">{{ money(b.taxable) }}</td></tr>{% endif %}
-      {% for t in b.taxes %}<tr><td class="soft">{{ t.label|e }}</td><td class="r n">{{ money(t.amount) }}</td></tr>{% endfor %}
+      {% for t in b.taxes %}<tr><td class="soft">{{ t.label|e }}{% if t.rate %} {{ "%g"|format(t.rate) }}%{% endif %}</td><td class="r n">{{ money(t.amount) }}</td></tr>{% endfor %}
       <tr class="total"><td>Total</td><td class="r n">₹{{ money(b.total) }}</td></tr>
       {% if b.against %}
-        {% if b.given_back > 0.005 %}<tr class="status paid"><td>Money given back</td><td class="r n">₹{{ money(b.given_back) }}</td></tr>{% endif %}
-        {% if b.held > 0.005 %}<tr class="status paid"><td>Kept for your next bill</td><td class="r n">₹{{ money(b.held) }}</td></tr>{% endif %}
+        {% set adjusted = b.total - b.given_back - b.held %}
+        {% if adjusted > 0.005 %}<tr class="status paid"><td>Adjusted against invoice</td><td class="r n">₹{{ money(adjusted) }}</td></tr>{% endif %}
+        {% if b.given_back > 0.005 %}<tr class="status paid"><td>Refunded</td><td class="r n">₹{{ money(b.given_back) }}</td></tr>{% endif %}
+        {% if b.held > 0.005 %}<tr class="status paid"><td>Credited to your account</td><td class="r n">₹{{ money(b.held) }}</td></tr>{% endif %}
       {% elif b.cancelled %}
-        <tr class="status due"><td colspan="2">Cancelled</td></tr>
+        <tr class="status due"><td colspan="2">Cancelled by credit note {{ b.notes|map(attribute="name")|join(", ")|e }}</td></tr>
       {% else %}
-      {% if b.returned %}<tr><td class="soft">Goods returned</td><td class="r n">{{ money(-b.returned) }}</td></tr>{% endif %}
+      {% for n in b.notes %}<tr><td class="soft">Less: credit note {{ n.name|e }}</td><td class="r n">{{ money(-n.amount) }}</td></tr>{% endfor %}
+      {% if b.refunded > 0.005 %}<tr><td class="soft">Refunded</td><td class="r n">{{ money(b.refunded) }}</td></tr>{% endif %}
+      {% if b.credited > 0.005 %}<tr><td class="soft">Credited to your account</td><td class="r n">{{ money(b.credited) }}</td></tr>{% endif %}
       {% if b.balance > 0.005 %}
-        {% if b.paid > 0.005 %}<tr><td class="soft">Paid</td><td class="r n">{{ money(b.paid) }}</td></tr>{% endif %}
+        {% if b.paid > 0.005 %}<tr><td class="soft">Amount paid</td><td class="r n">{{ money(b.paid) }}</td></tr>{% endif %}
         <tr class="status due"><td>Balance due</td><td class="r n">₹{{ money(b.balance) }}</td></tr>
       {% else %}
         <tr class="status paid"><td>Paid in full</td><td class="r n">₹{{ money(b.paid) }}</td></tr>
@@ -115,10 +122,15 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
   </td>
 </tr></table>
 
-{% if not b.against and not b.cancelled and (b.bank or b.upi) %}<table class="pay" style="width:auto"><tr>
+{% if b.registered and b.tax_table %}{% set heads = b.taxes|map(attribute="label")|list %}<table class="items" style="margin-top:26px">
+  <thead><tr><th>HSN/SAC</th><th class="r">Taxable value</th>{% for h in heads %}<th class="r">{{ h }} rate</th><th class="r">{{ h }}</th>{% endfor %}<th class="r">Total tax</th></tr></thead>
+  <tbody>{% for r in b.tax_table %}<tr><td>{{ r.hsn|e }}</td><td class="r n">{{ money(r.taxable) }}</td>{% for h in heads %}<td class="r n">{{ "%g"|format(r.rates.get(h, 0)) }}%</td><td class="r n">{{ money(r.tax.get(h, 0)) }}</td>{% endfor %}<td class="r n">{{ money(r.tax.values()|sum) }}</td></tr>{% endfor %}</tbody>
+</table>{% endif %}
+
+{% if not b.against and not b.cancelled and b.balance > 0.005 and (b.bank or b.upi) %}<table class="pay" style="width:auto"><tr>
   {% if b.upi %}<td><img src="{{ b.upi.code }}" alt=""></td>
   <td><div class="k">Scan to pay with any UPI app</div><div><b>₹{{ money(b.balance) }}</b></div><div class="soft">{{ b.upi.id|e }}</div></td>{% endif %}
-  {% if b.bank %}<td><div class="k">Bank transfer</div><div><b>{{ b.bank.name|e }}</b></div><div>Account {{ b.bank.number|e }}</div><div>IFSC {{ b.bank.ifsc|e }}</div><div class="soft">{{ b.bank.bank|e }}</div></td>{% endif %}
+  {% if b.bank %}<td><div class="k">Bank details</div><div><b>{{ b.bank.name|e }}</b></div><div>Account no. {{ b.bank.number|e }}</div><div>IFSC {{ b.bank.ifsc|e }}</div><div class="soft">{{ b.bank.bank|e }}</div></td>{% endif %}
 </tr></table>{% endif %}
 
 <table class="foot"><tr>

@@ -66,7 +66,7 @@ def on_goods_update(doc, method=None):
 
 def get(name):
 	if not name or not frappe.db.exists("Goods Item", name):
-		frappe.throw(f"There is no item called {name}.")
+		frappe.throw(f"Item {name} not found.")
 	return frappe.get_doc("Goods Item", name)
 
 
@@ -79,15 +79,15 @@ def merge_lines(items, price_field) -> list[frappe._dict]:
 	for raw in rows:
 		goods = get(raw.get("goods_item"))
 		if not cint(goods.is_active):
-			frappe.throw(f"{goods.goods_name} is switched off.")
+			frappe.throw(f"{goods.goods_name} is inactive.")
 		qty = flt(raw.get("qty"), 3)
 		if qty <= 0:
-			frappe.throw(f"{goods.goods_name}: how many? It must be more than zero.")
+			frappe.throw(f"{goods.goods_name}: enter a quantity greater than zero.")
 		if cint(frappe.db.get_value("UOM", goods.unit, "must_be_whole_number")) and qty != int(qty):
 			frappe.throw(f"{goods.goods_name}: the quantity must be a whole number.")
 		rate = flt(raw.get(price_field), 2)
 		if rate <= 0:
-			frappe.throw(f"{goods.goods_name}: the price must be more than zero.")
+			frappe.throw(f"{goods.goods_name}: enter a price greater than zero.")
 		line = merged.setdefault((goods.name, rate), frappe._dict(goods=goods, qty=0.0, rate=rate))
 		line.qty += qty
 	return list(merged.values())
@@ -160,11 +160,11 @@ def assert_free(lines, exclude_order=None) -> None:
 		have = stock[name]
 		if qty > have.free + 0.0005:
 			promised = (
-				f" {have.promised:g} of the {have.on_hand:g} in stock are promised to other orders."
+				f" {have.promised:g} of the {have.on_hand:g} in stock are reserved for other orders."
 				if have.promised
 				else ""
 			)
-			frappe.throw(f"{name}: only {max(have.free, 0):g} free, and this needs {qty:g}.{promised}")
+			frappe.throw(f"{name}: only {max(have.free, 0):g} available, {qty:g} required.{promised}")
 
 
 @frappe.whitelist()
@@ -211,14 +211,14 @@ def save_goods(
 	"""Owner: add something to sell. ``count`` is how many are already on the shelf."""
 	permissions.require_role(permissions.GYM_OWNER)
 	if gst_rate and flt(gst_rate) not in billable_tax_rates(_company_or_throw()):
-		frappe.throw(f"This business cannot bill GST at {flt(gst_rate):g} percent.")
+		frappe.throw(f"A GST rate of {flt(gst_rate):g}% is not set up for this business.")
 	gst_hsn_code = (gst_hsn_code or "").strip()
 	if not gst_hsn_code:
-		frappe.throw("Enter the HSN code. A GST bill has to show it for every item.")
+		frappe.throw("Enter the HSN/SAC code.")
 	if not frappe.db.exists("GST HSN Code", gst_hsn_code):
-		frappe.throw(f"{gst_hsn_code} is not in the GST list of HSN codes. Check the number.")
+		frappe.throw(f"{gst_hsn_code} is not a valid HSN/SAC code.")
 	if frappe.db.exists("Goods Item", (goods_name or "").strip()):
-		frappe.throw(f"{goods_name} is already in your list. Pick it instead.")
+		frappe.throw(f"{goods_name} already exists. Select it from the list.")
 	doc = frappe.new_doc("Goods Item")
 	doc.update(
 		{
@@ -254,12 +254,12 @@ def set_count(goods_item, count, unit_cost=None) -> dict:
 	company = _company_or_throw()
 	goods = get(goods_item)
 	if not cint(goods.track_stock):
-		frappe.throw(f"{goods.goods_name} is not counted in stock.")
+		frappe.throw(f"{goods.goods_name} is not tracked in stock.")
 	count = flt(count, 3)
 	if count < 0:
-		frappe.throw("The count cannot be less than zero.")
+		frappe.throw("The stock count cannot be negative.")
 	if cint(frappe.db.get_value("UOM", goods.unit, "must_be_whole_number")) and count != int(count):
-		frappe.throw("The count must be a whole number.")
+		frappe.throw("The stock count must be a whole number.")
 	lock([goods.name])
 	setup = stock_setup.ensure(company)
 	have = levels([goods.name], for_update=True)[goods.name]
@@ -275,7 +275,7 @@ def set_count(goods_item, count, unit_cost=None) -> dict:
 	cost = flt(unit_cost, 2) or (flt(have.value / have.on_hand, 2) if have.on_hand else 0.0)
 	cost = cost or (flt(last[0].valuation_rate) if last else 0.0)
 	if cost <= 0 and count > 0:
-		frappe.throw("What did one cost you? Without it the profit on each sale would be wrong.")
+		frappe.throw("Enter the cost price. It is needed to calculate profit.")
 	opening = frappe.db.get_value("Account", {"company": company, "account_type": "Temporary", "is_group": 0})
 	with billing._as_engine():
 		doc = frappe.new_doc("Stock Reconciliation")
@@ -341,7 +341,7 @@ def set_price(goods_item, sell_price) -> dict:
 	permissions.require_role(permissions.GYM_OWNER)
 	doc = get(goods_item)
 	if flt(sell_price) <= 0:
-		frappe.throw("What does one sell for? It must be more than zero.")
+		frappe.throw("Enter a selling price greater than zero.")
 	doc.sell_price = flt(sell_price, 2)
 	doc.save(ignore_permissions=True)
 	return {"name": doc.name, "sell_price": doc.sell_price}

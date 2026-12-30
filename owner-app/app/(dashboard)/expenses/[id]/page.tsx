@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import type { ExpenseCategory, GymExpense, ExpenseFrequency } from "@/lib/types";
 import { extractFrappeError } from "@/lib/frappe";
 import LinkFieldPicker, { type LinkFieldOption } from "@/app/components/LinkFieldPicker";
+import PayModes from "@/app/components/PayModes";
 
 async function fetchCategories(q: string): Promise<LinkFieldOption[]> {
   const url = q
@@ -45,6 +46,7 @@ export default function ExpenseDetailPage() {
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState("");
   const [vendor, setVendor] = useState("");
+  const [mode, setMode] = useState<string | null>(null);
   const [is_recurring, setIsRecurring] = useState(false);
   const [frequency, setFrequency] = useState<ExpenseFrequency>("Monthly");
   const [notes, setNotes] = useState("");
@@ -61,6 +63,7 @@ export default function ExpenseDetailPage() {
     setCategory(exp.category ?? "");
     setAmount(exp.amount !== undefined ? String(exp.amount) : "");
     setVendor(exp.vendor ?? "");
+    setMode(exp.payment_mode ?? null);
     setIsRecurring(exp.is_recurring === 1);
     setFrequency((exp.frequency as ExpenseFrequency) || "Monthly");
     setNotes(exp.notes ?? "");
@@ -71,20 +74,20 @@ export default function ExpenseDetailPage() {
       try {
         const res = await fetch(`/api/expenses/${encodeURIComponent(id)}`);
         if (!res.ok) {
-          setError(`Failed to load expense (${res.status})`);
+          setError("The expense could not be loaded. Try again.");
           setLoading(false);
           return;
         }
         const body = await res.json() as { data?: GymExpense };
         const exp = body.data;
         if (!exp) {
-          setError("Expense not found");
+          setError("Expense not found.");
           setLoading(false);
           return;
         }
         populateForm(exp);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unexpected error");
+      } catch {
+        setError("The request could not be completed. Try again.");
       } finally {
         setLoading(false);
       }
@@ -104,6 +107,7 @@ export default function ExpenseDetailPage() {
       amount: parseFloat(amount),
       is_recurring: is_recurring ? 1 : 0,
     };
+    if (mode) payload.payment_mode = mode;
     if (vendor) payload.vendor = vendor;
     if (is_recurring) payload.frequency = frequency;
     if (notes) payload.notes = notes;
@@ -117,16 +121,16 @@ export default function ExpenseDetailPage() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(extractFrappeError(body) ?? `Error ${res.status}`);
+        setError(extractFrappeError(body) ?? "The expense could not be updated.");
         setSubmitting(false);
         return;
       }
 
       const body = await res.json() as { data?: GymExpense };
       if (body.data) populateForm(body.data);
-      setSuccess("Expense updated successfully.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unexpected error");
+      setSuccess("Expense updated.");
+    } catch {
+      setError("The request could not be completed. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -144,14 +148,14 @@ export default function ExpenseDetailPage() {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(extractFrappeError(body) ?? `Error ${res.status}`);
+        setError(extractFrappeError(body) ?? "The expense could not be deleted.");
         setDeleting(false);
         return;
       }
 
       router.push("/expenses");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unexpected error");
+    } catch {
+      setError("The request could not be completed. Try again.");
       setDeleting(false);
     }
   }
@@ -168,9 +172,9 @@ export default function ExpenseDetailPage() {
     <div className="max-w-2xl">
       <div className="flex items-center gap-4 mb-6">
         <a href="/expenses" className="text-sm text-[#8A9791] hover:text-[#34D399] transition-colors">
-          ← Back to Expenses
+          ← Expenses
         </a>
-        <h1 className="text-2xl font-bold text-[#E6EDEA]">Edit Expense</h1>
+        <h1 className="text-2xl font-bold text-[#E6EDEA]">Edit expense</h1>
       </div>
 
       {/* Read-only info row */}
@@ -243,16 +247,24 @@ export default function ExpenseDetailPage() {
             />
           </div>
           <div>
-            <label className={labelClass}>Vendor / Payee</label>
+            <label className={labelClass}>Supplier or payee</label>
             <input
               type="text"
               value={vendor}
               onChange={(e) => setVendor(e.target.value)}
-              placeholder="e.g. MSEB, Landlord"
+              placeholder="e.g. Electricity board, landlord"
               className={inputClass}
             />
           </div>
         </div>
+
+        <PayModes
+          mode={mode}
+          onChange={(m) => {
+            setMode(m);
+            setError(null);
+          }}
+        />
 
         {/* Recurring checkbox */}
         <div className="flex items-center gap-3">
@@ -303,7 +315,7 @@ export default function ExpenseDetailPage() {
             disabled={submitting || deleting}
             className="bg-[#34D399] text-[#0B100E] font-semibold rounded-lg py-2.5 px-6 text-sm hover:bg-[#6EE7B7] disabled:opacity-50 transition-colors"
           >
-            {submitting ? "Saving…" : "Save Changes"}
+            {submitting ? "Saving…" : "Save changes"}
           </button>
           <button
             type="button"
@@ -311,7 +323,7 @@ export default function ExpenseDetailPage() {
             disabled={submitting || deleting}
             className="border border-[#F87171] text-[#F87171] rounded-lg py-2 px-4 hover:bg-[rgba(248,113,113,0.1)] text-sm transition-colors disabled:opacity-50"
           >
-            {deleting ? "Deleting…" : "Delete Expense"}
+            {deleting ? "Deleting…" : "Delete expense"}
           </button>
           <a
             href="/expenses"

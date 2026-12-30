@@ -43,13 +43,13 @@ export default function CustomersView({ inSales }: { inSales: boolean }) {
       {!data && !error && <Loading />}
       {data && data.customers.length === 0 && (
         <Empty title="No customers yet" action={add}>
-          Save a customer once, then just pick the name every time.
+          Add customers to select them when billing.
         </Empty>
       )}
       {data && data.customers.length > 0 && (
         <>
           <div className="ng-card p-4 flex items-baseline justify-between gap-3">
-            <span className="text-[15px] text-[#9CAAA4]">Customers owe you</span>
+            <span className="text-[15px] text-[#9CAAA4]">Total receivables</span>
             <span className="ng-fig text-[22px] text-[#FBBF24]">{rs(data.owed)}</span>
           </div>
           <SearchBox value={find} onChange={setFind} label="Name or phone" />
@@ -60,14 +60,14 @@ export default function CustomersView({ inSales }: { inSales: boolean }) {
                 href={`/customers/${encodeURIComponent(c.name)}`}
                 mark={c.customer_name}
                 title={c.customer_name}
-                sub={c.last ? `${c.bills} ${c.bills === 1 ? "bill" : "bills"} · last ${shortDay(c.last)}` : (c.phone ?? "No bills yet")}
+                sub={c.last ? `${c.bills} ${c.bills === 1 ? "invoice" : "invoices"} · last ${shortDay(c.last)}` : (c.phone ?? "No invoices yet")}
                 right={c.last ? rs(c.owed > 0 ? c.owed : c.billed) : undefined}
-                under={c.owed > 0 ? "to collect" : c.last ? "all paid" : undefined}
+                under={c.owed > 0 ? "Balance due" : c.last ? "Paid" : undefined}
                 tone={c.owed > 0 ? "due" : "good"}
               />
             ))}
           </List>
-          {!shown.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No customer matches.</p>}
+          {!shown.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No matching customers.</p>}
         </>
       )}
       {adding && (

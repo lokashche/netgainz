@@ -62,8 +62,8 @@ def _resolve_account(company: str, mode: str, cash_account=None, bank_account=No
 	)
 	if not acc:
 		frappe.throw(
-			f"No bank account could be found or created for {company}, so UPI, card and "
-			"bank-transfer payments have nowhere to post."
+			f"No bank account is set up for {company}. UPI, card and bank transfer "
+			"payments cannot be recorded."
 		)
 	return acc
 

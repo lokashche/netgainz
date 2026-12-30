@@ -127,7 +127,7 @@ export default function NewSupplierBillPage() {
 
   if (!form || !options)
     return (
-      <FullScreen title="Supplier bill" back="Close" onBack={() => router.push("/purchases")}>
+      <FullScreen title="New purchase bill" back="Close" onBack={() => router.push("/purchases")}>
         {error ? <Problem>{error}</Problem> : <Loading />}
       </FullScreen>
     );
@@ -157,13 +157,13 @@ export default function NewSupplierBillPage() {
 
   async function save() {
     if (!form) return;
-    if (!form.supplier.trim()) return setError("Who is this bill from?");
-    if (!form.billNo.trim()) return setError("Type the bill number printed on it.");
-    if (!used.length) return setError("Add at least one item and how many came in.");
+    if (!form.supplier.trim()) return setError("Select a supplier.");
+    if (!form.billNo.trim()) return setError("Enter the bill number.");
+    if (!used.length) return setError("Add at least one item with its quantity.");
     const short = used.find((r) => !r.item.trim() || !(Number(r.qty) > 0) || !(Number(r.cost) > 0));
     if (short)
       return setError(
-        short.item.trim() ? `${short.item.trim()} needs how many came in and what one cost.` : "One line has no item. Choose it, or remove the line."
+        short.item.trim() ? `Enter the quantity and cost price for ${short.item.trim()}.` : "One line has no item. Select an item or remove the line."
       );
     setBusy(true);
     setError(null);
@@ -195,7 +195,7 @@ export default function NewSupplierBillPage() {
 
   return (
     <FullScreen
-      title="Supplier bill"
+      title="New purchase bill"
       back="Close"
       onBack={leave}
       footer={
@@ -210,7 +210,7 @@ export default function NewSupplierBillPage() {
       <div className="max-w-2xl mx-auto flex flex-col gap-6">
         {resumed && (
           <div className="flex items-center justify-between gap-3 rounded-lg bg-[#1F2A25] px-3.5 py-2 text-[15px] text-[#C9D5CF]">
-            You had started this bill.
+            This is a saved draft.
             <button
               type="button"
               className="text-[#34D399] min-h-[44px] px-2"
@@ -220,7 +220,7 @@ export default function NewSupplierBillPage() {
                 setForm(blank(options));
               }}
             >
-              Start again
+              Discard draft
             </button>
           </div>
         )}
@@ -232,12 +232,12 @@ export default function NewSupplierBillPage() {
             onChange={(v) => set({ supplier: v })}
             choices={suppliers.map((s) => ({
               label: s.supplier_name,
-              sub: [s.mobile_no, s.gstin && `GST ${s.gstin}`].filter(Boolean).join(" · "),
+              sub: [s.mobile_no, s.gstin && `GSTIN ${s.gstin}`].filter(Boolean).join(" · "),
               also: `${s.mobile_no ?? ""} ${s.gstin ?? ""}`,
               last: s.last,
             }))}
-            placeholder="Choose a supplier"
-            search="Name, phone or GST number"
+            placeholder="Select supplier"
+            search="Name, phone or GSTIN"
           />
           <PartyNote kind="supplier" known={from} typed={form.supplier} onOpen={() => setDetails(true)} />
           <label>
@@ -256,14 +256,14 @@ export default function NewSupplierBillPage() {
               />
             </label>
             <label className="min-w-0">
-              <span className="ng-label">Pay by</span>
+              <span className="ng-label">Due date</span>
               <input type="date" className="ng-input ng-fig" value={due} onChange={(e) => set({ due: e.target.value })} />
             </label>
           </div>
         </section>
 
-        <section className="flex flex-col gap-3" aria-label="Items on the bill">
-          <h2 className="text-[17px] font-medium text-[#E6EDEA]">Items on the bill</h2>
+        <section className="flex flex-col gap-3" aria-label="Items">
+          <h2 className="text-[17px] font-medium text-[#E6EDEA]">Items</h2>
           {form.rows.map((r, i) => {
             const has = find(r.item);
             const isNew = !!r.item.trim() && !has;
@@ -282,18 +282,18 @@ export default function NewSupplierBillPage() {
                       sub: g.track_stock ? `${g.on_hand} in stock` : "Not for sale",
                       photo: photos[g.goods_name],
                     }))}
-                  placeholder="Choose an item, or add a new one"
-                  search="Name or code"
+                  placeholder="Select or add an item"
+                  search="Item name or code"
                 />
                 {!!r.item.trim() && (
                   <p className="text-sm text-[#9CAAA4] -mt-1">
                     {has
                       ? has.track_stock
-                        ? `${has.on_hand} in stock now. This bill adds to it.`
-                        : "Not for sale, so it is not counted in Stock."
+                        ? `${has.on_hand} in stock. This bill adds to it.`
+                        : "Not for sale. Not tracked in stock."
                       : r.keep
-                        ? "New. Not for sale, so it is not counted in Stock."
-                        : "New item. Saving this bill adds it to Stock."}
+                        ? "New item, not for sale. Not tracked in stock."
+                        : "New item. It is added to stock when you save."}
                   </p>
                 )}
                 {!!r.item.trim() && !r.keep && (
@@ -305,11 +305,11 @@ export default function NewSupplierBillPage() {
                 )}
                 <div className="grid grid-cols-2 gap-3">
                   <label>
-                    <span className="ng-label">How many</span>
+                    <span className="ng-label">Quantity</span>
                     <NumInput value={r.qty} onChange={(v) => patch(i, { qty: v })} />
                   </label>
                   <label>
-                    <span className="ng-label">Cost of one</span>
+                    <span className="ng-label">Cost price, before GST</span>
                     <NumInput value={r.cost} onChange={(v) => patch(i, { cost: v })} />
                   </label>
                 </div>
@@ -317,8 +317,8 @@ export default function NewSupplierBillPage() {
                   <div className="grid grid-cols-2 gap-3 items-end">
                     {!r.keep && (
                       <label>
-                        <span className="ng-label">You sell it at</span>
-                        <NumInput value={r.sells} placeholder="Later" onChange={(v) => patch(i, { sells: v })} />
+                        <span className="ng-label">Selling price, before GST</span>
+                        <NumInput value={r.sells} placeholder="Optional" onChange={(v) => patch(i, { sells: v })} />
                       </label>
                     )}
                     <label className={`flex items-center gap-2.5 min-h-[48px] text-[15px] text-[#C9D5CF] ${r.keep ? "col-span-2" : ""}`}>
@@ -328,7 +328,7 @@ export default function NewSupplierBillPage() {
                         checked={r.keep}
                         onChange={(e) => patch(i, { keep: e.target.checked })}
                       />
-                      Not for sale{r.keep ? ", like packing" : ""}
+                      Not for sale{r.keep ? " (e.g. packing material)" : ""}
                     </label>
                   </div>
                 )}
@@ -348,22 +348,22 @@ export default function NewSupplierBillPage() {
             );
           })}
           <button type="button" className="ng-btn ng-btn-secondary" onClick={() => set({ rows: [...form.rows, EMPTY] })}>
-            + Another item
+            + Add item
           </button>
         </section>
 
         {fresh.length > 0 && (
           <section className="ng-card p-4 flex flex-col gap-3">
             <p className="text-[15px] text-[#C9D5CF]">
-              For the {fresh.length === 1 ? "new item" : `${fresh.length} new items`}, as printed on the bill:
+              Tax details for the {fresh.length === 1 ? "new item" : `${fresh.length} new items`}, as printed on the bill
             </p>
             <div className="grid grid-cols-3 gap-2">
               <label>
-                <span className="ng-label">HSN</span>
+                <span className="ng-label">HSN/SAC</span>
                 <input className="ng-input ng-fig !px-2.5" inputMode="numeric" value={form.hsn} onChange={(e) => set({ hsn: e.target.value })} autoComplete="off" />
               </label>
               <label>
-                <span className="ng-label">GST</span>
+                <span className="ng-label">GST rate</span>
                 <select className="ng-input !px-2.5" value={form.rate} onChange={(e) => set({ rate: Number(e.target.value) })}>
                   {options.gst_rates.map((x) => (
                     <option key={x} value={x}>
@@ -373,7 +373,7 @@ export default function NewSupplierBillPage() {
                 </select>
               </label>
               <label>
-                <span className="ng-label">Counted in</span>
+                <span className="ng-label">Unit</span>
                 <select className="ng-input !px-2.5" value={form.unit} onChange={(e) => set({ unit: e.target.value })}>
                   <option value="Nos">Pieces</option>
                   <option value="Set">Sets</option>
@@ -385,19 +385,19 @@ export default function NewSupplierBillPage() {
 
         <section className="flex flex-col gap-4">
           <dl className="flex flex-col gap-2.5">
-            <Sum label="Goods, before GST" value={rs(cost)} />
-            <Sum label="GST you can claim back" value={rs(gst)} />
+            <Sum label="Subtotal" value={rs(cost)} />
+            <Sum label="Input GST" value={rs(gst)} />
             <Sum label="Total" value={rs(total)} strong />
           </dl>
           <label>
-            <span className="ng-label">Total printed on the bill, to check</span>
+            <span className="ng-label">Total on the bill, to verify (optional)</span>
             <NumInput value={form.printed} onChange={(v) => set({ printed: v })} />
           </label>
           {printed > 0 && total > 0 && (
             <p className={`text-[15px] ${Math.abs(off) <= 1 ? "text-[#34D399]" : "text-[#FBBF24]"}`}>
               {Math.abs(off) <= 1
-                ? "It matches the bill."
-                : `The bill says ${rs(Math.abs(off))} ${off > 0 ? "more" : "less"}. Check the lines above.`}
+                ? "Matches the bill total."
+                : `The bill total is ${rs(Math.abs(off))} ${off > 0 ? "more" : "less"} than the total above. Check the items.`}
             </p>
           )}
         </section>
@@ -422,16 +422,16 @@ export default function NewSupplierBillPage() {
       {leaving && (
         <Sheet
           open
-          title="Leave this bill?"
-          subtitle="What you typed stays on this phone. You can finish it later."
+          title="Close this bill?"
+          subtitle="Your draft is saved on this device."
           onClose={stay}
           footer={
             <div className="grid grid-cols-2 gap-3">
               <button type="button" className="ng-btn ng-btn-secondary" onClick={() => router.push("/purchases")}>
-                Finish later
+                Close and keep draft
               </button>
               <button type="button" className="ng-btn ng-btn-primary" onClick={stay}>
-                Keep working
+                Continue editing
               </button>
             </div>
           }
@@ -444,7 +444,7 @@ export default function NewSupplierBillPage() {
               router.push("/purchases");
             }}
           >
-            Throw it away
+            Discard draft
           </button>
         </Sheet>
       )}

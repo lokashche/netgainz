@@ -137,14 +137,14 @@ function Picker({
 
   return (
     <FullScreen
-      title={`Choose ${noun === "item" ? "an" : "a"} ${noun}`}
+      title={`Select ${noun}`}
       back="Back"
       onBack={onClose}
       footer={
         canAdd ? (
           <button type="button" onClick={() => onPick(typed)} className="ng-btn ng-btn-secondary w-full max-w-2xl mx-auto !flex !min-h-[52px] !text-base">
             <span className="truncate">
-              + New {noun}: {typed}
+              + Add {noun}: {typed}
             </span>
           </button>
         ) : undefined
@@ -177,7 +177,7 @@ function Picker({
           <>
             {heading("Recent")}
             <List>{recent.map(row)}</List>
-            {heading(`All, A to Z (${choices.length.toLocaleString("en-IN")})`)}
+            {heading(`All ${noun}s (${choices.length.toLocaleString("en-IN")})`)}
           </>
         )}
         {hits.length > 0 ? (
@@ -186,14 +186,14 @@ function Picker({
               {hits.slice(0, upTo).map(row)}
               {hits.length > upTo && (
                 <button type="button" onClick={() => setUpTo(upTo + PAGE)} className="w-full px-4 min-h-[60px] text-left text-[15px] text-[#34D399]">
-                  Show more ({(hits.length - upTo).toLocaleString("en-IN")} left)
+                  Show more ({(hits.length - upTo).toLocaleString("en-IN")})
                 </button>
               )}
             </List>
           </div>
         ) : (
           <p className="py-6 text-[15px] text-[#9CAAA4]">
-            {typed ? `No ${noun} matches “${typed}”.` : `No ${noun}s saved yet. Type a name to add one.`}
+            {typed ? `No ${noun}s match “${typed}”.` : `No ${noun}s yet. Enter a name to add one.`}
           </p>
         )}
       </div>

@@ -51,22 +51,22 @@ export default function HomePage() {
         <div className="text-[15px] text-[#9CAAA4] truncate">{data.business}</div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <div className="text-sm text-[#34D399]">Sold today</div>
+            <div className="text-sm text-[#34D399]">Sales today</div>
             <div className="ng-fig text-[30px] sm:text-4xl leading-tight text-[#E6EDEA]">{rs(today.sold)}</div>
           </div>
           <div>
-            <div className="text-sm text-[#9CAAA4]">Money received</div>
+            <div className="text-sm text-[#9CAAA4]">Payments received</div>
             <div className="ng-fig text-[30px] sm:text-4xl leading-tight text-[#E6EDEA]">{rs(today.received)}</div>
           </div>
         </div>
         <div className="text-sm text-[#9CAAA4] border-t border-[#29352F] pt-3">
-          {monthName}: sold <span className="ng-fig text-[#E6EDEA]">{rs(month.sold)}</span>, received{" "}
+          {monthName}: sales <span className="ng-fig text-[#E6EDEA]">{rs(month.sold)}</span>, payments received{" "}
           <span className="ng-fig text-[#E6EDEA]">{rs(month.received)}</span>
         </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 items-start">
-        <Block title="To collect" total={rs(collect.amount)} tone="text-[#FBBF24]" href="/customers">
+        <Block title="Receivables" total={rs(collect.amount)} tone="text-[#FBBF24]" href="/customers">
           {collect.top.length ? (
             <List>
               {collect.top.map((c) => (
@@ -75,18 +75,18 @@ export default function HomePage() {
                   href={`/customers/${encodeURIComponent(c.name)}`}
                   mark={c.customer_name}
                   title={c.customer_name}
-                  sub={c.oldest_unpaid ? `Owed for ${c.oldest_unpaid} ${c.oldest_unpaid === 1 ? "day" : "days"}` : "Sold today"}
+                  sub={c.oldest_unpaid ? `Oldest invoice: ${c.oldest_unpaid} ${c.oldest_unpaid === 1 ? "day" : "days"}` : "Invoiced today"}
                   right={rs(c.owed)}
                 />
               ))}
             </List>
           ) : (
-            <Empty title="Nobody owes you">Every bill is paid.</Empty>
+            <Empty title="No receivables">All invoices are paid.</Empty>
           )}
         </Block>
 
         {pay && (
-          <Block title="To pay" total={rs(pay.amount)} href="/purchases">
+          <Block title="Payables" total={rs(pay.amount)} href="/purchases">
             {pay.next.length ? (
               <List>
                 {pay.next.map((b) => (
@@ -103,13 +103,13 @@ export default function HomePage() {
                 ))}
               </List>
             ) : (
-              <Empty title="No supplier to pay">Bills from suppliers show here with the day to pay.</Empty>
+              <Empty title="No payables">Unpaid purchase bills appear here with their due dates.</Empty>
             )}
           </Block>
         )}
 
         {deliver.orders > 0 && (
-          <Block title="To deliver" total={String(deliver.orders)} href="/orders">
+          <Block title="Pending orders" total={String(deliver.orders)} href="/orders">
             <List>
               {deliver.next.map((o) => (
                 <ListRow
@@ -119,7 +119,7 @@ export default function HomePage() {
                   title={o.customer_name}
                   sub={o.items_text}
                   right={day(o.promised_on)}
-                  under={o.balance > 0 ? `${rs(o.balance)} to collect` : "Paid"}
+                  under={o.balance > 0 ? `${rs(o.balance)} due` : "Paid"}
                   tone={o.balance > 0 ? "due" : "good"}
                 />
               ))}

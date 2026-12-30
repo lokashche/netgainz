@@ -8,6 +8,8 @@ import { useParams } from "next/navigation";
 import BillPaper from "@/app/components/BillPaper";
 import MoneySheet from "@/app/components/MoneySheet";
 import PayModes from "@/app/components/PayModes";
+import PaymentList from "@/app/components/PaymentList";
+import PayReference from "@/app/components/PayReference";
 import Sheet from "@/app/components/Sheet";
 import TakeBackSheet from "@/app/components/TakeBackSheet";
 import { Back, BottomBar, FullScreen, Loading, Mark, NumInput, Problem, Sum } from "@/app/components/kit";
@@ -20,18 +22,20 @@ const BIG = "ng-btn ng-btn-primary w-full !min-h-[52px] !text-base";
 function DeliverSheet({ order, onClose, onDone }: SheetProps) {
   const [collect, setCollect] = useState(order.balance > 0 ? String(order.balance) : "");
   const [mode, setMode] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const value = Number(collect) || 0;
 
   async function save() {
-    if (value > 0 && !mode) return setError("Paid by cash, UPI, card or bank? Pick one.");
+    if (value > 0 && !mode) return setError("Select a payment mode.");
     setBusy(true);
     setError(null);
     const res = await call<Order>("/api/orders/deliver", {
       order: order.name,
       collect: value,
       payment_mode: mode ?? "Cash",
+      reference: value > 0 && mode !== "Cash" ? reference : "",
     });
     setBusy(false);
     if (res.data) onDone(res.data);
@@ -41,13 +45,13 @@ function DeliverSheet({ order, onClose, onDone }: SheetProps) {
   return (
     <Sheet
       open
-      title="Hand over the goods"
-      subtitle="They leave your stock and the bill is made."
+      title="Deliver order"
+      subtitle="Stock is reduced and the invoice is created."
       onClose={onClose}
       error={error}
       footer={
         <button type="button" disabled={busy} onClick={save} className={BIG}>
-          {busy ? "Saving…" : value > 0 ? `Make bill, collect ${rs(value)}` : "Make bill, collect later"}
+          {busy ? "Saving…" : value > 0 ? `Create invoice, receive ${rs(value)}` : "Create invoice without payment"}
         </button>
       }
     >
@@ -62,7 +66,7 @@ function DeliverSheet({ order, onClose, onDone }: SheetProps) {
         {order.balance > 0 && (
           <>
             <label>
-              <span className="ng-label">Collected now, of {rs(order.balance)} left</span>
+              <span className="ng-label">Amount received now (balance due {rs(order.balance)})</span>
               <NumInput
                 value={collect}
                 onChange={(v) => {
@@ -80,6 +84,7 @@ function DeliverSheet({ order, onClose, onDone }: SheetProps) {
                 }}
               />
             )}
+            {value > 0 && <PayReference mode={mode} value={reference} onChange={setReference} />}
           </>
         )}
       </div>
@@ -96,8 +101,8 @@ function CostSheet({ order, onClose, onDone }: SheetProps) {
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!(Number(amount) > 0)) return setError("How much did it cost?");
-    if (!mode) return setError("Paid by cash, UPI, card or bank? Pick one.");
+    if (!(Number(amount) > 0)) return setError("Enter an amount.");
+    if (!mode) return setError("Select a payment mode.");
     setBusy(true);
     setError(null);
     const res = await call<Order>("/api/orders/cost", {
@@ -115,13 +120,13 @@ function CostSheet({ order, onClose, onDone }: SheetProps) {
   return (
     <Sheet
       open
-      title="Add a cost"
-      subtitle="Transport or labour you paid for this sale."
+      title="Add expense"
+      subtitle="Transport, labour or other expense for this sale."
       onClose={onClose}
       error={error}
       footer={
         <button type="button" disabled={busy} onClick={save} className={BIG}>
-          {busy ? "Saving…" : "Add to this sale"}
+          {busy ? "Saving…" : "Save expense"}
         </button>
       }
     >
@@ -131,8 +136,8 @@ function CostSheet({ order, onClose, onDone }: SheetProps) {
           <NumInput value={amount} onChange={setAmount} />
         </label>
         <label>
-          <span className="ng-label">What for (optional)</span>
-          <input className="ng-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Van to the hall" />
+          <span className="ng-label">Description (optional)</span>
+          <input className="ng-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Transport to venue" />
         </label>
         <PayModes
           mode={mode}
@@ -150,13 +155,13 @@ function EarnedSheet({ earned, onClose, onCost }: { earned: NonNullable<Order["e
   return (
     <Sheet
       open
-      title="What you earned"
-      subtitle="Only you see this. It is never on the bill."
+      title="Gross profit"
+      subtitle="Visible to the owner only. Not shown on the invoice."
       onClose={onClose}
       footer={
         onCost && (
           <button type="button" className="ng-btn ng-btn-secondary w-full" onClick={onCost}>
-            Add a cost, like transport
+            Add expense
           </button>
         )
       }
@@ -164,18 +169,18 @@ function EarnedSheet({ earned, onClose, onCost }: { earned: NonNullable<Order["e
       <div className="flex flex-col gap-4">
         <div>
           <div className={`ng-fig text-4xl ${earned.left < 0 ? "text-[#FCA5A5]" : "text-[#34D399]"}`}>{rs(earned.left)}</div>
-          <div className="text-sm text-[#9CAAA4] mt-1">{earned.left_pct}% of the sale, before rent and salaries</div>
+          <div className="text-sm text-[#9CAAA4] mt-1">{earned.left_pct}% margin, before rent and salaries</div>
         </div>
         <dl className="flex flex-col gap-2.5 border-t border-[#29352F] pt-4">
-          <Sum label="Sale, without GST" value={rs(earned.revenue)} />
-          <Sum label="What the goods cost you" value={rs(-earned.goods_cost)} />
+          <Sum label="Sales, before GST" value={rs(earned.revenue)} />
+          <Sum label="Cost of items sold" value={rs(-earned.goods_cost)} />
           {earned.expenses.map((e) => (
             <Sum key={e.name} label={e.notes || "Delivery"} value={rs(-e.amount)} />
           ))}
         </dl>
         {earned.cost_unknown.length > 0 && (
           <p className="text-sm text-[#9CAAA4]">
-            {`The cost of ${earned.cost_unknown.join(", ")} isn't recorded, so it isn't taken off.`}
+            {`No cost price is recorded for ${earned.cost_unknown.join(", ")}. This cost is not deducted.`}
           </p>
         )}
       </div>
@@ -222,7 +227,7 @@ export default function BillPage() {
         if (alive) setFile(new File([blob], `${billNo}.pdf`, { type: "application/pdf" }));
       })
       .catch((e: Error) => {
-        if (alive) setFileError(e.message || "The bill could not be made into a file.");
+        if (alive) setFileError(e.message || "The invoice PDF could not be created.");
       });
     return () => {
       alive = false;
@@ -265,10 +270,10 @@ export default function BillPage() {
     if (!file || !order) return;
     if (!canShare) return download();
     try {
-      await navigator.share({ files: [file], title: `Bill ${order.bill_no}` });
+      await navigator.share({ files: [file], title: `Invoice ${order.bill_no}` });
     } catch (e) {
       // Closing the share list is not a problem worth a message.
-      if ((e as Error).name !== "AbortError") setProblem("Could not open sharing. Download the bill instead.");
+      if ((e as Error).name !== "AbortError") setProblem("Sharing is not available. Download the invoice instead.");
     }
   }
   async function applyCredit() {
@@ -280,12 +285,12 @@ export default function BillPage() {
     if (res.data) done(res.data);
     else setProblem(res.error);
   }
-  const sendLabel = fileError ? "Try the bill again" : !file ? "Preparing…" : canShare ? "Send bill" : "Download bill";
+  const sendLabel = fileError ? "Retry invoice PDF" : !file ? "Preparing…" : canShare ? "Share invoice" : "Download invoice";
   const collects = billed && order.balance > 0;
 
   return (
     <div className="flex flex-col gap-5 max-w-6xl mx-auto w-full">
-      <Back href={billed ? "/bills" : "/orders"} label={billed ? "Bills" : "Orders"} />
+      <Back href={billed ? "/bills" : "/orders"} label={billed ? "Invoices" : "Orders"} />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-medium leading-tight">
@@ -294,13 +299,13 @@ export default function BillPage() {
             </Link>
           </h1>
           <p className="text-[15px] text-[#9CAAA4] mt-1">
-            {billed ? `${order.bill_no} · ${day(order.delivered_on)}` : `Order, needed ${day(order.promised_on)}`}
+            {billed ? `${order.bill_no} · ${day(order.delivered_on)}` : `Order · Delivery date ${day(order.promised_on)}`}
           </p>
         </div>
         {billed && (
           <button
             type="button"
-            aria-label="More for this bill"
+            aria-label="More actions"
             onClick={() => setOpen("more")}
             className="grid place-items-center w-12 h-12 -mr-2 shrink-0 text-[#C9D5CF] hover:text-[#E6EDEA]"
           >
@@ -323,12 +328,12 @@ export default function BillPage() {
             <div>
               {order.cancelled ? (
                 <>
-                  <div className="text-sm text-[#9CAAA4]">Now</div>
+                  <div className="text-sm text-[#9CAAA4]">Status</div>
                   <div className="text-[24px] font-medium leading-[35px] text-[#FCA5A5]">Cancelled</div>
                 </>
               ) : (
                 <>
-                  <div className="text-sm text-[#9CAAA4]">{order.balance > 0 ? "To collect" : "Paid"}</div>
+                  <div className="text-sm text-[#9CAAA4]">{order.balance > 0 ? "Balance due" : "Paid"}</div>
                   <div className={`ng-fig text-[28px] leading-tight ${order.balance > 0 ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
                     {rs(order.balance > 0 ? order.balance : order.paid)}
                   </div>
@@ -340,10 +345,10 @@ export default function BillPage() {
           {collects && order.credit > 0 && (
             <div className="ng-card p-4 flex items-center justify-between gap-3">
               <span className="text-[15px] text-[#C9D5CF]">
-                You hold <span className="ng-fig text-[#E6EDEA]">{rs(order.credit)}</span> of theirs from goods returned.
+                Credit balance: <span className="ng-fig text-[#E6EDEA]">{rs(order.credit)}</span> from sales returns.
               </span>
               <button type="button" disabled={crediting} onClick={applyCredit} className="ng-btn ng-btn-secondary shrink-0">
-                {crediting ? "Saving…" : "Use it here"}
+                {crediting ? "Saving…" : "Apply credit"}
               </button>
             </div>
           )}
@@ -357,7 +362,7 @@ export default function BillPage() {
                   <span className="block ng-fig text-sm text-[#9CAAA4]">
                     {units(i.qty, i.unit)} × {rs(i.rate)}
                   </span>
-                  {i.returned > 0 && <span className="block text-sm text-[#FBBF24]">{units(i.returned, i.unit)} came back</span>}
+                  {i.returned > 0 && <span className="block text-sm text-[#FBBF24]">{units(i.returned, i.unit)} returned</span>}
                 </span>
                 <span className="ng-fig text-base text-[#E6EDEA] shrink-0">{rs(i.amount)}</span>
               </div>
@@ -366,24 +371,24 @@ export default function BillPage() {
               {order.discount > 0 && <Sum label={discountLabel(order.discount, order.items.reduce((s, i) => s + i.amount, 0))} value={rs(-order.discount)} />}
               <Sum label="GST" value={rs(order.gst)} />
               <Sum label="Total" value={rs(order.total)} strong />
-              {order.returned > 0 && <Sum label="Goods returned" value={rs(-order.returned)} />}
-              {!billed && order.paid > 0 && <Sum label="Advance paid" value={rs(order.paid)} />}
+              {order.returned > 0 && <Sum label="Credit notes" value={rs(-order.returned)} />}
+              {!billed && order.paid > 0 && <Sum label="Advance received" value={rs(order.paid)} />}
             </dl>
           </section>
 
-          {order.payments.length > 0 && (
-            <section className="ng-card p-4 flex flex-col gap-2.5" aria-label="Payments">
-              <h2 className="text-[15px] font-medium text-[#E6EDEA]">Payments</h2>
-              <dl className="flex flex-col gap-2">
-                {order.payments.map((p, i) => (
-                  <Sum key={i} label={[day(p.date), p.mode].filter(Boolean).join(" · ")} value={rs(p.amount)} tone="text-[#34D399]" />
-                ))}
-              </dl>
-            </section>
-          )}
+          <PaymentList
+            title="Payments received"
+            payments={order.payments}
+            tone="text-[#34D399]"
+            canReverse={order.is_owner}
+            onReversed={() => {
+              again();
+              void load();
+            }}
+          />
           {order.notes.length > 0 && (
-            <section className="ng-card overflow-hidden" aria-label="Returned">
-              <h2 className="text-[15px] font-medium text-[#E6EDEA] px-4 pt-4">Returned</h2>
+            <section className="ng-card overflow-hidden" aria-label="Sales returns">
+              <h2 className="text-[15px] font-medium text-[#E6EDEA] px-4 pt-4">Sales returns</h2>
               <div className="divide-y divide-[#29352F]">
                 {order.notes.map((n) => (
                   <button
@@ -400,8 +405,8 @@ export default function BillPage() {
                       <span className="block text-sm text-[#9CAAA4]">
                         {[
                           day(n.date),
-                          n.given_back > 0 && `${rs(n.given_back)} given back`,
-                          n.held > 0 && `${rs(n.held)} kept for next bill`,
+                          n.given_back > 0 && `${rs(n.given_back)} refunded`,
+                          n.held > 0 && `${rs(n.held)} held as credit`,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -417,7 +422,7 @@ export default function BillPage() {
           )}
           {billed && (
             <button type="button" className="ng-btn ng-btn-secondary lg:!hidden" onClick={() => setOpen("paper")}>
-              See the bill
+              View invoice
             </button>
           )}
           <Problem>{problem ?? fileError}</Problem>
@@ -425,7 +430,7 @@ export default function BillPage() {
           <BottomBar>
             {!billed && (
               <button type="button" className={BIG} onClick={() => setOpen("deliver")}>
-                Deliver and make the bill
+                Deliver and create invoice
               </button>
             )}
             {billed && (
@@ -440,7 +445,7 @@ export default function BillPage() {
             )}
             {collects && (
               <button type="button" className={BIG} onClick={() => setOpen("collect")}>
-                Collect
+                Receive payment
               </button>
             )}
           </BottomBar>
@@ -460,10 +465,10 @@ export default function BillPage() {
       )}
       {open === "collect" && (
         <MoneySheet
-          title="Collect payment"
-          note={`${rs(order.balance)} is left on this bill.`}
+          title="Receive payment"
+          note={`Balance due: ${rs(order.balance)}`}
           owed={order.balance}
-          verb="Collect"
+          verb="Receive payment"
           path="/api/bills/collect"
           body={{ order: order.name }}
           onClose={close}
@@ -475,16 +480,16 @@ export default function BillPage() {
         />
       )}
       {open === "more" && (
-        <Sheet open title={`Bill ${order.bill_no}`} onClose={close}>
+        <Sheet open title={`Invoice ${order.bill_no}`} onClose={close}>
           <div className="flex flex-col divide-y divide-[#29352F] -mx-5">
             {(
               [
-                ["See or print the bill", () => setOpen("paper"), true],
-                ["Download the PDF", () => (download(), close()), !!file],
-                ["What you earned", () => setOpen("earned"), !!order.earned],
-                ["Add a cost, like transport", () => setOpen("cost"), order.is_owner && !order.cancelled],
-                ["Take goods back", () => setOpen("back"), order.is_owner && !order.cancelled],
-                ["Cancel this bill", () => setOpen("cancel"), order.is_owner && !order.cancelled],
+                ["View or print invoice", () => setOpen("paper"), true],
+                ["Download PDF", () => (download(), close()), !!file],
+                ["View gross profit", () => setOpen("earned"), !!order.earned],
+                ["Add expense", () => setOpen("cost"), order.is_owner && !order.cancelled],
+                ["Record sales return", () => setOpen("back"), order.is_owner && !order.cancelled],
+                ["Cancel invoice", () => setOpen("cancel"), order.is_owner && !order.cancelled],
               ] as const
             )
               .filter(([, , show]) => show)
@@ -501,7 +506,7 @@ export default function BillPage() {
       )}
       {open === "paper" && (
         <FullScreen
-          title={note ? "Credit note" : `Bill ${order.bill_no}`}
+          title={note ? "Credit note" : `Invoice ${order.bill_no}`}
           back="Close"
           onBack={() => {
             setNote(null);

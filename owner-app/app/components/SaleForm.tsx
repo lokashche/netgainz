@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import NewItemSheet from "@/app/components/NewItemSheet";
 import PartySheet, { PartyNote } from "@/app/components/PartySheet";
 import PayModes from "@/app/components/PayModes";
+import PayReference from "@/app/components/PayReference";
 import PickField from "@/app/components/PickField";
 import Sheet from "@/app/components/Sheet";
 import { Choices, FullScreen, Loading, Mark, NumInput, Problem, SearchBox, Sum } from "@/app/components/kit";
@@ -16,9 +17,9 @@ import type { BillOptions, NewLine } from "@/lib/bills";
 import { todayString } from "@/lib/slots";
 
 const PAY = [
-  { key: "full", label: "All of it" },
-  { key: "part", label: "Part" },
-  { key: "later", label: "Later" },
+  { key: "full", label: "Full payment" },
+  { key: "part", label: "Part payment" },
+  { key: "later", label: "Pay later" },
 ] as const;
 /** A round total, a percent of the items, or a sum typed in. */
 type Off = "round" | 5 | 10 | "other";
@@ -56,6 +57,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
   const [pay, setPay] = useState<Pay | null>(null);
   const [part, setPart] = useState("");
   const [mode, setMode] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
   const [spend, setSpend] = useState(true);
   const [sheet, setSheet] = useState<"item" | "leave" | "customer" | null>(null);
   const [tap] = useState(newTap);
@@ -142,9 +144,9 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
 
   /** What is wrong with the items, if anything. */
   function itemsProblem(): string | null {
-    if (!sold.length) return "Pick at least one item.";
+    if (!sold.length) return "Add at least one item.";
     const over = sold.find((l) => l.qty > left(l.goods));
-    if (over) return `Only ${Math.max(0, left(over.goods))} of ${over.label} left to sell.`;
+    if (over) return `${over.label}: only ${Math.max(0, left(over.goods))} available.`;
     return null;
   }
   function next() {
@@ -158,19 +160,19 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
     const wrong = itemsProblem();
     if (wrong) return setError(wrong);
     const unpriced = sold.find((l) => !(Number(l.price) > 0));
-    if (unpriced) return setError(`Type a price for ${unpriced.label}.`);
-    if (off > items) return setError("The discount is more than the items cost.");
+    if (unpriced) return setError(`Enter a price for ${unpriced.label}.`);
+    if (off > items) return setError("The discount must be less than the subtotal.");
     const now = Number(part) || 0;
     const name = customer.trim();
-    if (later && !name) return setError("Who is the order for? Choose a customer.");
+    if (later && !name) return setError("Select a customer for this order.");
     if (!later) {
-      if (!pay && due > 0) return setError("How much are they paying now? Pick one.");
-      if (pay === "part" && !(now > 0)) return setError("How much did they pay now?");
-      if (due > 0 && pay !== "full" && !name) return setError("Who will pay the rest? Choose the customer.");
+      if (!pay && due > 0) return setError("Select a payment option.");
+      if (pay === "part" && !(now > 0)) return setError("Enter the amount received.");
+      if (due > 0 && pay !== "full" && !name) return setError("Select a customer. A walk-in sale must be paid in full.");
     }
-    if (now > due + 0.005 && (later || pay === "part")) return setError(`That is more than they have to pay, ${rs(due)}.`);
+    if (now > due + 0.005 && (later || pay === "part")) return setError(`The amount cannot be more than the balance due of ${rs(due)}.`);
     const takesMoney = later ? now > 0 : due > 0 && pay !== "later";
-    if (takesMoney && !mode) return setError("Paid by cash, UPI, card or bank? Pick one.");
+    if (takesMoney && !mode) return setError("Select a payment mode.");
 
     setBusy(true);
     clear();
@@ -180,6 +182,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
       items: sold.map((l) => ({ goods_item: l.goods, qty: l.qty, rate: Number(l.price) })),
       discount: off,
       payment_mode: mode ?? "Cash",
+      reference: mode === "Cash" ? "" : reference,
       request_id: tap,
     };
     const res = later
@@ -206,13 +209,13 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
 
   const money = (
     <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary w-full !min-h-[52px] !text-base">
-      {busy ? "Saving…" : `${later ? "Take the order" : "Make the bill"} · ${rs(total)}`}
+      {busy ? "Saving…" : `${later ? "Save order" : "Create invoice"} · ${rs(total)}`}
     </button>
   );
 
   return (
     <FullScreen
-      title={later ? "New order" : "New bill"}
+      title={later ? "New order" : "New invoice"}
       back={step === 2 ? "Back to items" : "Close"}
       onBack={back}
       footer={
@@ -223,7 +226,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
               <div className="flex-1 min-w-0">
                 <div className="ng-fig text-xl text-[#E6EDEA] leading-tight">{rs(items)}</div>
                 <div className="text-sm text-[#9CAAA4]">
-                  {pieces ? `${pieces} ${pieces === 1 ? "piece" : "pieces"}, before GST` : "Nothing picked yet"}
+                  {pieces ? `Qty ${pieces}, before GST` : "No items added"}
                 </div>
               </div>
               <button type="button" onClick={next} disabled={!sold.length} className="ng-btn ng-btn-primary !min-h-[52px] !px-8 !text-base">
@@ -245,7 +248,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
               if (typed.find && first) put(first);
             }}
           >
-            <SearchBox value={find} onChange={setFind} label="Name or code, like LN04 2x1500" />
+            <SearchBox value={find} onChange={setFind} label="Item name or code (e.g. LN04 2x1500)" />
           </form>
           {!goods && !error && <Loading />}
           {goods && (
@@ -272,11 +275,11 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                         </span>
                         <span className="block text-sm text-[#9CAAA4]">
                           <span className="ng-fig">
-                            {typed.qty ? `${typed.qty} × ${rs(Number(typed.price))}` : g.sell_price ? rs(g.sell_price) : "No price yet"}
+                            {typed.qty ? `${typed.qty} × ${rs(Number(typed.price))}` : g.sell_price ? rs(g.sell_price) : "Price not set"}
                           </span>
                           {g.track_stock ? (
                             <span className={over ? "text-[#FCA5A5]" : ""}>
-                              {none ? " · none left" : over ? ` · only ${free} left` : ` · ${free} left`}
+                              {none ? " · Out of stock" : over ? ` · only ${free} available` : ` · ${free} available`}
                             </span>
                           ) : null}
                         </span>
@@ -284,11 +287,11 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                     </button>
                     {line ? (
                       <div className="flex items-center rounded-xl border border-[#4A5851] shrink-0">
-                        <button type="button" aria-label={`One less ${g.goods_name}`} className="w-11 h-11 text-xl text-[#C9D5CF]" onClick={() => less(line)}>
+                        <button type="button" aria-label={`Decrease quantity of ${g.goods_name}`} className="w-11 h-11 text-xl text-[#C9D5CF]" onClick={() => less(line)}>
                           −
                         </button>
                         <input
-                          aria-label={`How many ${g.goods_name}`}
+                          aria-label={`Quantity of ${g.goods_name}`}
                           className="w-9 h-11 !bg-transparent text-center ng-fig text-base text-[#E6EDEA] focus:outline-none"
                           inputMode="numeric"
                           value={line.qty || ""}
@@ -296,7 +299,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                         />
                         <button
                           type="button"
-                          aria-label={`One more ${g.goods_name}`}
+                          aria-label={`Increase quantity of ${g.goods_name}`}
                           disabled={line.qty >= free}
                           className="w-11 h-11 text-xl text-[#34D399] disabled:opacity-30"
                           onClick={() => change(g.name, { qty: line.qty + 1 })}
@@ -318,14 +321,14 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                   </div>
                 );
               })}
-              {!shown.length && <p className="px-4 py-6 text-[15px] text-[#9CAAA4]">No item matches “{typed.find}”.</p>}
+              {!shown.length && <p className="px-4 py-6 text-[15px] text-[#9CAAA4]">No items match “{typed.find}”.</p>}
               {owner && (
                 <button
                   type="button"
                   onClick={() => setSheet("item")}
                   className="w-full px-4 min-h-[60px] text-left text-[15px] text-[#34D399]"
                 >
-                  + Something not in the list
+                  + Add service or other item
                 </button>
               )}
             </div>
@@ -347,25 +350,25 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                 .filter((c) => !WALK_IN.test(c.customer_name))
                 .map((c) => ({
                   label: c.customer_name,
-                  sub: [c.mobile_no, c.gstin && `GST ${c.gstin}`].filter(Boolean).join(" · "),
+                  sub: [c.mobile_no, c.gstin && `GSTIN ${c.gstin}`].filter(Boolean).join(" · "),
                   also: `${c.mobile_no ?? ""} ${c.gstin ?? ""}`,
                   last: c.last,
                 }))}
-              placeholder={later ? "Choose a customer" : "Walk-in"}
-              search="Name, phone or GST number"
-              none={later ? undefined : { label: "Walk-in", sub: "No name on the bill" }}
+              placeholder={later ? "Select customer" : "Walk-in"}
+              search="Name, phone or GSTIN"
+              none={later ? undefined : { label: "Walk-in", sub: "Customer name not recorded" }}
             />
             <PartyNote kind="customer" known={known} typed={customer} onOpen={() => setSheet("customer")} />
             {later && (
               <label>
-                <span className="ng-label">Needed on</span>
+                <span className="ng-label">Delivery date</span>
                 <input type="date" className="ng-input ng-fig" min={todayString()} value={needed} onChange={(e) => setNeeded(e.target.value)} />
               </label>
             )}
           </div>
 
           <div className="ng-card p-4 flex flex-col gap-4">
-            {!sold.length && <p className="text-[15px] text-[#9CAAA4]">Nothing picked yet.</p>}
+            {!sold.length && <p className="text-[15px] text-[#9CAAA4]">No items added.</p>}
             {sold.map((l) => (
               <div key={l.goods} className="flex items-center gap-3">
                 <span className="flex-1 min-w-0">
@@ -375,7 +378,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                   </span>
                 </span>
                 <NumInput
-                  aria-label={`Price of one ${l.label}, before GST`}
+                  aria-label={`Selling price of ${l.label}, before GST`}
                   className="!w-28 text-right"
                   value={l.price}
                   onChange={(v) => change(l.goods, { price: v })}
@@ -384,7 +387,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
             ))}
             {sold.length > 0 && (
               <dl className="flex flex-col gap-2.5 border-t border-[#29352F] pt-4">
-                <Sum label="Items" value={rs(items)} />
+                <Sum label="Subtotal" value={rs(items)} />
                 <div className="flex flex-col gap-2 py-1">
                   <Sum label={discountLabel(off, items)} value={off > 0 ? rs(-off) : "None"} />
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Discount">
@@ -409,8 +412,8 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                   </div>
                   {offBy === "other" && (
                     <NumInput
-                      aria-label="Discount in rupees"
-                      placeholder="Discount in rupees"
+                      aria-label="Discount amount (₹)"
+                      placeholder="Discount amount (₹)"
                       value={discount}
                       onChange={(v) => {
                         setDiscount(v);
@@ -419,7 +422,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                     />
                   )}
                 </div>
-                {off > 0 && <Sum label="Before GST" value={rs(taxable)} />}
+                {off > 0 && <Sum label="Taxable value" value={rs(taxable)} />}
                 <Sum label="GST" value={rs(tax)} />
                 <Sum label="Total" value={rs(total)} strong />
               </dl>
@@ -429,7 +432,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
           <div className="flex flex-col gap-4">
             {later ? (
               <label>
-                <span className="ng-label">Advance paid now (optional)</span>
+                <span className="ng-label">Advance received (optional)</span>
                 <NumInput
                   value={part}
                   placeholder="0"
@@ -453,17 +456,17 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                       }}
                     />
                     <span>
-                      Use the {rs(held)} you hold for them
-                      {credit > 0 && <span className="block text-sm text-[#9CAAA4]">{due > 0 ? `${rs(due)} left to pay` : "Nothing left to pay"}</span>}
+                      Apply credit balance of {rs(held)}
+                      {credit > 0 && <span className="block text-sm text-[#9CAAA4]">{due > 0 ? `${rs(due)} balance due` : "No balance due"}</span>}
                     </span>
                   </label>
                 )}
                 {due > 0 && <div>
-                  <span className="ng-label">Paying now</span>
+                  <span className="ng-label">Payment</span>
                   <Choices
                     items={PAY}
                     on={pay}
-                    label="Paying now"
+                    label="Payment"
                     onPick={(k) => {
                       setPay(k);
                       clear();
@@ -472,7 +475,7 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                 </div>}
                 {due > 0 && pay === "part" && (
                   <label>
-                    <span className="ng-label">Amount paid now</span>
+                    <span className="ng-label">Amount received</span>
                     <NumInput
                       value={part}
                       onChange={(v) => {
@@ -481,20 +484,23 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
                       }}
                     />
                     {Number(part) > 0 && Number(part) < due && (
-                      <span className="block mt-1.5 text-sm text-[#FBBF24]">{rs(due - Number(part))} still to collect</span>
+                      <span className="block mt-1.5 text-sm text-[#FBBF24]">{rs(due - Number(part))} balance due</span>
                     )}
                   </label>
                 )}
               </>
             )}
             {(later ? Number(part) > 0 : due > 0 && (pay === "full" || pay === "part")) && (
-              <PayModes
-                mode={mode}
-                onChange={(m) => {
-                  setMode(m);
-                  clear();
-                }}
-              />
+              <>
+                <PayModes
+                  mode={mode}
+                  onChange={(m) => {
+                    setMode(m);
+                    clear();
+                  }}
+                />
+                <PayReference mode={mode} value={reference} onChange={setReference} />
+              </>
             )}
           </div>
         </section>
@@ -529,16 +535,16 @@ export default function SaleForm({ later = false }: { later?: boolean }) {
       {sheet === "leave" && (
         <Sheet
           open
-          title={later ? "Leave this order?" : "Leave this bill?"}
-          subtitle="It has not been saved."
+          title={later ? "Discard this order?" : "Discard this invoice?"}
+          subtitle="Your entries have not been saved."
           onClose={close}
           footer={
             <div className="grid grid-cols-2 gap-3">
               <button type="button" className="ng-btn ng-btn-secondary" onClick={() => router.push(home)}>
-                Leave
+                Discard
               </button>
               <button type="button" className="ng-btn ng-btn-primary" onClick={close}>
-                Keep working
+                Continue editing
               </button>
             </div>
           }

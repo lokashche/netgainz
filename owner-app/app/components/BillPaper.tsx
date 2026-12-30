@@ -47,13 +47,13 @@ export default function BillPaper({
   return (
     <div ref={box} className="w-full max-w-[794px]">
       {error && <p className="text-sm text-[#F87171]">{error}</p>}
-      {!html && !error && <p className="text-sm text-[#8A9791]">Loading the bill…</p>}
+      {!html && !error && <p className="text-sm text-[#8A9791]">Loading…</p>}
       {html && (
         <div className="rounded-lg overflow-hidden bg-white" style={{ height: height * scale }}>
           {/* No scripts can run in it; same-origin only so this page can print and measure it. */}
           <iframe
             ref={frame}
-            title="Bill"
+            title="Document preview"
             sandbox="allow-same-origin allow-modals"
             srcDoc={html}
             scrolling="no"

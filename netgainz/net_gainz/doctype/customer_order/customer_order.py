@@ -21,9 +21,9 @@ class CustomerOrder(Document):
 			row.amount = flt(flt(row.qty) * flt(row.rate), 2)
 		if not self.is_new() and not self.flags.by_order_action:
 			frappe.throw(
-				"A confirmed order is changed only through its own buttons, so the books change with it."
+				"A confirmed order cannot be edited directly. Use the actions on the order."
 			)
 
 	def on_trash(self):
 		if self.sales_order:
-			frappe.throw("This order is in the books and cannot be deleted.")
+			frappe.throw("This order has accounting entries and cannot be deleted.")

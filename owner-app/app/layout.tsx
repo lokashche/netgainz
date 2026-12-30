@@ -18,7 +18,7 @@ const robotoMono = Roboto_Mono({
 
 export const metadata: Metadata = {
   title: "NetGainZ",
-  description: "Know what your business kept, not just what it took.",
+  description: "Sales, payments and accounts for your business.",
   applicationName: "NetGainZ",
   // iPhone: launched from the home screen it runs in its own window. The status
   // bar stays a solid black strip above the app rather than lying over the header.

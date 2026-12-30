@@ -198,7 +198,7 @@ class TestOrders(OrderCase):
 	def test_promised_goods_cannot_be_sold_to_someone_else(self):
 		self._bill()
 		self._order(qty=4)
-		self._refused("only 6 free, and this needs 7", self._order, qty=7, customer="ORDT Someone Else")
+		self._refused("only 6 available, 7 required", self._order, qty=7, customer="ORDT Someone Else")
 		self.assertEqual(self._order(qty=6, customer="ORDT Someone Else")["status"], "Confirmed")
 		self.assertEqual(self._level().free, 0)
 
@@ -206,7 +206,7 @@ class TestOrders(OrderCase):
 		self._bill()
 		line = {"goods_item": self.backdrop, "qty": 6}
 		self._refused(
-			"only 10 free, and this needs 12",
+			"only 10 available, 12 required",
 			orders.create_order,
 			"ORDT Two Lines",
 			[{**line, "rate": 3000}, {**line, "rate": 2500}],
@@ -228,10 +228,10 @@ class TestOrders(OrderCase):
 
 	def test_too_much_money_is_refused_and_leaves_nothing_behind(self):
 		self._bill()
-		self._refused("is more than the order comes to", self._order, advance=20000)
+		self._refused("cannot be more than the order total", self._order, advance=20000)
 		self.assertEqual(self._level().promised, 0)
 		order = self._order(advance=5000)
-		self._refused("is left to pay on this order", orders.deliver, order["name"], 9999)
+		self._refused("cannot be more than the balance due", orders.deliver, order["name"], 9999)
 		self.assertEqual(orders.get_order(order["name"])["status"], "Confirmed")
 		self.assertEqual(self._level().on_hand, 10)
 
@@ -245,9 +245,9 @@ class TestOrders(OrderCase):
 
 	def test_an_order_needs_a_name_goods_and_a_date_to_come(self):
 		self._bill()
-		self._refused("A name is needed", self._order, customer="   ")
+		self._refused("Select a customer", self._order, customer="   ")
 		self._refused("Add at least one item", orders.create_order, "ORDT Nobody", [])
-		self._refused("more than zero", self._order, qty=0)
+		self._refused("greater than zero", self._order, qty=0)
 		self._refused("whole number", self._order, qty=1.5)
 		self._refused("in the past", self._order, promised_on=add_days(today(), -1))
 
@@ -270,11 +270,11 @@ class TestOrders(OrderCase):
 		with change_settings("GST Settings", {"validate_hsn_code": 1, "min_hsn_digits": "4"}):
 			frappe.clear_document_cache("GST Settings", "GST Settings")
 			self.addCleanup(frappe.clear_document_cache, "GST Settings", "GST Settings")
-			self._refused("HSN code", purchases.add_bill, *args)
+			self._refused("HSN/SAC code", purchases.add_bill, *args)
 			self.assertFalse(frappe.db.exists("Supplier", args[0]), "a refused bill leaves no supplier")
 			bill = purchases.add_bill(*args, shared)
 			self.assertEqual(goods.set_price(pot, 1100)["sell_price"], 1100)
-			self._refused("more than zero", goods.set_price, pot, 0)
+			self._refused("greater than zero", goods.set_price, pot, 0)
 		self.assertEqual((bill["goods_cost"], bill["gst"], bill["total"]), (29900, 1495, 31395))
 		saved = frappe.get_doc("Purchase Invoice", bill["bill"])
 		self.assertEqual(str(saved.bill_date), add_days(today(), -10))
@@ -284,8 +284,8 @@ class TestOrders(OrderCase):
 
 	def test_a_supplier_bill_needs_a_name_a_right_gst_number_and_a_past_date(self):
 		row = [{"goods_item": self.backdrop, "qty": 1, "unit_cost": 1}]
-		self._refused("Who is this bill from", purchases.add_bill, " ", row, "1")
-		self._refused("15 letters and digits", purchases.add_bill, "ORDT New", row, "1", None, "08ABC")
+		self._refused("Select a supplier", purchases.add_bill, " ", row, "1")
+		self._refused("Invalid GSTIN", purchases.add_bill, "ORDT New", row, "1", None, "08ABC")
 		self._refused("in the future", purchases.add_bill, "ORDT New", row, "1", add_days(today(), 1))
 
 	def test_two_bills_at_different_costs_are_averaged(self):

@@ -96,15 +96,15 @@ function ItemSheet({
         )}
         <dl className="flex flex-col gap-2.5">
           <Sum label="In stock" value={units(item.on_hand, item.unit)} />
-          {item.promised > 0 && <Sum label="Promised to orders" value={units(item.promised, item.unit)} />}
-          <Sum label="Free to sell" value={units(item.free, item.unit)} strong />
-          {!!item.average_cost && <Sum label="One cost you" value={rs(item.average_cost)} />}
-          {!owner && <Sum label="Sells at" value={rs(item.sell_price)} />}
+          {item.promised > 0 && <Sum label="Reserved for orders" value={units(item.promised, item.unit)} />}
+          <Sum label="Available" value={units(item.free, item.unit)} strong />
+          {!!item.average_cost && <Sum label="Average cost price" value={rs(item.average_cost)} />}
+          {!owner && <Sum label="Selling price, before GST" value={rs(item.sell_price)} />}
         </dl>
         {owner && (
           <div className="grid grid-cols-2 gap-3">
             <label>
-              <span className="ng-label">Sells at, before GST</span>
+              <span className="ng-label">Selling price, before GST</span>
               <NumInput
                 value={price}
                 onChange={(v) => {
@@ -114,7 +114,7 @@ function ItemSheet({
               />
             </label>
             <label>
-              <span className="ng-label">Count on the shelf</span>
+              <span className="ng-label">Physical stock count</span>
               <NumInput
                 value={count}
                 onChange={(v) => {
@@ -125,7 +125,7 @@ function ItemSheet({
             </label>
             {askCost && (
               <label className="col-span-2">
-                <span className="ng-label">What did one cost you?</span>
+                <span className="ng-label">Cost price per unit</span>
                 <NumInput value={cost} onChange={setCost} />
               </label>
             )}
@@ -173,19 +173,19 @@ export default function StockPage() {
       <Problem>{error}</Problem>
       {!list && !error && <Loading />}
       {list && list.goods.length === 0 && (
-        <Empty title="Nothing in stock yet" action={add}>
-          Add what is already on your shelves, or enter a supplier&apos;s bill in Purchases.
+        <Empty title="No items in stock" action={add}>
+          Add your opening stock here, or enter a bill in Purchases.
         </Empty>
       )}
       {list && list.goods.length > 0 && (
         <>
           {list.is_owner && (
             <div className="ng-card p-4 flex items-baseline justify-between gap-3">
-              <span className="text-[15px] text-[#9CAAA4]">Stock, at what you paid</span>
+              <span className="text-[15px] text-[#9CAAA4]">Stock value (at cost)</span>
               <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(list.stock_value ?? 0)}</span>
             </div>
           )}
-          <SearchBox value={find} onChange={setFind} label="Name or code" />
+          <SearchBox value={find} onChange={setFind} label="Item name or code" />
           <List>
             {shown.map((g) => (
               <ListRow
@@ -195,14 +195,14 @@ export default function StockPage() {
                 photo={photoUrl(g.name, g.photo)}
                 big
                 title={g.goods_name}
-                sub={g.sell_price ? rs(g.sell_price) : "No price yet"}
+                sub={g.sell_price ? rs(g.sell_price) : "Price not set"}
                 right={units(g.free, g.unit)}
-                under={g.promised > 0 ? `${g.promised} promised` : g.free > 0 ? "to sell" : "none left"}
+                under={g.promised > 0 ? `${g.promised} reserved` : g.free > 0 ? "Available" : "Out of stock"}
                 tone={g.free <= 0 ? "late" : g.promised > 0 ? "due" : "muted"}
               />
             ))}
           </List>
-          {!shown.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No item matches.</p>}
+          {!shown.length && <p className="px-1 text-[15px] text-[#9CAAA4]">No matching items.</p>}
         </>
       )}
       {open === "new" && options && (

@@ -271,11 +271,11 @@ def pay_refund(
 		frappe.throw("The refund amount must be greater than zero.")
 	owed = abs(flt(_invoice(document, "outstanding_amount")))
 	if amount > owed + 0.005:
-		frappe.throw(f"Only {owed:.2f} is owed back on {document}.")
+		frappe.throw(f"The refund cannot be more than ₹{owed:.2f} on {document}.")
 
 	pe = get_payment_entry("Sales Invoice", document)
 	if pe.payment_type != "Pay":
-		frappe.throw(f"{document} does not owe the member anything to refund.")
+		frappe.throw(f"{document} has no amount to refund.")
 	pe.posting_date = posting_date
 	pe.reference_date = posting_date
 	if payment_mode:

@@ -26,7 +26,7 @@ def once(fn):
 		if not cache.set(key, RUNNING, nx=True, ex=KEPT_FOR):
 			saved = cache.get(key)
 			if saved in (None, RUNNING):
-				frappe.throw("This is already being saved. Wait a moment, then look in the list.")
+				frappe.throw("This entry is already being saved. Wait a moment, then check the list.")
 			return frappe.parse_json(saved.decode())
 		try:
 			result = fn(*args, **kw)

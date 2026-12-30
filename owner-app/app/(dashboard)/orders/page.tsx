@@ -46,15 +46,15 @@ export default function OrdersPage() {
               title={o.customer_name}
               sub={`${day(o.promised_on)} · ${o.items_text}`}
               right={rs(o.total)}
-              under={o.balance > 0 ? `${rs(o.balance)} left` : "Paid"}
+              under={o.balance > 0 ? `${rs(o.balance)} due` : "Paid"}
               tone={o.balance > 0 ? "due" : "good"}
             />
           ))}
         </List>
       )}
       {list && open.length === 0 && (
-        <Empty title="Nothing waiting to go out" action={add}>
-          Take an order when the goods are needed later. The pieces are kept for that customer.
+        <Empty title="No pending orders" action={add}>
+          Create an order for items to be delivered later. Stock is reserved for the customer.
         </Empty>
       )}
     </div>

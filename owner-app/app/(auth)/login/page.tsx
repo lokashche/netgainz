@@ -9,16 +9,16 @@ import { useRouter } from "next/navigation";
 
 const POINTS = [
   {
-    title: "Chase money without a spreadsheet",
-    body: "Every unpaid payment in one queue, oldest first.",
+    title: "Track outstanding payments",
+    body: "All outstanding payments in one list.",
   },
   {
-    title: "See what you actually kept",
-    body: "Owner's pay, tax, running costs and profit split the moment cash lands.",
+    title: "See your actual profit",
+    body: "Allocate income to owner's pay, tax, expenses and profit.",
   },
   {
-    title: "Customers, sales and expenses together",
-    body: "One record per customer, and real books underneath.",
+    title: "Customers, sales and expenses in one place",
+    body: "One record per customer, with full accounting entries.",
   },
 ];
 
@@ -48,7 +48,7 @@ export default function LoginPage() {
       router.push("/dashboard");
     } else {
       const body = await res.json().catch(() => ({}));
-      setError(body.error ?? "Login failed");
+      setError(body.error ?? "Sign-in failed. Try again.");
     }
   }
 
@@ -61,15 +61,11 @@ export default function LoginPage() {
         </span>
 
         <div className="max-w-md">
-          <span className="ng-tag ng-tag-on mb-5">Built on Profit First</span>
           <h1 className="text-[34px] lg:text-[40px] font-medium leading-[1.12] tracking-[-0.02em]">
-            Know what you kept,
-            <br />
-            not just what you took.
+            Sales, payments and accounts for your business
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[#8A9791] max-w-sm">
-            Customers, cash and the Profit First split in one place, on books your accountant
-            will accept.
+            Manage customers, payments and expenses in one place.
           </p>
 
           <ul className="mt-8 flex flex-col gap-5">
@@ -96,12 +92,11 @@ export default function LoginPage() {
               NetGain<span className="text-[#34D399]">Z</span>
             </span>
             <p className="mt-2 text-sm text-[#8A9791]">
-              Know what you kept, not just what you took.
+              Sales, payments and accounts for your business
             </p>
           </div>
 
-          <h2 className="text-2xl font-medium tracking-[-0.015em]">Sign in</h2>
-          <p className="mt-1 text-[13px] text-[#8A9791]">to your business account</p>
+          <h2 className="text-2xl font-medium tracking-[-0.015em]">Sign in to your account</h2>
 
           <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-5">
             <div>
@@ -151,7 +146,7 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-6 text-xs text-[#8A9791] text-center">
-            Trouble signing in? Ask the owner of the business for your login.
+            Unable to sign in? Contact the business owner.
           </p>
         </div>
       </div>

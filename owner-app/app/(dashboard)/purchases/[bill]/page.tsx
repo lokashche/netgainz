@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import MoneySheet from "@/app/components/MoneySheet";
+import PaymentList from "@/app/components/PaymentList";
+import ReasonSheet from "@/app/components/ReasonSheet";
 import { Back, BottomBar, Loading, Mark, Problem, Sum } from "@/app/components/kit";
 import { decodeId } from "@/lib/frappe";
 import { call, day, photoUrl, rs, units } from "@/lib/orders";
@@ -16,6 +18,7 @@ export default function PurchaseBillPage() {
   const [bill, setBill] = useState<SupplierBillPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const load = useCallback(async () => {
     const res = await call<SupplierBillPage>(`/api/parties/purchase?name=${encodeURIComponent(name)}`);
@@ -28,6 +31,7 @@ export default function PurchaseBillPage() {
     void load();
   }, [load]);
   const close = useCallback(() => setPaying(false), []);
+  const keep = useCallback(() => setCancelling(false), []);
 
   if (error) return <Problem>{error}</Problem>;
   if (!bill) return <Loading />;
@@ -51,12 +55,17 @@ export default function PurchaseBillPage() {
           <div className="ng-fig text-[28px] leading-tight text-[#E6EDEA]">{rs(bill.total)}</div>
         </div>
         <div>
-          <div className="text-sm text-[#9CAAA4]">{bill.balance > 0 ? dueText(bill.days_left) : "Paid"}</div>
-          <div className={`ng-fig text-[28px] leading-tight ${bill.balance > 0 ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
-            {rs(bill.balance > 0 ? bill.balance : bill.total)}
-          </div>
+          <div className="text-sm text-[#9CAAA4]">{bill.cancelled ? "Status" : bill.balance > 0 ? dueText(bill.days_left) : "Paid"}</div>
+          {bill.cancelled ? (
+            <div className="text-[24px] font-medium leading-[35px] text-[#FCA5A5]">Cancelled</div>
+          ) : (
+            <div className={`ng-fig text-[28px] leading-tight ${bill.balance > 0 ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
+              {rs(bill.balance > 0 ? bill.balance : bill.total)}
+            </div>
+          )}
         </div>
       </section>
+      {bill.cancel_reason && <p className="px-1 text-[15px] text-[#C9D5CF] break-words">Reason: {bill.cancel_reason}</p>}
       <section className="ng-card p-4 flex flex-col gap-3.5" aria-label="Items">
         {bill.items.map((i, n) => (
           <div key={n} className="flex gap-3">
@@ -71,34 +80,45 @@ export default function PurchaseBillPage() {
           </div>
         ))}
         <dl className="flex flex-col gap-2 border-t border-[#29352F] pt-3.5">
-          <Sum label="Goods, before GST" value={rs(bill.goods_cost)} />
-          {bill.gst > 0 && <Sum label="GST you can claim back" value={rs(bill.gst)} />}
+          <Sum label="Subtotal" value={rs(bill.goods_cost)} />
+          {bill.gst > 0 && <Sum label="Input GST" value={rs(bill.gst)} />}
           <Sum label="Total" value={rs(bill.total)} strong />
         </dl>
       </section>
-      {bill.payments.length > 0 && (
-        <section className="ng-card p-4 flex flex-col gap-2.5" aria-label="Payments">
-          <h2 className="text-[15px] font-medium text-[#E6EDEA]">Paid to them</h2>
-          <dl className="flex flex-col gap-2">
-            {bill.payments.map((p, i) => (
-              <Sum key={i} label={[day(p.date), p.mode].filter(Boolean).join(" · ")} value={rs(p.amount)} />
-            ))}
-          </dl>
-        </section>
-      )}
+      <PaymentList title="Payments made" payments={bill.payments} canReverse onReversed={() => void load()} />
       {bill.balance > 0 && (
         <BottomBar>
           <button type="button" className="ng-btn ng-btn-primary !min-h-[52px] !text-base" onClick={() => setPaying(true)}>
-            Pay this bill
+            Record payment
           </button>
         </BottomBar>
       )}
+      {!bill.cancelled && (
+        <button type="button" className="ng-btn ng-btn-secondary self-start" onClick={() => setCancelling(true)}>
+          Cancel bill
+        </button>
+      )}
+      {cancelling && (
+        <ReasonSheet
+          title="Cancel bill"
+          note="Its items are taken out of stock and nothing is due on it. The bill stays in the list as Cancelled, and its number can be entered again."
+          action="Cancel bill"
+          placeholder="e.g. Wrong quantity entered"
+          path="/api/parties/cancel-bill"
+          body={{ bill: bill.name }}
+          onClose={keep}
+          onDone={() => {
+            setCancelling(false);
+            void load();
+          }}
+        />
+      )}
       {paying && (
         <MoneySheet
-          title={`Pay ${bill.supplier_name}`}
-          note={`${rs(bill.balance)} is left on bill ${bill.bill_no}. This records what you paid; it does not move money.`}
+          title={`Payment to ${bill.supplier_name}`}
+          note={`Balance due on bill ${bill.bill_no}: ${rs(bill.balance)}. This only records the payment. No money is transferred.`}
           owed={bill.balance}
-          verb="Pay"
+          verb="Record payment"
           path="/api/parties/pay"
           body={{ supplier: bill.supplier, bill: bill.name }}
           onClose={close}
