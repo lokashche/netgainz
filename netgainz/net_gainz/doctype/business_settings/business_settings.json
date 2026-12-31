@@ -10,6 +10,7 @@
   "accounting_method",
   "days_until_due",
   "default_hsn_sac",
+  "hsn_digits",
   "expense_post_to_ledger",
   "member_naming_section",
   "member_id_prefix",
@@ -504,6 +505,13 @@
    "options": "GST HSN Code"
   },
   {
+   "description": "The fewest digits an HSN code may have, by last year's turnover. A service (SAC) code never needs more than 6.",
+   "fieldname": "hsn_digits",
+   "fieldtype": "Select",
+   "label": "Digits in HSN Codes",
+   "options": "\n4\n6\n8"
+  },
+  {
    "fieldname": "assessments_section",
    "fieldtype": "Section Break",
    "label": "Fitness Assessments"
@@ -612,7 +620,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-30 13:00:00.000000",
+ "modified": "2026-12-31 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Business Settings",

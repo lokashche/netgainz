@@ -15,6 +15,7 @@ import Sheet from "@/app/components/Sheet";
 import TakeBackSheet from "@/app/components/TakeBackSheet";
 import { Back, BottomBar, FullScreen, Loading, Mark, NumInput, Problem, Sum } from "@/app/components/kit";
 import { decodeId } from "@/lib/frappe";
+import { usePdf } from "@/lib/pdf";
 import { useRole } from "@/lib/role";
 import { call, day, discountLabel, newTap, photoUrl, rs, units, type Order } from "@/lib/orders";
 
@@ -200,9 +201,6 @@ export default function BillPage() {
   const [open, setOpen] = useState<"deliver" | "collect" | "cost" | "earned" | "more" | "paper" | "back" | "cancel" | "cancel-order" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [crediting, setCrediting] = useState(false);
-  const [stamp, setStamp] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
   const paper = useRef<HTMLIFrameElement>(null);
 
   // Arriving from halfway down another screen, start at the top.
@@ -220,32 +218,10 @@ export default function BillPage() {
     void load();
   }, [load]);
 
-  // The file is fetched ahead of the tap: a phone only opens its share list if
-  // nothing slow happens in between.
-  const billNo = order?.bill_no ?? null;
-  useEffect(() => {
-    if (!billNo) return;
-    let alive = true;
-    void fetch(`/api/bills/pdf?name=${encodeURIComponent(id)}`, { cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
-        const blob = await res.blob();
-        if (alive) setFile(new File([blob], `${billNo}.pdf`, { type: "application/pdf" }));
-      })
-      .catch((e: Error) => {
-        if (alive) setFileError(e.message || "The invoice PDF could not be created.");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [billNo, id, stamp]);
+  const pdf = usePdf(`/api/bills/pdf?name=${encodeURIComponent(id)}`, order?.bill_no ?? null, "invoice");
+  const { again, stamp } = pdf;
 
   const close = useCallback(() => setOpen(null), []);
-  const again = useCallback(() => {
-    setFile(null);
-    setFileError(null);
-    setStamp((n) => n + 1);
-  }, []);
   const done = useCallback(
     (next: Order) => {
       setOrder(next);
@@ -261,29 +237,8 @@ export default function BillPage() {
   const billed = !!order.bill_no;
   const pending = order.status === "Confirmed";
   const other = order.corrects ?? order.corrected_by;
-  const canShare = !!file && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] });
+  const page = `/api/bills/html?name=${encodeURIComponent(order.name)}`;
 
-  function download() {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  }
-  async function send() {
-    setProblem(null);
-    if (fileError) return again();
-    if (!file || !order) return;
-    if (!canShare) return download();
-    try {
-      await navigator.share({ files: [file], title: `Invoice ${order.bill_no}` });
-    } catch (e) {
-      // Closing the share list is not a problem worth a message.
-      if ((e as Error).name !== "AbortError") setProblem("Sharing is not available. Download the invoice instead.");
-    }
-  }
   async function applyCredit() {
     if (!order) return;
     setCrediting(true);
@@ -293,7 +248,6 @@ export default function BillPage() {
     if (res.data) done(res.data);
     else setProblem(res.error);
   }
-  const sendLabel = fileError ? "Retry invoice PDF" : !file ? "Preparing…" : canShare ? "Share invoice" : "Download invoice";
   const collects = sells && billed && order.balance > 0;
 
   return (
@@ -307,7 +261,7 @@ export default function BillPage() {
             </Link>
           </h1>
           <p className="text-[15px] text-[#9CAAA4] mt-1">
-            {billed ? `${order.bill_no} · ${day(order.delivered_on)}` : `Order · Delivery date ${day(order.promised_on)}`}
+            {billed ? `${order.bill_no} · ${day(order.delivered_on)}` : `Order ${order.name} · Delivery date ${day(order.promised_on)}`}
           </p>
           {other && (
             <p className="text-[15px] mt-1">
@@ -452,7 +406,12 @@ export default function BillPage() {
               View invoice
             </button>
           )}
-          <Problem>{problem ?? fileError}</Problem>
+          {pending && sells && (
+            <Link href={`/orders/${encodeURIComponent(order.name)}/edit`} className="ng-btn ng-btn-secondary">
+              Edit order
+            </Link>
+          )}
+          <Problem>{problem ?? pdf.problem}</Problem>
 
           {(billed || (pending && sells)) && (
             <BottomBar>
@@ -464,11 +423,11 @@ export default function BillPage() {
               {billed && (
                 <button
                   type="button"
-                  disabled={!file && !fileError}
+                  disabled={pdf.waiting}
                   className={`ng-btn !min-h-[52px] !text-base ${collects ? "ng-btn-secondary" : "ng-btn-primary"}`}
-                  onClick={send}
+                  onClick={pdf.send}
                 >
-                  {sendLabel}
+                  {pdf.label}
                 </button>
               )}
               {collects && (
@@ -482,7 +441,7 @@ export default function BillPage() {
 
         {billed && open !== "paper" && (
           <div className="hidden lg:block min-w-0">
-            <BillPaper order={order.name} stamp={stamp} />
+            <BillPaper src={page} stamp={stamp} />
           </div>
         )}
       </div>
@@ -509,12 +468,12 @@ export default function BillPage() {
         />
       )}
       {open === "more" && (
-        <Sheet open title={billed ? `Invoice ${order.bill_no}` : "Order"} onClose={close}>
+        <Sheet open title={billed ? `Invoice ${order.bill_no}` : `Order ${order.name}`} onClose={close}>
           <div className="flex flex-col divide-y divide-[#29352F] -mx-5">
             {(
               [
                 ["View or print invoice", () => setOpen("paper"), billed],
-                ["Download PDF", () => (download(), close()), !!file],
+                ["Download PDF", () => (pdf.download(), close()), !!pdf.file],
                 ["Correct invoice", () => router.push(`/bills/${encodeURIComponent(order.name)}/correct`), billed && order.is_owner && !order.notes.length],
                 ["View gross profit", () => setOpen("earned"), !!order.earned],
                 ["Add expense", () => setOpen("cost"), order.is_owner && !order.cancelled],
@@ -550,7 +509,7 @@ export default function BillPage() {
                 <a
                   className="ng-btn ng-btn-secondary mr-2"
                   href={`/api/bills/pdf?name=${encodeURIComponent(order.name)}&note=${encodeURIComponent(note)}`}
-                  download={`${note}.pdf`}
+                  download={`${note.replaceAll("/", "-")}.pdf`}
                 >
                   Download
                 </a>
@@ -562,7 +521,7 @@ export default function BillPage() {
           }
         >
           <div className="mx-auto max-w-[794px]">
-            <BillPaper order={order.name} note={note ?? undefined} stamp={stamp} frame={paper} />
+            <BillPaper src={note ? `${page}&note=${encodeURIComponent(note)}` : page} stamp={stamp} frame={paper} />
           </div>
         </FullScreen>
       )}

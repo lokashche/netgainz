@@ -7,6 +7,8 @@ import { call } from "@/lib/orders";
 import type { Customer, Supplier } from "@/lib/parties";
 
 type Kind = "customer" | "supplier";
+/** Searched by phone and not found: that number is the new customer's. */
+const isPhone = (typed: string) => /^[\d\s+()-]{6,}$/.test(typed);
 const EMPTY = { party_name: "", phone: "", gstin: "", line: "", city: "", pincode: "" };
 
 /** A customer's or supplier's details, typed once. ``name`` opens a saved one to correct. */
@@ -19,12 +21,12 @@ export default function PartySheet({
 }: {
   kind: Kind;
   name?: string;
-  /** A name already typed on the bill. */
+  /** A name or phone number already typed on the form. */
   typed?: string;
   onClose: () => void;
   onDone: (savedAs: string) => void;
 }) {
-  const [form, setForm] = useState(name ? null : { ...EMPTY, party_name: typed });
+  const [form, setForm] = useState(name ? null : { ...EMPTY, [isPhone(typed) ? "phone" : "party_name"]: typed });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,7 +85,7 @@ export default function PartySheet({
               ["party_name", "Name", "col-span-2", undefined],
               ["phone", "Phone (optional)", "col-span-2", "tel"],
               ["gstin", "GSTIN (optional)", "col-span-2", undefined],
-              ["line", "Address", "col-span-2", undefined],
+              ["line", "Address (optional)", "col-span-2", undefined],
               ["city", "City", "", undefined],
               ["pincode", "PIN code", "", "numeric"],
             ] as const

@@ -302,6 +302,7 @@ _STAFF_METHODS = tuple(
 	for module in (
 		"bills",
 		"business",
+		"estimates",
 		"goods",
 		"opening",
 		"orders",

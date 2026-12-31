@@ -340,19 +340,21 @@ def _state(kind, gstin, pincode) -> str | None:
 		return state
 	if not pincode:
 		return None
-	if kind == "customer":
-		# Billed as a sale at the shop, so the address must be in the shop's own state.
-		home = frappe.db.get_value("Company", orders._company_or_throw(), "gstin") or ""
-		if home:
-			return next((s for s, number in STATE_NUMBERS.items() if number == home[:2]), None)
 	if not (pincode.isdigit() and len(pincode) == 6):
 		frappe.throw("Enter a 6-digit PIN code.")
 	first = int(pincode[:3])
-	for state, spans in STATE_PINCODE_MAPPING.items():
-		for low, high in spans if isinstance(spans[0], tuple | list) else (spans,):
-			if low <= first <= high:
-				return state
-	frappe.throw(f"PIN code {pincode} is not valid.")
+	states = [
+		state
+		for state, spans in STATE_PINCODE_MAPPING.items()
+		if any(
+			low <= first <= high for low, high in (spans if isinstance(spans[0], tuple | list) else (spans,))
+		)
+	]
+	if not states:
+		frappe.throw(f"PIN code {pincode} is not valid.")
+	# Some PIN codes are shared by neighbours: the business's own state is the likelier one.
+	home = frappe.db.get_value("Company", orders._company_or_throw(), "gstin") or ""
+	return next((s for s in states if STATE_NUMBERS.get(s) == home[:2]), states[0])
 
 
 @frappe.whitelist(methods=["POST"])

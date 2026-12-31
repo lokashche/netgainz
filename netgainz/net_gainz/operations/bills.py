@@ -40,15 +40,24 @@ def create_bill(
 	paid_in_full=0,
 	use_credit=0,
 	reference=None,
+	source=None,
 ):
 	"""Record a sale and raise its invoice. ``paid`` is what the customer gave now;
 	``paid_in_full`` leaves working that out, to the paisa, to the books. ``use_credit``
-	sets the credit this customer holds against the bill first."""
+	sets the credit this customer holds against the bill first. ``source`` is the estimate or
+	the draft it is made from."""
 	save_point = "bill"
 	frappe.db.savepoint(save_point)
 	try:
 		order = orders.create_order(
-			customer_name, items, phone=phone, gstin=gstin, address=address, discount=discount
+			customer_name,
+			items,
+			phone=phone,
+			gstin=gstin,
+			address=address,
+			discount=discount,
+			source=source,
+			counter_sale=True,
 		)
 		if cint(use_credit) and customer_name != orders.WALK_IN:
 			return _bill_on_credit(order, flt(paid, 2), payment_mode, cint(paid_in_full), reference)
@@ -146,6 +155,7 @@ def correct_bill(
 			items,
 			phone=phone or (old.phone if same else None),
 			discount=discount,
+			counter_sale=True,
 		)
 		frappe.db.set_value("Customer Order", new["name"], "corrects", old.name, update_modified=False)
 		invoice = orders.deliver(new["name"], 0)["bill_no"]
@@ -501,10 +511,14 @@ def bill_html(order, note=None) -> str:
 @frappe.whitelist()
 def bill_pdf(order, note=None):
 	"""The same invoice as an A4 PDF file."""
+	send_pdf(*_render(order, note))
+
+
+def send_pdf(number, html) -> None:
 	from frappe.utils.pdf import get_pdf
 
-	number, html = _render(order, note)
 	margins = {f"margin-{side}": "0mm" for side in ("top", "bottom", "left", "right")}
-	frappe.local.response.filename = f"{number}.pdf"
+	# A number may have a slash in it, and a file name may not.
+	frappe.local.response.filename = f"{number.replace('/', '-')}.pdf"
 	frappe.local.response.filecontent = get_pdf(html, {"page-size": "A4", **margins})
 	frappe.local.response.type = "pdf"

@@ -113,6 +113,7 @@ export function Segments({ items, on }: { items: { href: string; label: string }
 export const SALES = [
   { href: "/bills", label: "Invoices" },
   { href: "/orders", label: "Orders" },
+  { href: "/estimates", label: "Estimates" },
   { href: "/customers", label: "Customers" },
 ];
 

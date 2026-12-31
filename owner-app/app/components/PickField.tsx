@@ -26,6 +26,7 @@ export default function PickField({
   value,
   choices,
   onChange,
+  onAdd,
   placeholder,
   search,
   none,
@@ -37,6 +38,8 @@ export default function PickField({
   value: string;
   choices: Choice[];
   onChange: (label: string) => void;
+  /** Opens a form for a new one, with what was typed. Without it a new name is only picked. */
+  onAdd?: (typed: string) => void;
   placeholder: string;
   /** The hint in the search box. */
   search: string;
@@ -78,6 +81,13 @@ export default function PickField({
             onChange(name);
             close();
           }}
+          onAdd={
+            onAdd &&
+            ((typed) => {
+              close();
+              onAdd(typed);
+            })
+          }
         />
       )}
     </div>
@@ -95,6 +105,7 @@ function Picker({
   big,
   onClose,
   onPick,
+  onAdd,
 }: {
   noun: string;
   start: string;
@@ -104,6 +115,7 @@ function Picker({
   big: boolean;
   onClose: () => void;
   onPick: (label: string) => void;
+  onAdd?: (typed: string) => void;
 }) {
   const [find, setFind] = useState(start);
   const [upTo, setUpTo] = useState(PAGE);
@@ -127,8 +139,10 @@ function Picker({
           .filter((c) => c.last)
           .sort((a, b) => (a.last! < b.last! ? 1 : -1))
           .slice(0, RECENT);
+  const known = choices.some((c) => same(c.label, typed));
   // A phone number is a search, not a name to add.
-  const canAdd = typed.length >= 2 && /\p{L}/u.test(typed) && !choices.some((c) => same(c.label, typed));
+  const canAdd = typed.length >= 2 && /\p{L}/u.test(typed) && !known;
+  const add = onAdd ? () => onAdd(known ? "" : typed) : canAdd ? () => onPick(typed) : null;
 
   const row = (c: Choice) => (
     <ListRow key={c.label} mark={c.label} photo={c.photo} big={big} title={c.label} sub={c.sub} onClick={() => onPick(c.label)} />
@@ -141,13 +155,13 @@ function Picker({
       back="Back"
       onBack={onClose}
       footer={
-        canAdd ? (
-          <button type="button" onClick={() => onPick(typed)} className="ng-btn ng-btn-secondary w-full max-w-2xl mx-auto !flex !min-h-[52px] !text-base">
-            <span className="truncate">
-              + Add {noun}: {typed}
-            </span>
+        add ? (
+          <button type="button" onClick={add} className="ng-btn ng-btn-secondary w-full max-w-2xl mx-auto !flex !min-h-[52px] !text-base">
+            <span className="truncate">{canAdd ? `+ Add ${noun}: ${typed}` : `+ Add new ${noun}`}</span>
           </button>
-        ) : undefined
+        ) : (
+          <p className="text-center text-[15px] text-[#9CAAA4]">To add a new {noun}, enter its name above.</p>
+        )
       }
     >
       <div className="max-w-2xl mx-auto">
@@ -193,7 +207,7 @@ function Picker({
           </div>
         ) : (
           <p className="py-6 text-[15px] text-[#9CAAA4]">
-            {typed ? `No ${noun}s match “${typed}”.` : `No ${noun}s yet. Enter a name to add one.`}
+            {typed ? `No ${noun}s match “${typed}”.` : `No ${noun}s yet.`}
           </p>
         )}
       </div>

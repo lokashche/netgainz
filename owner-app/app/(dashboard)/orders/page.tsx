@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Drafts from "@/app/components/Drafts";
 import { Empty, List, ListRow, Loading, Problem, SALES, Segments, Title } from "@/app/components/kit";
 import { call, day, rs, type OrderList } from "@/lib/orders";
 import { useRole } from "@/lib/role";
@@ -37,6 +38,7 @@ export default function OrdersPage() {
     <div className="flex flex-col gap-4 max-w-3xl mx-auto w-full">
       <Title action={open.length > 0 && add}>Sales</Title>
       <Segments items={SALES} on="/orders" />
+      <Drafts kind="Order" />
       <Problem>{error}</Problem>
       {!list && !error && <Loading />}
       {open.length > 0 && (

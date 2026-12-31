@@ -114,7 +114,7 @@ export function buildNav(input: NavInput): Nav {
   // ── Event props: selling on one side, buying on the other ─────────────────
   if (input.vertical === PROPS_VERTICAL) {
     const home: NavItem = { href: "/home", label: "Home" };
-    const sales: NavItem = { href: "/bills", label: "Sales", also: ["/orders", "/customers"] };
+    const sales: NavItem = { href: "/bills", label: "Sales", also: ["/orders", "/estimates", "/customers"] };
     const purchases: NavItem = { href: "/purchases", label: "Purchases", also: ["/suppliers"] };
     const stock: NavItem = { href: "/goods", label: "Stock" };
     const onBills: NavItem = { href: "/business", label: "Invoice settings" };
@@ -124,7 +124,7 @@ export function buildNav(input: NavInput): Nav {
     const plain = { isTurf: false, hideSettings: true, groups: [], tail: [] };
     // Staff see their own side of the shop.
     if (input.role === "sales") {
-      const lead = [home, { ...sales, also: ["/orders"] }, stock, customers];
+      const lead = [home, { ...sales, also: ["/orders", "/estimates"] }, stock, customers];
       return { ...plain, lead, tabs: lead, action: newBill };
     }
     if (input.role === "purchases") {

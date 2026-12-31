@@ -264,6 +264,8 @@ doc_events = {
 		"before_insert": "netgainz.net_gainz.accounting.branch.stamp_default_branch",
 	},
 	"Sales Invoice": {
+		# The number, when the owner has set how invoices are numbered.
+		"autoname": "netgainz.net_gainz.operations.numbering.name_sales_invoice",
 		# WP-10.3: the native Subscription hardcodes a single 100% payment_schedule
 		# row and cannot carry a payment_terms_template, so installments have to be
 		# applied to the invoice it generates: attach the template before validate,

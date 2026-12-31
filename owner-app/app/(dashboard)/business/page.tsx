@@ -3,6 +3,8 @@
 // What goes on every bill besides the sale: address, logo, contact, bank account and UPI ID.
 
 import { useEffect, useState } from "react";
+import GstSettings, { type ShortCode } from "@/app/components/GstSettings";
+import NumberSettings from "@/app/components/NumberSettings";
 import PhotoPick from "@/app/components/PhotoPick";
 import { Loading, Problem, Title } from "@/app/components/kit";
 import { call } from "@/lib/orders";
@@ -10,7 +12,7 @@ import { call } from "@/lib/orders";
 const TEXTS = ["phone", "email", "upi_id", "account_name", "account_number", "ifsc", "bank_name", "note"] as const;
 type Texts = Record<(typeof TEXTS)[number], string>;
 type Address = { line: string; city: string; pincode: string };
-type Details = Texts & { address: Address; name: string; gstin: string | null; logo: string | null };
+type Details = Texts & { address: Address; name: string; gstin: string | null; logo: string | null; hsn_digits: number; short_hsn: ShortCode[] };
 
 export default function BusinessPage() {
   const [data, setData] = useState<Details | null>(null);
@@ -141,6 +143,9 @@ export default function BusinessPage() {
       <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary !min-h-[52px] !text-base">
         {busy ? "Saving…" : "Save"}
       </button>
+
+      <GstSettings digits={data.hsn_digits} short={data.short_hsn} />
+      <NumberSettings />
     </div>
   );
 }

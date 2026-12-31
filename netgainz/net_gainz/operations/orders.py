@@ -159,6 +159,67 @@ def _locked(name):
 	return frappe.get_doc("Customer Order", name, for_update=True)
 
 
+def _lines(items, discount) -> tuple[list, float]:
+	"""What is sold, and the discount off its total, both checked."""
+	lines = goods.merge_lines(items, "rate")
+	for line in lines:
+		goods.check_hsn(line.goods.gst_hsn_code, line.goods.goods_name)
+	discount = flt(discount, 2)
+	if discount < 0:
+		frappe.throw("The discount cannot be negative.")
+	if discount >= sum(line.qty * line.rate for line in lines):
+		frappe.throw("The discount must be less than the subtotal.")
+	return lines, discount
+
+
+def _sales_order(company, customer, lines, discount, needed):
+	"""The sale as the books hold it, not saved yet."""
+	setup = stock_setup.ensure(company)
+	cost_center = branch.branch_cost_center(branch.ensure_default_branch(company), company)
+	so = frappe.new_doc("Sales Order")
+	so.update(
+		{
+			"customer": customer,
+			"company": company,
+			"transaction_date": getdate(today()),
+			"delivery_date": needed,
+			"set_warehouse": setup.warehouse,
+			"cost_center": cost_center,
+			"disable_rounded_total": 1,
+			"apply_discount_on": "Net Total",
+			"discount_amount": discount,
+		}
+	)
+	for line in lines:
+		so.append(
+			"items",
+			{
+				"item_code": line.goods.item,
+				"qty": line.qty,
+				"rate": line.rate,
+				"delivery_date": needed,
+				"warehouse": setup.warehouse,
+				"cost_center": cost_center,
+			},
+		)
+	so.company_address = purchases.company_address(company)
+	so.set_missing_values(for_validate=True)
+	currency.pin_to_company_currency(so, company)
+	# Without a GSTIN, the address on the invoice says which state the goods are sold to.
+	buyer = frappe.db.get_value("Customer", customer, "gstin") or (
+		so.customer_address and frappe.db.get_value("Address", so.customer_address, "gst_state_number")
+	)
+	template = purchases.tax_template(company, buyer, "Output")
+	if template:
+		so.taxes_and_charges = template
+		so.set("taxes", [])
+		so.set_taxes()
+	for row, line in zip(so.items, lines, strict=True):
+		row.rate = line.rate
+		row.item_tax_template = item_tax_template(line.goods.gst_rate, company)
+	return so
+
+
 @frappe.whitelist(methods=["POST"])
 @once
 def create_order(
@@ -173,11 +234,16 @@ def create_order(
 	address=None,
 	discount=0,
 	reference=None,
+	source=None,
+	counter_sale=False,
 ) -> dict:
 	"""Confirm an order: promise the goods and take any advance, in one action.
 
 	Rates are before GST, the way this trade writes them; ``discount`` comes off their
-	total, and GST is worked out on what is left."""
+	total, and GST is worked out on what is left. ``source`` is the estimate or the draft
+	it is made from; a ``counter_sale`` is invoiced in the same step."""
+	from netgainz.net_gainz.operations import estimates
+
 	company = _ready()
 	customer_name = (customer_name or "").strip()
 	if not customer_name:
@@ -191,59 +257,16 @@ def create_order(
 	if advance < 0:
 		frappe.throw("The advance cannot be negative.")
 	payment_mode = _payment_mode(payment_mode)
-	lines = goods.merge_lines(items, "rate")
-	discount = flt(discount, 2)
-	if discount < 0:
-		frappe.throw("The discount cannot be negative.")
-	if discount >= sum(line.qty * line.rate for line in lines):
-		frappe.throw("The discount must be less than the subtotal.")
+	lines, discount = _lines(items, discount)
 	goods.assert_free(lines)
 
 	save_point = "customer_order"
 	frappe.db.savepoint(save_point)
 	try:
 		with billing._as_engine():
-			setup = stock_setup.ensure(company)
-			branch_name = branch.ensure_default_branch(company)
-			cost_center = branch.branch_cost_center(branch_name, company)
-			so = frappe.new_doc("Sales Order")
-			so.update(
-				{
-					"customer": _customer(customer_name, phone, gstin, address),
-					"company": company,
-					"transaction_date": getdate(today()),
-					"delivery_date": needed,
-					"set_warehouse": setup.warehouse,
-					"cost_center": cost_center,
-					"disable_rounded_total": 1,
-					"apply_discount_on": "Net Total",
-					"discount_amount": discount,
-				}
+			so = _sales_order(
+				company, _customer(customer_name, phone, gstin, address), lines, discount, needed
 			)
-			for line in lines:
-				so.append(
-					"items",
-					{
-						"item_code": line.goods.item,
-						"qty": line.qty,
-						"rate": line.rate,
-						"delivery_date": needed,
-						"warehouse": setup.warehouse,
-						"cost_center": cost_center,
-					},
-				)
-			so.company_address = purchases.company_address(company)
-			so.set_missing_values(for_validate=True)
-			currency.pin_to_company_currency(so, company)
-			buyer = frappe.db.get_value("Customer", so.customer, "gstin")
-			template = purchases.tax_template(company, buyer, "Output")
-			if template:
-				so.taxes_and_charges = template
-				so.set("taxes", [])
-				so.set_taxes()
-			for row, line in zip(so.items, lines, strict=True):
-				row.rate = line.rate
-				row.item_tax_template = item_tax_template(line.goods.gst_rate, company)
 			so.insert()
 			so.submit()
 			total = flt(so.grand_total, 2)
@@ -258,7 +281,7 @@ def create_order(
 					so.name,
 					advance,
 					payment_mode,
-					cost_center,
+					so.cost_center,
 					company,
 					reference=reference,
 				)
@@ -270,7 +293,7 @@ def create_order(
 				"phone": phone,
 				"order_date": getdate(today()),
 				"promised_on": needed,
-				"branch": branch_name,
+				"branch": branch.ensure_default_branch(company),
 				"status": CONFIRMED,
 				"grand_total": total,
 				"sales_order": so.name,
@@ -279,11 +302,92 @@ def create_order(
 					{"goods_item": line.goods.name, "qty": line.qty, "rate": line.rate} for line in lines
 				],
 			}
-		).insert(ignore_permissions=True)
+		)
+		order.flags.counter_sale = counter_sale
+		order.insert(ignore_permissions=True)
+		if source:
+			estimates.used(source, order.name)
 	except Exception:
 		frappe.db.rollback(save_point=save_point)
 		raise
 	return get_order(order.name)
+
+
+@frappe.whitelist(methods=["POST"])
+@once
+def change_order(order, items, discount=0, promised_on=None) -> dict:
+	"""The customer changed something before delivery. The order keeps its number and the
+	advance paid on it; ERPNext's own "Update Items" changes the entry behind it."""
+	from erpnext.controllers.accounts_controller import update_child_qty_rate
+
+	_ready()
+	doc = _locked(order)
+	_assert_pending(doc)
+	lines, discount = _lines(items, discount)
+	needed = getdate(promised_on or doc.promised_on or today())
+	if needed < getdate(today()) and needed != getdate(doc.promised_on):
+		frappe.throw("The delivery date cannot be in the past.")
+	# What it held and what it will hold, together, in the order every sale locks them.
+	goods.lock([*(row.goods_item for row in doc.items), *(line.goods.name for line in lines)])
+	goods.assert_free(lines, exclude_order=doc.name)
+
+	messages = len(frappe.local.message_log)
+	save_point = "change_order"
+	frappe.db.savepoint(save_point)
+	try:
+		with billing._as_engine():
+			so = frappe.get_doc("Sales Order", doc.sales_order, for_update=True)
+			have: dict[str, list] = {}
+			for row in so.items:
+				have.setdefault(row.item_code, []).append(row.name)
+			rows = [
+				{
+					"docname": have[line.goods.item].pop(0) if have.get(line.goods.item) else None,
+					"item_code": line.goods.item,
+					"qty": line.qty,
+					"rate": line.rate,
+					"delivery_date": str(needed),
+				}
+				for line in lines
+			]
+			frappe.db.set_value(
+				"Sales Order",
+				so.name,
+				{"discount_amount": discount, "delivery_date": needed},
+				update_modified=False,
+			)
+			# India Compliance works the GST out again only when told an item changed; a new
+			# discount changes it too.
+			frappe.flags.through_update_item = True
+			try:
+				update_child_qty_rate("Sales Order", frappe.as_json(rows), so.name)
+			finally:
+				frappe.flags.through_update_item = False
+			frappe.db.set_value(
+				"Sales Order Item", {"parent": so.name}, "cost_center", so.cost_center, update_modified=False
+			)
+			total, paid = (
+				flt(v, 2)
+				for v in frappe.db.get_value("Sales Order", so.name, ["grand_total", "advance_paid"])
+			)
+		if paid > total + EPSILON:
+			frappe.throw(
+				f"The advance already received (₹{payments.money(paid)}) is more than the new total "
+				f"(₹{payments.money(total)}). Cancel this order to refund the advance or keep it as "
+				"credit, then create a new one."
+			)
+		doc.update({"promised_on": needed, "grand_total": total})
+		doc.set(
+			"items",
+			[{"goods_item": line.goods.name, "qty": line.qty, "rate": line.rate} for line in lines],
+		)
+		doc.flags.by_order_action = True
+		doc.save(ignore_permissions=True)
+	except Exception:
+		frappe.db.rollback(save_point=save_point)
+		raise
+	del frappe.local.message_log[messages:]
+	return get_order(doc.name)
 
 
 def _assert_pending(doc) -> None:
@@ -381,6 +485,7 @@ def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 			si.only_include_allocated_payments = 1
 			si.allocate_advances_automatically = 0
 			si.set_advances()
+			goods.renew_hsn(si.items)
 			si.insert()
 			si.submit()
 			balance = flt(frappe.db.get_value("Sales Invoice", si.name, "outstanding_amount"), 2)

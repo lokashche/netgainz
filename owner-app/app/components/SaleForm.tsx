@@ -1,9 +1,10 @@
 "use client";
 
-// A sale, as a bill now or an order for later: pick the goods, then who it is for
-// and how it is paid. Two steps on a phone, side by side on a wide screen.
+// A sale, as an invoice now, an order for later or an estimate to agree on: pick the
+// goods, then who it is for and how it is paid. Two steps on a phone, side by side on a
+// wide screen. Left half way, it is kept as a draft.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import NewItemSheet from "@/app/components/NewItemSheet";
 import PartySheet, { PartyNote } from "@/app/components/PartySheet";
@@ -14,7 +15,8 @@ import Sheet from "@/app/components/Sheet";
 import { Choices, FullScreen, Loading, Mark, NumInput, Problem, SearchBox, Sum } from "@/app/components/kit";
 import { call, discountLabel, matches, newTap, photoUrl, rs, sums, type Goods, type GoodsList, type Order } from "@/lib/orders";
 import type { BillOptions, NewLine } from "@/lib/bills";
-import { todayString } from "@/lib/slots";
+import { draftSettled, keepDraft, type DraftBody, type Estimate, type SaleKind } from "@/lib/estimates";
+import { shiftDate, todayString } from "@/lib/slots";
 
 const PAY = [
   { key: "full", label: "Full payment" },
@@ -39,18 +41,50 @@ const WALK_IN_NAME = "Walk-in Customer";
 
 const paise = (n: number) => Math.round(n * 100) / 100;
 
+/** How long an estimate holds unless another date is entered. */
+const VALID_DAYS = 15;
+
+const NAMES = {
+  Invoice: { title: "New invoice", save: "Create invoice", home: "/bills" },
+  Order: { title: "New order", save: "Save order", home: "/orders" },
+  Estimate: { title: "New estimate", save: "Save estimate", home: "/estimates" },
+};
+
 /** The same discount as a choice on this form. */
-function discountOf(order?: Order): { by: Off | null; amount: string } {
+function discountOf(order?: Order | Estimate): { by: Off | null; amount: string } {
+  if (order && "discount_by" in order && order.discount_by) {
+    const by = ([5, 10, "round", "other"] as const).find((k) => String(k) === order.discount_by) ?? "other";
+    return { by, amount: by === "other" ? String(order.discount || "") : "" };
+  }
   if (!order || !(order.discount > 0)) return { by: null, amount: "" };
   const items = order.items.reduce((s, i) => s + i.amount, 0);
   const by = ([5, 10] as const).find((pct) => paise((items * pct) / 100) === order.discount);
   return by ? { by, amount: "" } : { by: "other", amount: String(order.discount) };
 }
 
-/** ``correct`` is an invoice with a mistake on it: the form opens filled in, and saving
- *  replaces that invoice. */
-export default function SaleForm({ later = false, correct }: { later?: boolean; correct?: Order }) {
+/** The form opens filled in with one of these:
+ *  - ``correct``: an invoice with a mistake on it, which saving replaces;
+ *  - ``revise``: an order not delivered yet, or an estimate, which saving changes;
+ *  - ``from``: a draft, or the estimate this sale is made from. */
+export default function SaleForm({
+  kind = "Invoice",
+  correct,
+  revise,
+  from,
+}: {
+  kind?: SaleKind;
+  correct?: Order;
+  revise?: Order | Estimate;
+  from?: Estimate;
+}) {
   const router = useRouter();
+  const later = kind === "Order";
+  const quote = kind === "Estimate";
+  const start = correct ?? revise ?? from;
+  // What this sale already holds is not in the stock left, and comes back to it.
+  const holding = correct ?? (later ? revise : undefined);
+  const changed = correct ?? revise;
+  const advance = revise && "paid" in revise ? revise.paid : 0;
   const [goods, setGoods] = useState<Goods[] | null>(null);
   const [owner, setOwner] = useState(false);
   const [options, setOptions] = useState<BillOptions>({
@@ -60,13 +94,16 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
   });
   const [step, setStep] = useState<1 | 2>(1);
   const [lines, setLines] = useState<NewLine[]>(() =>
-    (correct?.items ?? []).map((i) => ({ goods: i.goods_item, label: i.goods_item, qty: i.qty, price: String(i.rate), gst: 0 }))
+    (start?.items ?? []).map((i) => ({ goods: i.goods_item, label: i.goods_item, qty: i.qty, price: String(i.rate), gst: 0 }))
   );
   const [find, setFind] = useState("");
-  const [customer, setCustomer] = useState(correct && correct.customer_name !== WALK_IN_NAME ? correct.customer_name : "");
-  const [needed, setNeeded] = useState(todayString);
-  const [offBy, setOffBy] = useState<Off | null>(() => discountOf(correct).by);
-  const [discount, setDiscount] = useState(() => discountOf(correct).amount);
+  const [customer, setCustomer] = useState(start && start.customer_name !== WALK_IN_NAME ? start.customer_name : "");
+  const [needed, setNeeded] = useState(() => start?.promised_on || todayString());
+  const [until, setUntil] = useState(
+    () => (start && "valid_until" in start ? start.valid_until : null) || shiftDate(todayString(), VALID_DAYS)
+  );
+  const [offBy, setOffBy] = useState<Off | null>(() => discountOf(start).by);
+  const [discount, setDiscount] = useState(() => discountOf(start).amount);
   const [reason, setReason] = useState("");
   const [surplus, setSurplus] = useState<"back" | "keep">("back");
   const [pay, setPay] = useState<Pay | null>(null);
@@ -75,6 +112,8 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
   const [reference, setReference] = useState("");
   const [spend, setSpend] = useState(true);
   const [sheet, setSheet] = useState<"item" | "leave" | "customer" | null>(null);
+  /** What was typed when a customer who is not in the list is added. */
+  const [adding, setAdding] = useState<string | null>(null);
   const [tap] = useState(newTap);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +131,10 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
     void load();
   }, [load]);
 
-  const close = useCallback(() => setSheet(null), []);
+  const close = useCallback(() => {
+    setSheet(null);
+    setAdding(null);
+  }, []);
   const known = options.customers.find((c) => c.customer_name.toLowerCase() === customer.trim().toLowerCase());
   const sold = lines.filter((l) => l.qty > 0);
   // The rate is the item's own; an invoice being corrected does not carry it.
@@ -115,7 +157,7 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
         : paise((items * (offBy ?? 0)) / 100);
   const { taxable, gst: tax, total } = sums(priced, off);
   // Credit from goods they returned pays first.
-  const held = correct ? correct.paid : later ? 0 : (known?.credit ?? 0);
+  const held = correct ? correct.paid : kind !== "Invoice" ? 0 : (known?.credit ?? 0);
   const credit = spend || correct ? Math.min(held, paise(total)) : 0;
   const due = paise(total - credit);
   // Paid on the old invoice and more than the corrected one comes to.
@@ -128,15 +170,65 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
     ["other", "Other"],
   ];
 
+  // ── The draft: a new sale left before it is saved ──
+  const resumed = from?.status === "Draft";
+  const [draftId] = useState(() => (from && resumed ? from.name : newTap()));
+  const entered = JSON.stringify([sold.map((l) => [l.goods, l.qty, Number(l.price) || 0]), customer.trim(), offBy, discount, needed, until]);
+  const [opened] = useState(entered);
+  const touched = entered !== opened;
+  const drafts = !changed;
+  const draft: DraftBody = {
+    draft: draftId,
+    kind,
+    items: priced.map((l) => ({ goods_item: l.goods, qty: l.qty, rate: l.price })),
+    customer_name: customer.trim(),
+    discount: off,
+    discount_by: offBy === null ? null : String(offBy),
+    promised_on: later ? needed : null,
+    valid_until: quote ? until : null,
+    estimate: (resumed ? from?.source_estimate : from?.name) ?? null,
+  };
+  const latest = useRef<{ body: DraftBody; entered: string } | null>(null);
+  useEffect(() => {
+    latest.current = drafts && sold.length ? { body: draft, entered } : null;
+  });
+  const kept = useRef({ entered: opened, onServer: resumed });
+  /** Saved or thrown away: leaving must not bring the draft back. */
+  const finished = useRef(false);
+
+  const keep = useCallback(async (): Promise<string | null> => {
+    const now = latest.current;
+    if (!now) return null;
+    const res = await keepDraft(now.body);
+    if (res.error !== undefined) return res.error;
+    kept.current = { entered: now.entered, onServer: true };
+    return null;
+  }, []);
+  // The back button, another app, a closed tab: what was entered is kept.
+  useEffect(() => {
+    const leaving = () => {
+      if (!finished.current && latest.current && latest.current.entered !== kept.current.entered) void keep();
+    };
+    const hidden = () => document.visibilityState === "hidden" && leaving();
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", leaving);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", leaving);
+      leaving();
+    };
+  }, [keep]);
+
   const typed = shorthand(find);
   // Not packing and the like, and what has run out goes last.
   const shown = (goods ?? [])
     .filter((g) => (g.track_stock || g.sell_price > 0) && (!typed.find || matches(g.goods_name, typed.find)))
     .sort((a, b) => Number(!!a.track_stock && a.free <= 0) - Number(!!b.track_stock && b.free <= 0));
   const left = (name: string) => {
+    // An estimate holds nothing, so it may be for more than is in stock.
+    if (quote) return Infinity;
     const g = goods?.find((x) => x.name === name);
-    // What is on the invoice being corrected comes back first.
-    const back = correct?.items.find((i) => i.goods_item === name)?.qty ?? 0;
+    const back = (holding?.items ?? []).reduce((n, i) => n + (i.goods_item === name ? i.qty : 0), 0);
     return g?.track_stock ? g.free + back : Infinity;
   };
 
@@ -185,31 +277,50 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
     if (off > items) return setError("The discount must be less than the subtotal.");
     const now = Number(part) || 0;
     const name = customer.trim();
-    if (later && !name) return setError("Select a customer for this order.");
-    if (!later) {
+    if (kind !== "Invoice" && !name) return setError(`Select a customer for this ${kind.toLowerCase()}.`);
+    if (kind === "Invoice") {
       if (!pay && due > 0) return setError("Select a payment option.");
       if (pay === "part" && !(now > 0)) return setError("Enter the amount received.");
       if (due > 0 && pay !== "full" && !name) return setError("Select a customer. A walk-in sale must be paid in full.");
     }
+    if (later && revise && advance > paise(total) + 0.005)
+      return setError(`The advance received is ${rs(advance)}. The new total cannot be less than that.`);
     if (now > due + 0.005 && (later || pay === "part")) return setError(`The amount cannot be more than the balance due of ${rs(due)}.`);
     if (correct && !reason.trim()) return setError("Enter the reason for the correction.");
-    const takesMoney = later ? now > 0 : refunds || (due > 0 && pay !== "later");
+    const takesMoney = quote ? false : later ? now > 0 : refunds || (due > 0 && pay !== "later");
     if (takesMoney && !mode) return setError("Select a payment mode.");
 
     setBusy(true);
     clear();
+    finished.current = true;
+    await draftSettled();
     const body = {
       customer_name: known?.customer_name ?? (name || "Walk-in Customer"),
       phone: known?.mobile_no || null,
       items: sold.map((l) => ({ goods_item: l.goods, qty: l.qty, rate: Number(l.price) })),
       discount: off,
-      payment_mode: mode ?? "Cash",
-      reference: mode === "Cash" ? "" : reference,
       request_id: tap,
     };
-    const res = correct
+    const paying = { payment_mode: mode ?? "Cash", reference: mode === "Cash" ? "" : reference };
+    const source = kept.current.onServer ? draftId : (from?.name ?? null);
+    if (quote) {
+      const res = await call<Estimate>("/api/estimates/save", {
+        ...body,
+        valid_until: until || null,
+        estimate: revise?.name ?? null,
+        source: kept.current.onServer ? draftId : null,
+      });
+      if (res.data) return router.replace(`/estimates/${encodeURIComponent(res.data.name)}`);
+      finished.current = false;
+      setBusy(false);
+      return setError(res.error);
+    }
+    const res = revise
+      ? await call<Order>("/api/orders/change", { order: revise.name, items: body.items, discount: off, promised_on: needed })
+      : correct
       ? await call<Order>("/api/bills/correct", {
           ...body,
+          ...paying,
           order: correct.name,
           reason,
           money: refunds ? "back" : "keep",
@@ -217,38 +328,82 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
           paid_in_full: pay === "full" && due > 0 ? 1 : 0,
         })
       : later
-      ? await call<Order>("/api/orders/create", { ...body, promised_on: needed, advance: now })
+      ? await call<Order>("/api/orders/create", { ...body, ...paying, promised_on: needed, advance: now, source })
       : await call<Order>("/api/bills/create", {
           ...body,
+          ...paying,
           paid: pay === "part" ? now : 0,
           paid_in_full: pay === "full" && due > 0 ? 1 : 0,
           use_credit: credit > 0 ? 1 : 0,
+          source,
         });
     if (res.data) return router.replace(`/bills/${encodeURIComponent(res.data.name)}`);
+    finished.current = false;
     setBusy(false);
     setError(res.error);
   }
 
-  const home = correct ? `/bills/${encodeURIComponent(correct.name)}` : later ? "/orders" : "/bills";
+  const words = NAMES[kind];
+  const home = changed
+    ? `/${quote ? "estimates" : "bills"}/${encodeURIComponent(changed.name)}`
+    : from?.number
+      ? `/estimates/${encodeURIComponent(from.name)}`
+      : words.home;
+  const leaveFor = (href: string) => {
+    finished.current = true;
+    router.push(href);
+  };
+  async function saveDraft() {
+    setBusy(true);
+    clear();
+    const wrong = await keep();
+    setBusy(false);
+    if (wrong === null) return leaveFor(words.home);
+    setSheet(null);
+    setError(wrong);
+  }
+  async function discard() {
+    finished.current = true;
+    await draftSettled();
+    if (kept.current.onServer) {
+      const res = await call("/api/estimates/discard", { draft: draftId });
+      if (res.error !== undefined) {
+        finished.current = false;
+        setSheet(null);
+        return setError(res.error);
+      }
+    }
+    router.push(home);
+  }
   function back() {
     if (step === 2) {
       clear();
       setStep(1);
-    } else if (sold.length && !correct) setSheet("leave");
-    else router.push(home);
+    } else if (touched && (sold.length || changed)) setSheet("leave");
+    else leaveFor(home);
   }
 
   const money = (
     <button type="button" disabled={busy} onClick={save} className="ng-btn ng-btn-primary w-full !min-h-[52px] !text-base">
-      {busy ? "Saving…" : `${correct ? "Save corrected invoice" : later ? "Save order" : "Create invoice"} · ${rs(total)}`}
+      {busy ? "Saving…" : `${correct ? "Save corrected invoice" : words.save} · ${rs(total)}`}
     </button>
   );
 
   return (
     <FullScreen
-      title={correct ? `Correct ${correct.bill_no}` : later ? "New order" : "New invoice"}
+      title={
+        correct ? `Correct ${correct.bill_no}` : revise ? ("number" in revise ? `Edit ${revise.number}` : "Edit order") : words.title
+      }
       back={step === 2 ? "Back to items" : "Close"}
       onBack={back}
+      right={
+        drafts &&
+        sold.length > 0 && (
+          <button type="button" disabled={busy} onClick={saveDraft} className="ng-btn ng-btn-secondary mr-2 shrink-0">
+            Save draft
+          </button>
+        )
+      }
       footer={
         <div className="flex flex-col gap-3 lg:max-w-[420px] lg:ml-auto">
           <Problem>{error}</Problem>
@@ -272,6 +427,19 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px] items-start">
         {/* ── What is being sold ── */}
         <section className={`flex-col gap-4 min-w-0 ${step === 1 ? "flex" : "hidden lg:flex"}`} aria-label="Items">
+          {resumed && (
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-[#1F2A25] px-3.5 py-2 text-[15px] text-[#C9D5CF]">
+              This is a saved draft.
+              <button type="button" onClick={discard} className="text-[#34D399] min-h-[44px] px-2">
+                Discard draft
+              </button>
+            </div>
+          )}
+          {from?.number && (
+            <p className="rounded-lg bg-[#1F2A25] px-3.5 py-3 text-[15px] text-[#C9D5CF]">
+              From estimate {from.number}. Change anything the customer has revised.
+            </p>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -288,6 +456,7 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
                 const line = lines.find((l) => l.goods === g.name);
                 const free = left(g.name);
                 const none = free <= 0;
+                const stock = quote ? g.free : free;
                 const over = !!line && line.qty > free;
                 return (
                   <div key={g.name} className={`flex items-center pr-3 ${line ? "bg-[#34D399]/[0.07]" : ""}`}>
@@ -310,7 +479,7 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
                           </span>
                           {g.track_stock ? (
                             <span className={over ? "text-[#FCA5A5]" : ""}>
-                              {none ? " · Out of stock" : over ? ` · only ${free} available` : ` · ${free} available`}
+                              {stock <= 0 ? " · Out of stock" : over ? ` · only ${free} available` : ` · ${stock} available`}
                             </span>
                           ) : null}
                         </span>
@@ -369,31 +538,45 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
         {/* ── Who it is for, and the money ── */}
         <section className={`flex-col gap-6 min-w-0 ${step === 2 ? "flex" : "hidden lg:flex"}`} aria-label="Customer and payment">
           <div className="flex flex-col gap-4" onChange={clear}>
-            <PickField
-              label="Customer"
-              noun="customer"
-              value={customer}
-              onChange={(v) => {
-                setCustomer(v);
-                clear();
-              }}
-              choices={options.customers
-                .filter((c) => !WALK_IN.test(c.customer_name))
-                .map((c) => ({
-                  label: c.customer_name,
-                  sub: [c.mobile_no, c.gstin && `GSTIN ${c.gstin}`].filter(Boolean).join(" · "),
-                  also: `${c.mobile_no ?? ""} ${c.gstin ?? ""}`,
-                  last: c.last,
-                }))}
-              placeholder={later ? "Select customer" : "Walk-in"}
-              search="Name, phone or GSTIN"
-              none={later ? undefined : { label: "Walk-in", sub: "Customer name not recorded" }}
-            />
+            {later && revise ? (
+              <div>
+                <span className="ng-label">Customer</span>
+                <p className="text-base text-[#E6EDEA]">{customer}</p>
+              </div>
+            ) : (
+              <PickField
+                label="Customer"
+                noun="customer"
+                value={customer}
+                onChange={(v) => {
+                  setCustomer(v);
+                  clear();
+                }}
+                onAdd={setAdding}
+                choices={options.customers
+                  .filter((c) => !WALK_IN.test(c.customer_name))
+                  .map((c) => ({
+                    label: c.customer_name,
+                    sub: [c.mobile_no, c.gstin && `GSTIN ${c.gstin}`].filter(Boolean).join(" · "),
+                    also: `${c.mobile_no ?? ""} ${c.gstin ?? ""}`,
+                    last: c.last,
+                  }))}
+                placeholder={kind === "Invoice" ? "Walk-in" : "Select customer"}
+                search="Name, phone or GSTIN"
+                none={kind === "Invoice" ? { label: "Walk-in", sub: "Customer name not recorded" } : undefined}
+              />
+            )}
             <PartyNote kind="customer" known={known} typed={customer} onOpen={() => setSheet("customer")} />
             {later && (
               <label>
                 <span className="ng-label">Delivery date</span>
                 <input type="date" className="ng-input ng-fig" min={todayString()} value={needed} onChange={(e) => setNeeded(e.target.value)} />
+              </label>
+            )}
+            {quote && (
+              <label>
+                <span className="ng-label">Valid until</span>
+                <input type="date" className="ng-input ng-fig" min={todayString()} value={until} onChange={(e) => setUntil(e.target.value)} />
               </label>
             )}
           </div>
@@ -460,118 +643,127 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
             )}
           </div>
 
-          <div className="flex flex-col gap-4">
-            {later ? (
-              <label>
-                <span className="ng-label">Advance received (optional)</span>
-                <NumInput
-                  value={part}
-                  placeholder="0"
-                  onChange={(v) => {
-                    setPart(v);
-                    clear();
-                  }}
-                />
-              </label>
-            ) : (
-              <>
-                {correct && (
-                  <label>
-                    <span className="ng-label">Reason for the correction</span>
-                    <input
-                      className="ng-input"
-                      value={reason}
-                      maxLength={500}
-                      placeholder="e.g. Wrong price entered"
-                      onChange={(e) => {
-                        setReason(e.target.value);
-                        clear();
-                      }}
-                    />
-                    <span className="block mt-1.5 text-sm text-[#9CAAA4]">
-                      {`Invoice ${correct.bill_no} is cancelled with a credit note, and a new invoice with today's date replaces it.`}
-                    </span>
-                  </label>
-                )}
-                {correct && correct.paid > 0 && (
-                  <dl className="ng-card p-4 flex flex-col gap-2.5">
-                    <Sum label={`Paid on ${correct.bill_no}`} value={rs(correct.paid)} />
-                    {extra > 0 ? <Sum label="Refundable to customer" value={rs(extra)} strong /> : <Sum label="Balance due" value={rs(due)} strong />}
-                  </dl>
-                )}
-                {extra > 0 && !!customer.trim() && (
-                  <Choices
-                    label="Refund option"
-                    items={[
-                      { key: "back", label: "Refund now" },
-                      { key: "keep", label: "Keep as credit" },
-                    ]}
-                    on={surplus}
-                    onPick={(k) => {
-                      setSurplus(k);
+          {later && revise && advance > 0 && (
+            <dl className="ng-card p-4 flex flex-col gap-2.5">
+              <Sum label="Advance received" value={rs(advance)} />
+              <Sum label="Balance due" value={rs(Math.max(0, paise(total - advance)))} strong />
+            </dl>
+          )}
+
+          {!quote && !(later && revise) && (
+            <div className="flex flex-col gap-4">
+              {later ? (
+                <label>
+                  <span className="ng-label">Advance received (optional)</span>
+                  <NumInput
+                    value={part}
+                    placeholder="0"
+                    onChange={(v) => {
+                      setPart(v);
                       clear();
                     }}
                   />
-                )}
-                {!correct && held > 0 && (
-                  <label className="flex items-center gap-3 min-h-[48px] text-[15px] text-[#E6EDEA]">
-                    <input
-                      type="checkbox"
-                      className="w-5 h-5 accent-[#34D399]"
-                      checked={spend}
-                      onChange={(e) => {
-                        setSpend(e.target.checked);
+                </label>
+              ) : (
+                <>
+                  {correct && (
+                    <label>
+                      <span className="ng-label">Reason for the correction</span>
+                      <input
+                        className="ng-input"
+                        value={reason}
+                        maxLength={500}
+                        placeholder="e.g. Wrong price entered"
+                        onChange={(e) => {
+                          setReason(e.target.value);
+                          clear();
+                        }}
+                      />
+                      <span className="block mt-1.5 text-sm text-[#9CAAA4]">
+                        {`Invoice ${correct.bill_no} is cancelled with a credit note, and a new invoice with today's date replaces it.`}
+                      </span>
+                    </label>
+                  )}
+                  {correct && correct.paid > 0 && (
+                    <dl className="ng-card p-4 flex flex-col gap-2.5">
+                      <Sum label={`Paid on ${correct.bill_no}`} value={rs(correct.paid)} />
+                      {extra > 0 ? <Sum label="Refundable to customer" value={rs(extra)} strong /> : <Sum label="Balance due" value={rs(due)} strong />}
+                    </dl>
+                  )}
+                  {extra > 0 && !!customer.trim() && (
+                    <Choices
+                      label="Refund option"
+                      items={[
+                        { key: "back", label: "Refund now" },
+                        { key: "keep", label: "Keep as credit" },
+                      ]}
+                      on={surplus}
+                      onPick={(k) => {
+                        setSurplus(k);
                         clear();
                       }}
                     />
-                    <span>
-                      Apply credit balance of {rs(held)}
-                      {credit > 0 && <span className="block text-sm text-[#9CAAA4]">{due > 0 ? `${rs(due)} balance due` : "No balance due"}</span>}
-                    </span>
-                  </label>
-                )}
-                {due > 0 && <div>
-                  <span className="ng-label">Payment</span>
-                  <Choices
-                    items={PAY}
-                    on={pay}
-                    label="Payment"
-                    onPick={(k) => {
-                      setPay(k);
+                  )}
+                  {!correct && held > 0 && (
+                    <label className="flex items-center gap-3 min-h-[48px] text-[15px] text-[#E6EDEA]">
+                      <input
+                        type="checkbox"
+                        className="w-5 h-5 accent-[#34D399]"
+                        checked={spend}
+                        onChange={(e) => {
+                          setSpend(e.target.checked);
+                          clear();
+                        }}
+                      />
+                      <span>
+                        Apply credit balance of {rs(held)}
+                        {credit > 0 && <span className="block text-sm text-[#9CAAA4]">{due > 0 ? `${rs(due)} balance due` : "No balance due"}</span>}
+                      </span>
+                    </label>
+                  )}
+                  {due > 0 && <div>
+                    <span className="ng-label">Payment</span>
+                    <Choices
+                      items={PAY}
+                      on={pay}
+                      label="Payment"
+                      onPick={(k) => {
+                        setPay(k);
+                        clear();
+                      }}
+                    />
+                  </div>}
+                  {due > 0 && pay === "part" && (
+                    <label>
+                      <span className="ng-label">Amount received</span>
+                      <NumInput
+                        value={part}
+                        onChange={(v) => {
+                          setPart(v);
+                          clear();
+                        }}
+                      />
+                      {Number(part) > 0 && Number(part) < due && (
+                        <span className="block mt-1.5 text-sm text-[#FBBF24]">{rs(due - Number(part))} balance due</span>
+                      )}
+                    </label>
+                  )}
+                </>
+              )}
+              {(later ? Number(part) > 0 : refunds || due > 0 && (pay === "full" || pay === "part")) && (
+                <>
+                  <PayModes
+                    mode={mode}
+                    onChange={(m) => {
+                      setMode(m);
                       clear();
                     }}
                   />
-                </div>}
-                {due > 0 && pay === "part" && (
-                  <label>
-                    <span className="ng-label">Amount received</span>
-                    <NumInput
-                      value={part}
-                      onChange={(v) => {
-                        setPart(v);
-                        clear();
-                      }}
-                    />
-                    {Number(part) > 0 && Number(part) < due && (
-                      <span className="block mt-1.5 text-sm text-[#FBBF24]">{rs(due - Number(part))} balance due</span>
-                    )}
-                  </label>
-                )}
-              </>
-            )}
-            {(later ? Number(part) > 0 : refunds || due > 0 && (pay === "full" || pay === "part")) && (
-              <>
-                <PayModes
-                  mode={mode}
-                  onChange={(m) => {
-                    setMode(m);
-                    clear();
-                  }}
-                />
-                <PayReference mode={mode} value={reference} onChange={setReference} />
-              </>
-            )}
-          </div>
+                  <PayReference mode={mode} value={reference} onChange={setReference} />
+                </>
+              )}
+            </div>
+          )}
         </section>
       </div>
 
@@ -588,14 +780,15 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
           }}
         />
       )}
-      {sheet === "customer" && (
+      {(sheet === "customer" || adding !== null) && (
         <PartySheet
           kind="customer"
-          name={known?.name}
-          typed={customer.trim()}
+          name={adding === null ? known?.name : undefined}
+          typed={adding ?? customer.trim()}
           onClose={close}
           onDone={(savedAs) => {
-            setSheet(null);
+            close();
+            clear();
             setCustomer(savedAs);
             void load();
           }}
@@ -604,21 +797,25 @@ export default function SaleForm({ later = false, correct }: { later?: boolean; 
       {sheet === "leave" && (
         <Sheet
           open
-          title={later ? "Discard this order?" : "Discard this invoice?"}
-          subtitle="Your entries have not been saved."
+          title={drafts ? "Save as a draft?" : "Discard your changes?"}
+          subtitle={drafts ? `You can finish it later from ${kind}s.` : "They have not been saved."}
           onClose={close}
           footer={
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" className="ng-btn ng-btn-secondary" onClick={() => router.push(home)}>
+              <button type="button" disabled={busy} className="ng-btn ng-btn-secondary" onClick={discard}>
                 Discard
               </button>
-              <button type="button" className="ng-btn ng-btn-primary" onClick={close}>
-                Continue editing
+              <button type="button" disabled={busy} className="ng-btn ng-btn-primary" onClick={drafts ? saveDraft : close}>
+                {drafts ? "Save draft" : "Continue editing"}
               </button>
             </div>
           }
         >
-          {null}
+          {drafts && (
+            <button type="button" className="text-[15px] text-[#34D399] min-h-[44px]" onClick={close}>
+              Continue editing
+            </button>
+          )}
         </Sheet>
       )}
     </FullScreen>

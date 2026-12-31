@@ -112,7 +112,7 @@ class TestBills(OrderCase):
 		self.assertEqual(sale["earned"]["cost_unknown"], [item])
 		self.assertFalse(frappe.db.exists("Stock Ledger Entry", {"voucher_no": sale["bill_no"]}))
 		self._refused("HSN/SAC code", goods.save_goods, f"BILT None {self.tag}", 10, 18, "")
-		self._refused("not a valid HSN/SAC code", goods.save_goods, f"BILT Bad {self.tag}", 10, 18, "12")
+		self._refused("not a valid HSN/SAC code", goods.save_goods, f"BILT Bad {self.tag}", 10, 18, "000000")
 		self._refused("already exists", goods.save_goods, item, 10, 18, "998596")
 
 	def test_the_paper_adds_up_and_cannot_carry_code(self):

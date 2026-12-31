@@ -31,7 +31,8 @@ def owed() -> float:
 
 def tax_template(company, party_gstin, side) -> str | None:
 	"""The GST template for one side, "Input" or "Output": central + state inside the
-	state, integrated outside. A customer without a GST number is billed in-state."""
+	state, integrated outside. ``party_gstin`` may be the state's number alone; with nothing
+	known a customer is billed in-state."""
 	home = frappe.db.get_value("Company", company, "gstin") or ""
 	if not home or (side == "Input" and not party_gstin):
 		return None

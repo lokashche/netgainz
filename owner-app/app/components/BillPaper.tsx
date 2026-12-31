@@ -5,16 +5,15 @@ import { call } from "@/lib/orders";
 
 const A4 = 794;
 
-/** The invoice as the customer will see it: a sheet of paper, scaled to the space. */
+/** An invoice, credit note or estimate as the customer will see it: a sheet of paper,
+ *  scaled to the space. */
 export default function BillPaper({
-  order,
-  note,
+  src,
   stamp,
   frame,
 }: {
-  order: string;
-  /** One of its credit notes, in place of the bill. */
-  note?: string;
+  /** Where the page is read from. */
+  src: string;
   /** Changes when money is taken, so the paper is read again. */
   stamp: number;
   frame?: React.RefObject<HTMLIFrameElement | null>;
@@ -27,7 +26,7 @@ export default function BillPaper({
 
   useEffect(() => {
     let alive = true;
-    void call<string>(`/api/bills/html?name=${encodeURIComponent(order)}${note ? `&note=${encodeURIComponent(note)}` : ""}`).then((res) => {
+    void call<string>(src).then((res) => {
       if (!alive) return;
       if (res.data) setHtml(res.data);
       else setError(res.error ?? null);
@@ -35,7 +34,7 @@ export default function BillPaper({
     return () => {
       alive = false;
     };
-  }, [order, note, stamp]);
+  }, [src, stamp]);
 
   useEffect(() => {
     if (!box.current) return;
