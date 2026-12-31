@@ -17,7 +17,8 @@ export async function GET(req: NextRequest) {
     to: sp.get("to") ?? "",
     periodicity: sp.get("periodicity") ?? "Monthly",
   };
-  const { data, status } = await frappeRequest<{ message: FinancialReport }>(reportPath(q, await currentBranch()), {
+  const branch = sp.has("whole") ? "" : await currentBranch();
+  const { data, status } = await frappeRequest<{ message: FinancialReport }>(reportPath(q, branch), {
     sessionCookie: session.frappeCookies,
   });
   const r = data?.message;

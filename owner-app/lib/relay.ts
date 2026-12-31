@@ -5,6 +5,12 @@ import { getSession } from "@/lib/session";
 const EXPIRED = "Your session has expired. Sign in again.";
 const BASE = "api/method/netgainz.net_gainz.";
 
+/** Why a report could not be made: dates with no accounts are the reader's to change. */
+export const reportError = (data: { exc_type?: string } | null | undefined, failed: string) =>
+  data?.exc_type === "FiscalYearError"
+    ? "These dates are before the accounts began. Select later dates."
+    : (extractFrappeError(data ?? {}) ?? failed);
+
 /** Pass one request to a backend method as the signed-in user, and its answer back. */
 export async function relay(method: string, req?: NextRequest, query = "") {
   const session = await getSession();
@@ -31,8 +37,8 @@ export async function relayFile(method: string, query: string, failed: string) {
   });
   const disposition = res.headers.get("content-disposition");
   if (!res.ok || !disposition) {
-    const error = extractFrappeError(await res.json().catch(() => ({})));
-    return NextResponse.json({ error: error ?? failed }, { status: res.ok ? 502 : res.status });
+    const error = reportError(await res.json().catch(() => null), failed);
+    return NextResponse.json({ error }, { status: res.ok ? 502 : res.status });
   }
   return new NextResponse(res.body, {
     headers: {

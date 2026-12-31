@@ -325,6 +325,12 @@ _BOOKS_METHODS = tuple(
 		"gst_report.month",
 		"gst_report.excel",
 		"gst_report.portal_file",
+		"statements.overview",
+		"statements.profit_and_loss",
+		"statements.balance_sheet",
+		"statements.cash_flow",
+		"statements.receivables",
+		"statements.entries",
 	)
 )
 _SETTINGS_PATH = "/api/resource/Business Settings/Business Settings"

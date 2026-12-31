@@ -436,13 +436,29 @@ def _received(since) -> float:
 	return flt(sum(flt(r.paid_amount) * (-1 if r.payment_type == "Pay" else 1) for r in rows), 2)
 
 
+def owing(rows=None) -> list[dict]:
+	"""Customers with something still to pay today, who owes most first. ``rows`` are the
+	invoices that stand, when they have been read already."""
+	if rows is None:
+		rows = [r for r in bills._billed() if not r.cancelled]
+	return [c for c in _by_customer([*rows, *opening.unpaid()]) if c["owed"] > EPSILON]
+
+
+def payable() -> list[dict]:
+	"""Supplier bills with something still to pay, soonest due first."""
+	return sorted(
+		(b for b in map(purchases.line, purchases.bills_from()) if b["balance"] > EPSILON),
+		key=lambda b: b["due_date"],
+	)
+
+
 @frappe.whitelist()
 def home() -> dict:
 	"""What the owner opens the phone to know: today, who owes, whom to pay, what goes out."""
 	bills._desk()
 	now = getdate(today())
 	rows = [r for r in bills._billed() if not r.cancelled]
-	owing = [c for c in _by_customer([*rows, *opening.unpaid()]) if c["owed"] > EPSILON]
+	owe = owing(rows)
 	waiting = [o for o in orders.list_orders()["orders"] if o["status"] == CONFIRMED]
 	sold = lambda since: flt(sum(flt(r.grand_total) for r in rows if r.delivered_on >= since), 2)  # noqa: E731
 	out = {
@@ -454,18 +470,15 @@ def home() -> dict:
 		},
 		"month": {"sold": sold(get_first_day(now)), "received": _received(get_first_day(now))},
 		"collect": {
-			"amount": flt(sum(c["owed"] for c in owing), 2),
-			"people": len(owing),
-			"top": owing[:FEW],
+			"amount": flt(sum(c["owed"] for c in owe), 2),
+			"people": len(owe),
+			"top": owe[:FEW],
 		},
 		"deliver": {"orders": len(waiting), "next": waiting[:FEW]},
 		"pay": None,
 		"is_owner": goods.is_owner(),
 	}
 	if permissions.has_role(*permissions.SEES_PROFIT):
-		due = sorted(
-			(b for b in map(purchases.line, purchases.bills_from()) if b["balance"] > EPSILON),
-			key=lambda b: b["due_date"],
-		)
+		due = payable()
 		out["pay"] = {"amount": flt(sum(b["balance"] for b in due), 2), "bills": len(due), "next": due[:FEW]}
 	return out

@@ -214,6 +214,18 @@ export function List({ children }: { children: React.ReactNode }) {
   return <div className="ng-card divide-y divide-[#29352F] overflow-hidden">{children}</div>;
 }
 
+/** Rows drawn at a time; a busy month has thousands. */
+export const STEP = 50;
+
+export function More({ shown, all, onMore }: { shown: number; all: number; onMore: () => void }) {
+  if (shown >= all) return null;
+  return (
+    <button type="button" className="ng-btn ng-btn-secondary" onClick={onMore}>
+      Show more ({all - shown} left)
+    </button>
+  );
+}
+
 export function Empty({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <section className="ng-card px-6 py-12 flex flex-col items-center text-center gap-2">

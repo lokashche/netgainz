@@ -69,6 +69,9 @@ _KEEP = {
 }
 
 
+OTHER_BALANCES = "Net Change in GST and other balances"
+
+
 def _fy(date, company):
 	return get_fiscal_year(date, company=company)  # (name, start, end); throws if none
 
@@ -192,7 +195,7 @@ def _count_every_balance(rows, columns, filters):
 	moved = [get_account_type_based_data(f.company, kind, periods, None, f) for kind in ("Cash", "Bank")]
 	# The first total is that of operations; the last is the net change.
 	at = next(i for i, row in enumerate(rows) if i and not row["_indent"])
-	line = {"section": "Net Change in GST and other balances", "_indent": 1, "_against": None}
+	line = {"section": OTHER_BALANCES, "_indent": 1, "_against": None}
 	for key in (c["fieldname"] for c in columns if c["fieldname"] != "section"):
 		line[key] = flt(-sum(flt(m.get(key)) for m in moved) - flt(rows[-1][key]), 2)
 		for total in (rows[at], rows[-1]):
@@ -210,6 +213,10 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 	if report == "balance_sheet":
 		# A balance is all that came before the day, not what these dates added to it.
 		filters["accumulated_values"] = 1
+	if kind == "ageing" and frappe.db.get_single_value("Business Settings", "vertical") == "Event Props":
+		# Days overdue on the day asked for, as the screen beside this file counts them. Left to
+		# itself ERPNext counts up to today, and the other kinds of business still see that.
+		filters["calculate_ageing_with"] = "Report Date"
 	with billing._as_engine():
 		result = run(erp_report, filters=filters, ignore_prepared_report=True)
 	columns = _columns(result.get("columns"), kind)

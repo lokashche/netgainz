@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { currentBranch } from "@/lib/branchScope";
-import { extractFrappeError, frappeRequest } from "@/lib/frappe";
-import { relayFile } from "@/lib/relay";
+import { frappeRequest } from "@/lib/frappe";
+import { relayFile, reportError } from "@/lib/relay";
 import { getSession } from "@/lib/session";
 
 type Params = { params: Promise<{ action: string }> };
@@ -15,19 +14,21 @@ const FILES: Record<string, string> = {
 const READS: Record<string, string> = {
   gst: "accounting.gst_report.month",
   books: "accounting.financial_reports.get_financial_report",
+  overview: "accounting.statements.overview",
+  profit_and_loss: "accounting.statements.profit_and_loss",
+  entries: "accounting.statements.entries",
+  balance_sheet: "accounting.statements.balance_sheet",
+  cash_flow: "accounting.statements.cash_flow",
+  receivables: "accounting.statements.receivables",
 };
 
-/** The accounts and the GST, for whoever the backend lets see them. */
+/** The accounts and the GST of the whole business, for whoever the backend lets see them. */
 export async function GET(req: NextRequest, { params }: Params) {
   const { action } = await params;
   const asked = new URLSearchParams();
-  for (const key of ["month", "report", "start", "end", "periodicity"]) {
+  for (const key of ["month", "report", "start", "end", "periodicity", "on", "compare", "account"]) {
     const value = req.nextUrl.searchParams.get(key);
     if (value) asked.set(key, value);
-  }
-  if (action === "books" || action === "pack") {
-    const branch = await currentBranch();
-    if (branch) asked.set("branch", branch);
   }
   const query = asked.size ? `?${asked}` : "";
   if (Object.hasOwn(FILES, action)) return relayFile(FILES[action], query, NOT_MADE);
@@ -42,9 +43,6 @@ export async function GET(req: NextRequest, { params }: Params) {
     { sessionCookie: session.frappeCookies }
   );
   if (status === 200 && data?.message) return NextResponse.json(data.message);
-  const error =
-    data?.exc_type === "FiscalYearError"
-      ? "There are no accounts for these dates. Select a later period."
-      : extractFrappeError(data) ?? "The report could not be loaded. Try again.";
+  const error = reportError(data, "The report could not be loaded. Try again.");
   return NextResponse.json({ error }, { status: status === 200 ? 502 : status });
 }
