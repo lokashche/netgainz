@@ -223,16 +223,9 @@ class TestGstReport(OrderCase):
 
 	# ---- which month ------------------------------------------------------- #
 	def test_the_cash_flow_ends_on_what_cash_and_bank_moved_by(self):
-		"""ERPNext's own leaves GST out; a gym's report stays as ERPNext makes it."""
-		was = frappe.db.get_single_value("Business Settings", "vertical")
-		self.addCleanup(frappe.db.set_single_value, "Business Settings", "vertical", was)
+		"""ERPNext's own leaves GST out."""
 		self._sell("Cash", qty=2)
 		start, end = add_months(get_first_day(today()), -1), get_last_day(today())
-
-		def flow(vertical):
-			frappe.db.set_single_value("Business Settings", "vertical", vertical)
-			data = financial_reports.build("cash_flow", start, end, "Monthly")
-			return data["columns"][1:], {row["section"]: row for row in data["rows"]}
 
 		def moved(since):
 			return flt(
@@ -244,29 +237,26 @@ class TestGstReport(OrderCase):
 				2,
 			)
 
-		added = "Net Change in GST and other balances"
-		columns, gym = flow("Gym")
-		self.assertNotIn(added, gym)
-		_, props = flow("Event Props")
+		data = financial_reports.build("cash_flow", start, end, "Monthly")
+		columns, flow = data["columns"][1:], {row["section"]: row for row in data["rows"]}
+		self.assertTrue(flow["Net Change in GST and other balances"]["total"])
 		self.assertEqual(columns[-1]["fieldname"], "total")
-		self.assertEqual(props["Net Change in Cash"]["total"], moved(start))
-		self.assertEqual(props["Net Change in Cash"][columns[-2]["fieldname"]], moved(get_first_day(today())))
+		self.assertEqual(flow["Net Change in Cash"]["total"], moved(start))
+		self.assertEqual(flow["Net Change in Cash"][columns[-2]["fieldname"]], moved(get_first_day(today())))
+		first = next(i for i, row in enumerate(data["rows"]) if row["section"] == "Net Cash from Operations")
 		for column in (c["fieldname"] for c in columns):
 			sections = ("Operations", "Investing", "Financing")
 			self.assertEqual(
-				props["Net Change in Cash"][column],
-				flt(sum(props[f"Net Cash from {name}"][column] for name in sections), 2),
+				flow["Net Change in Cash"][column],
+				flt(sum(flow[f"Net Cash from {name}"][column] for name in sections), 2),
 			)
 			self.assertEqual(
-				flt(props["Net Cash from Operations"][column] - props[added][column], 2),
-				flt(gym["Net Cash from Operations"][column], 2),
+				flow["Net Cash from Operations"][column],
+				flt(sum(flt(row[column]) for row in data["rows"][:first]), 2),
 			)
 
 	def test_the_balance_sheet_runs_on_into_a_new_year(self):
 		"""ERPNext's own counts only the dates asked for, and is blank on the first day of April."""
-		was = frappe.db.get_single_value("Business Settings", "vertical")
-		self.addCleanup(frappe.db.set_single_value, "Business Settings", "vertical", was)
-		frappe.db.set_single_value("Business Settings", "vertical", "Event Props")
 		self._sell("Balance", qty=2)
 		new_year = add_days(get_fiscal_year(today(), company=self.company)[2], 1)
 		if not get_fiscal_years(new_year, company=self.company, boolean=True):

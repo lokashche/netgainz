@@ -7,8 +7,7 @@ Balance Sheet, Cash Flow, Trial Balance, General Ledger, Accounts Receivable) ru
 with the gym's company, the period asked for and — when the branch switcher is on
 one branch — that branch's cost center. This module only picks the filters and
 flattens the result to plain columns + rows the owner-app can draw and download. The one
-exception is a line ERPNext's cash flow lacks: see ``_count_every_balance``. That line, and
-balances that run on from one month and year to the next, are for a props business only.
+exception is a line ERPNext's cash flow lacks: see ``_count_every_balance``.
 
 For the owner and their accountant: these are the whole books. ERPNext opens its reports
 only to roles of its own, which no login of ours holds, so each one is run as the engine
@@ -208,8 +207,7 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 	company = branch_mod._company()
 	ccs = branch_mod.scope_cost_centers(branch_mod.scope(branch))
 	filters = _filters(kind, start, end, periodicity, company, ccs)
-	props = frappe.db.get_single_value("Business Settings", "vertical") == "Event Props"
-	if props and report == "balance_sheet":
+	if report == "balance_sheet":
 		# A balance is all that came before the day, not what these dates added to it.
 		filters["accumulated_values"] = 1
 	with billing._as_engine():
@@ -219,7 +217,7 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 	# account would get the whole ledger as its Bank Book.
 	no_accounts = kind in ("cash", "bank") and not filters["account"]
 	rows = [] if no_accounts else _rows(result.get("result"), columns)
-	if props and report == "cash_flow" and rows:
+	if report == "cash_flow" and rows:
 		_count_every_balance(rows, columns, filters)
 	return {"report": report, "title": title, "columns": columns, "rows": rows}
 
