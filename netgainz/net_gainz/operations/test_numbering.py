@@ -8,6 +8,8 @@ that would repeat after a restart, is refused when it is set; and a code too sho
 business is refused in plain words, with old invoices still returnable.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import getdate, today
 
@@ -23,6 +25,13 @@ class NumberCase(GoLiveCase):
 		for document in numbering.DOCUMENTS:
 			frappe.db.delete(numbering.SETTINGS, {"document": document})
 		self.pre = self.tag[:3].upper() + "Z"
+		self._year_from(4)
+
+	def _year_from(self, month):
+		"""The financial year starts in this month, whichever one the test company has."""
+		year = patch.object(numbering, "_year_begins", return_value=month)
+		year.start()
+		self.addCleanup(year.stop)
 
 	def _set(self, document=INVOICE, **kw):
 		how = {"prefix": f"{self.pre}/", "digits": 4, "restart": "Never", "next": 1, **kw}
@@ -77,6 +86,10 @@ class TestNumbers(NumberCase):
 		)
 		self._set(ESTIMATE, prefix="C{YY}-", restart="Calendar year")
 		self.assertEqual([take(march), take(april)], ["C31-0001", "C31-0002"])
+		self._year_from(1)
+		self._set(ESTIMATE, prefix="J{FY}/", restart="Financial year")
+		march, april = getdate("2041-03-31"), getdate("2041-04-01")
+		self.assertEqual([take(march), take(april)], ["J41/0001", "J41/0002"])
 
 	def test_a_number_already_there_is_passed_over(self):
 		self._set()

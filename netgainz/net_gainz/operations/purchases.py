@@ -85,6 +85,8 @@ def _supplier(name, gstin=None) -> str:
 	if not found:
 		doc.supplier_name = name
 		doc.supplier_group = frappe.db.get_value("Supplier Group", {"is_group": 0})
+		# Without a GSTIN the country decides: any other makes them Overseas, and their bill is refused.
+		doc.country = "India"
 	if gstin:
 		doc.update({"gstin": gstin, "gst_category": "Registered Regular"})
 	with billing._as_engine():

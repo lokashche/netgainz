@@ -119,6 +119,13 @@ jobs:
       - name: Install bench
         run: pip install frappe-bench
 
+      # Invoices are given to customers as PDF files, and the runner has no program
+      # that makes one. The same file Frappe's own tests install.
+      - name: Install wkhtmltopdf
+        run: |
+          wget -q https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+          sudo apt-get -qq install -y --no-install-recommends ./wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+
       # Versions are PINNED, and pinned to PRODUCTION — netgainz.frappe.cloud, read
       # off its About dialog 2026-08-16. Not to a moving branch, and not to whatever
       # the local bench happens to hold.
@@ -173,6 +180,14 @@ jobs:
             --install-app payments \
             --install-app india_compliance \
             --install-app netgainz
+
+      # Before the first module, or ERPNext's own set-up runs first and makes a
+      # United States company: its price lists are in dollars, and a supplier with
+      # no GSTIN is taken for one from abroad.
+      - name: Set up the test company as an Indian business
+        run: |
+          cd frappe-bench
+          bench --site test.localhost execute netgainz.install.before_tests
 
       - name: Run tests
         env:

@@ -200,13 +200,9 @@ def _count_every_year(rows, columns, earned):
 			total[key] = flt(total[key]) + missing
 
 
-def _count_every_balance(rows, columns, filters):
-	"""Make the cash flow end on what cash and bank moved by.
-
-	ERPNext's report has a line for customers, suppliers, stock, fixed assets and capital, and
-	none for GST held or paid, so its "Net Change in Cash" is out by that much. What it leaves
-	out goes on a line of its own, and into the two totals below it.
-	"""
+def _changes(filters, *account_types) -> list[dict]:
+	"""Credit less debit on each kind of account, by period, as ERPNext's cash flow counts it: a newer
+	version leaves out opening entries."""
 	f = frappe._dict(filters)
 	periods = get_period_list(
 		f.from_fiscal_year,
@@ -217,16 +213,42 @@ def _count_every_balance(rows, columns, filters):
 		f.periodicity,
 		company=f.company,
 	)
-	# Credit less debit: money that came in is negative here.
-	moved = [get_account_type_based_data(f.company, kind, periods, None, f) for kind in ("Cash", "Bank")]
+	return [get_account_type_based_data(f.company, kind, periods, None, f) for kind in account_types]
+
+
+def opening_capital(start, end) -> float:
+	"""What was counted in when the business began here, as far as the cash flow of these dates has it."""
+	company = branch_mod._company()
+	ccs = branch_mod.scope_cost_centers(branch_mod.scope(None))
+	return flt(
+		_changes(_filters("statement", start, end, "Monthly", company, ccs), "Temporary")[0]["total"], 2
+	)
+
+
+def _count_every_balance(rows, columns, filters):
+	"""Make the cash flow end on what cash and bank moved by.
+
+	ERPNext's report has a line for customers, suppliers, stock, fixed assets and capital. Older
+	versions have none for GST held or paid, so their "Net Change in Cash" is out by that much.
+	What is left out goes on a line of its own, and into the two totals below it. Newer versions
+	have that line, in the same place: it keeps its figures and takes our name.
+	"""
+	# Money that came in is negative here.
+	moved = _changes(filters, "Cash", "Bank")
 	# The first total is that of operations; the last is the net change.
 	at = next(i for i, row in enumerate(rows) if i and not row["_indent"])
-	line = {"section": OTHER_BALANCES, "_indent": 1, "_against": None}
+	theirs = _("Net Change in Other Balance Sheet Accounts")
+	line = next((row for row in rows if row["section"] == theirs), None)
+	totals = (rows[at], rows[-1])
+	if not line:
+		line = {"_indent": 1, "_against": None}
+		rows.insert(at, line)
+	line["section"] = OTHER_BALANCES
 	for key in (c["fieldname"] for c in columns if c["fieldname"] != "section"):
-		line[key] = flt(-sum(flt(m.get(key)) for m in moved) - flt(rows[-1][key]), 2)
-		for total in (rows[at], rows[-1]):
-			total[key] = flt(flt(total[key]) + line[key], 2)
-	rows.insert(at, line)
+		missing = flt(-sum(flt(m.get(key)) for m in moved) - flt(totals[1][key]), 2)
+		line[key] = flt(flt(line.get(key)) + missing, 2)
+		for total in totals:
+			total[key] = flt(flt(total[key]) + missing, 2)
 
 
 def build(report, start, end, periodicity=None, branch=None) -> dict:
@@ -246,7 +268,8 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 		# Days overdue on the day asked for: left to itself ERPNext counts up to today. A day still to
 		# come counts up to today all the same, because this screen opens on the end of the month.
 		# Event Props has a screen of its own, which counts to the day asked for whichever it is.
-		filters["calculate_ageing_with"] = "Report Date"
+		# ERPNext renamed this filter, and a version ignores the name it does not know.
+		filters["age_as_on"] = filters["calculate_ageing_with"] = "Report Date"
 	with billing._as_engine():
 		result = run(erp_report, filters=filters, ignore_prepared_report=True)
 	columns = _columns(result.get("columns"), kind)

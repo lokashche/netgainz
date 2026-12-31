@@ -94,7 +94,11 @@ class OrderCase(FrappeTestCase):
 	def _supplier(self):
 		from frappe.contacts.doctype.address.address import get_default_address
 
-		if not get_default_address("Company", self.company):
+		ours = get_default_address("Company", self.company)
+		if ours:
+			# A test company can have two of the same rank, and the database then gives either.
+			frappe.db.set_value("Address", ours, "is_primary_address", 1)
+		else:
 			self._address("Company", self.company, self.gstin)
 		name = (
 			frappe.get_doc(

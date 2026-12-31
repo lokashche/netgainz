@@ -307,18 +307,18 @@ def cash_flow(start, end) -> dict:
 	amount = lambda row: flt(sum(flt(row[f]) for f in figures), 2)  # noqa: E731
 	lines = [{"line": row["section"], "amount": amount(row)} for row in data["rows"] if row["_indent"]]
 	# What was counted in when the business began here is inside the line for everything else.
-	brought = -_moved(["Temporary"], "between", [getdate(start), getdate(end)])
+	brought = books.opening_capital(start, end)
 	for line in lines:
 		if line["line"] == books.OTHER_BALANCES:
 			line["amount"] = flt(line["amount"] - brought, 2)
 	lines.append({"line": "Temporary Opening", "amount": brought})
 	net = amount(data["rows"][-1]) if data["rows"] else 0.0
-	before = _moved(["Cash", "Bank"], "<", getdate(start))
+	closing = _moved(["Cash", "Bank"], "<=", getdate(end))
 	return {
 		"lines": [line for line in lines if line["amount"]],
 		"net": net,
-		"opening": before,
-		"closing": flt(before + net, 2),
+		"opening": flt(closing - net, 2),
+		"closing": closing,
 	}
 
 
