@@ -38,3 +38,4 @@ netgainz.patches.v0_9.facility_bookings #2 booking apps (Booking Channel / Chann
 netgainz.patches.v0_9.facility_bookings #3 the equipment register (Equipment / Equipment Service) and its daily reminder
 netgainz.patches.v0_8.apply_permission_matrix #9 read the GST rate templates (ERPNext 15.129 checks it)
 netgainz.patches.v0_8.apply_permission_matrix #10 the Sales, Purchases and Accountant roles
+netgainz.patches.v0_9.earlier_number

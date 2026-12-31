@@ -30,7 +30,7 @@ export default function BillsPage() {
   }, []);
 
   const shown = (data?.bills ?? []).filter(
-    (b) => (!unpaid || b.balance > 0) && (!find.trim() || matches(`${b.customer_name} ${b.bill_no}`, find.trim()))
+    (b) => (!unpaid || b.balance > 0) && (!find.trim() || matches(`${b.customer_name} ${b.bill_no} ${b.earlier_number ?? ""}`, find.trim()))
   );
 
   return (

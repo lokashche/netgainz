@@ -3,10 +3,11 @@
 // How invoices, credit notes, estimates and orders are numbered.
 
 import { useCallback, useEffect, useState } from "react";
+import Renumber from "@/app/components/Renumber";
 import Sheet from "@/app/components/Sheet";
 import { List, ListRow, Problem } from "@/app/components/kit";
 import { call } from "@/lib/orders";
-import { LONGEST, parts, RESTARTS, restartsOn, write, type NumberFormat, type Restart } from "@/lib/numbering";
+import { LONGEST, many, parts, RESTARTS, restartsOn, write, type NumberFormat, type Restart } from "@/lib/numbering";
 
 /** Short enough to stand beside the number on a phone. */
 function restarts(f: NumberFormat): string {
@@ -16,9 +17,20 @@ function restarts(f: NumberFormat): string {
   return `Restarts in ${restartsOn(f.restart, f.year_starts)!.toLocaleDateString("en-IN", { month: "long" })}`;
 }
 
+const SHAPE = ["prefix", "suffix", "digits", "leading_zeros", "restart"] as const;
 const whole = (text: string) => text.replace(/\D/g, "").slice(0, 9);
 
-function FormatSheet({ format, onClose, onDone }: { format: NumberFormat; onClose: () => void; onDone: (saved: NumberFormat) => void }) {
+function FormatSheet({
+  format,
+  onClose,
+  onDone,
+  onRenumber,
+}: {
+  format: NumberFormat;
+  onClose: () => void;
+  onDone: (saved: NumberFormat) => void;
+  onRenumber: () => void;
+}) {
   const [form, setForm] = useState({ ...format, next: String(format.next), digits: String(format.digits) });
   const [into, setInto] = useState<"prefix" | "suffix">("prefix");
   const [busy, setBusy] = useState(false);
@@ -31,6 +43,7 @@ function FormatSheet({ format, onClose, onDone }: { format: NumberFormat; onClos
   const how = { ...form, digits: Number(form.digits) || 1 };
   const next = write(how, Number(form.next) || 1, new Date());
   const again = restartsOn(form.restart, form.year_starts);
+  const edited = form.next !== String(format.next) || SHAPE.some((key) => String(form[key]) !== String(format[key]));
 
   async function save() {
     setBusy(true);
@@ -141,6 +154,11 @@ function FormatSheet({ format, onClose, onDone }: { format: NumberFormat; onClos
             ))}
           </select>
         </label>
+        {format.waiting > 0 && !edited && (
+          <button type="button" onClick={onRenumber} className="ng-btn ng-btn-secondary w-full !min-h-[52px]">
+            Renumber existing {noun}s
+          </button>
+        )}
       </div>
     </Sheet>
   );
@@ -149,8 +167,14 @@ function FormatSheet({ format, onClose, onDone }: { format: NumberFormat; onClos
 export default function NumberSettings() {
   const [formats, setFormats] = useState<NumberFormat[]>([]);
   const [open, setOpen] = useState<NumberFormat | null>(null);
+  const [renumber, setRenumber] = useState<{ format: NumberFormat; ask: boolean } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const close = useCallback(() => setOpen(null), []);
+  const close = useCallback(() => {
+    setOpen(null);
+    setRenumber(null);
+  }, []);
+  const put = (saved: NumberFormat) => setFormats(formats.map((f) => (f.document === saved.document ? saved : f)));
 
   useEffect(() => {
     let alive = true;
@@ -171,12 +195,20 @@ export default function NumberSettings() {
         <p className="text-sm text-[#9CAAA4]">Prefix, suffix, digits and when numbering restarts. The next number is shown for each.</p>
       </div>
       <Problem>{error}</Problem>
+      {note && (
+        <p role="status" className="text-[15px] text-[#34D399]">
+          {note}
+        </p>
+      )}
       {formats.length > 0 && (
         <List>
           {formats.map((f) => (
             <ListRow
               key={f.document}
-              onClick={() => setOpen(f)}
+              onClick={() => {
+                setNote(null);
+                setOpen(f);
+              }}
               title={f.document}
               sub={restarts(f)}
               right={f.example}
@@ -190,9 +222,27 @@ export default function NumberSettings() {
         <FormatSheet
           format={open}
           onClose={close}
+          onRenumber={() => {
+            setRenumber({ format: open, ask: false });
+            setOpen(null);
+          }}
           onDone={(saved) => {
-            setFormats(formats.map((f) => (f.document === saved.document ? saved : f)));
+            put(saved);
             close();
+            // Asked once for each new format; afterwards it is a button on the format.
+            if (saved.waiting > 0 && SHAPE.some((key) => saved[key] !== open[key])) setRenumber({ format: saved, ask: true });
+          }}
+        />
+      )}
+      {renumber && (
+        <Renumber
+          format={renumber.format}
+          ask={renumber.ask}
+          onClose={close}
+          onDone={(saved, count) => {
+            put(saved);
+            close();
+            setNote(`${many(count, saved.document.toLowerCase())} renumbered. The next number is ${saved.example}.`);
           }}
         />
       )}

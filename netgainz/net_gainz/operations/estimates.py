@@ -13,7 +13,7 @@ own: the sale is entered, read and undone, so the invoice made from it says the 
 import re
 
 import frappe
-from frappe.utils import cint, flt, formatdate, getdate, money_in_words, today
+from frappe.utils import cint, flt, formatdate, getdate, money_in_words, now_datetime, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing, branch, stock_setup
@@ -42,7 +42,19 @@ def _found(name):
 
 
 def _rows(lines) -> list[dict]:
-	return [{"goods_item": line.goods.name, "qty": line.qty, "rate": line.rate} for line in lines]
+	"""With the item's details as they are now: an estimate already given must not change
+	when the item does."""
+	return [
+		{
+			"goods_item": line.goods.name,
+			"qty": line.qty,
+			"rate": line.rate,
+			"unit": line.goods.unit,
+			"hsn_code": line.goods.gst_hsn_code,
+			"gst_rate": line.goods.gst_rate,
+		}
+		for line in lines
+	]
 
 
 # --------------------------------------------------------------------------- #
@@ -150,6 +162,11 @@ def _priced(company, customer, lines, discount) -> dict:
 			"net_total": flt(so.net_total, 2),
 			"grand_total": flt(so.grand_total, 2),
 			"taxes": frappe.as_json([{"label": k, "amount": taxes[k]} for k in sorted(taxes)], indent=None),
+			# Whose, and where, as of now. A changed address is a new record.
+			"customer_address": so.customer_address,
+			"customer_gstin": frappe.db.get_value("Customer", customer, "gstin"),
+			"company_address": so.company_address,
+			"company_gstin": frappe.db.get_value("Company", company, "gstin"),
 		}
 	finally:
 		frappe.db.rollback(save_point=save_point)
@@ -202,6 +219,7 @@ def save_estimate(
 				"phone": phone or frappe.db.get_value("Customer", customer, "mobile_no"),
 				"valid_until": valid_until or None,
 				"discount": discount,
+				"given_at": now_datetime(),
 				**priced,
 			}
 		)
@@ -242,6 +260,7 @@ def get(name) -> dict:
 		frappe.throw("This estimate or draft no longer exists.")
 	branch_mod.assert_can_see(DOCTYPE, name)
 	doc = frappe.get_doc(DOCTYPE, name)
+	draft = doc.status == DRAFT
 	about = {
 		g.name: g
 		for g in frappe.get_all(
@@ -272,9 +291,10 @@ def get(name) -> dict:
 				"qty": r.qty,
 				"rate": r.rate,
 				"amount": r.amount,
-				"unit": about[r.goods_item].unit,
+				"unit": about[r.goods_item].unit if draft else r.unit,
 				"photo": about[r.goods_item].photo,
-				"gst": about[r.goods_item].gst_rate,
+				"gst": about[r.goods_item].gst_rate if draft else r.gst_rate,
+				"hsn": r.hsn_code or "",
 			}
 			for r in doc.items
 		],
@@ -354,28 +374,32 @@ def drafts(kind) -> list[dict]:
 # the paper
 # --------------------------------------------------------------------------- #
 def _paper(name) -> dict:
-	from netgainz.net_gainz.operations import bills, purchases
+	from netgainz.net_gainz.operations import bills
 
 	permissions.require_role(*permissions.SEES_SALES)
 	e = frappe._dict(get(name))
 	if e.status == DRAFT:
 		frappe.throw("Save the estimate first.")
 	company = orders._company_or_throw()
-	about = frappe.db.get_value("Company", company, ["gstin", "phone_no", "email"], as_dict=True)
-	buyer = frappe.db.get_value("Customer", e.customer, ["gstin", "customer_primary_address"], as_dict=True)
-	codes = dict(
-		frappe.get_all(
-			"Goods Item",
-			filters={"name": ["in", [i["goods_item"] for i in e["items"]]]},
-			fields=["name", "gst_hsn_code"],
-			as_list=True,
-		)
+	given = frappe.db.get_value(
+		DOCTYPE,
+		name,
+		[
+			"taxes",
+			"customer_address",
+			"customer_gstin",
+			"company_address",
+			"company_gstin",
+			"given_at",
+			"creation",
+		],
+		as_dict=True,
 	)
 	subtotal = flt(sum(flt(i["amount"]) for i in e["items"]), 2)
 	return {
 		"estimate": True,
 		"title": "Estimate",
-		**business.on_bill(company, e.number, 0.0),
+		**business.on_bill(company, e.number, 0.0, given.given_at or given.creation),
 		"number": e.number,
 		"date": formatdate(e.date, "d MMM yyyy"),
 		"revision": e.revision,
@@ -383,21 +407,20 @@ def _paper(name) -> dict:
 		"valid_until": formatdate(e.valid_until, "d MMM yyyy") if e.valid_until else None,
 		"seller": {
 			"name": company,
-			"lines": bills._address_lines(purchases.company_address(company)),
-			"gstin": about.gstin,
-			"contact": " · ".join(x for x in (about.phone_no, about.email) if x),
+			"lines": bills._address_lines(given.company_address),
+			"gstin": given.company_gstin,
 		},
 		"buyer": {
 			"name": e.customer_name,
-			"lines": bills._address_lines(buyer.customer_primary_address),
-			"gstin": buyer.gstin,
+			"lines": bills._address_lines(given.customer_address),
+			"gstin": given.customer_gstin,
 			"phone": e.phone,
 		},
-		"registered": bool(about.gstin),
+		"registered": bool(given.company_gstin),
 		"lines": [
 			{
 				"name": i["goods_item"],
-				"hsn": codes.get(i["goods_item"]) or "",
+				"hsn": i["hsn"],
 				"qty": f"{flt(i['qty']):g}",
 				"unit": i["unit"],
 				"rate": flt(i["rate"], 2),
@@ -410,7 +433,7 @@ def _paper(name) -> dict:
 		"discount": e.discount,
 		"discount_pct": bills._whole_percent(e.discount, subtotal),
 		"taxable": flt(e.total - e.gst, 2),
-		"taxes": frappe.parse_json(frappe.db.get_value(DOCTYPE, name, "taxes") or "[]"),
+		"taxes": frappe.parse_json(given.taxes or "[]"),
 		"total": e.total,
 		"words": money_in_words(e.total, "INR").replace("INR ", "Rupees ", 1),
 	}

@@ -236,20 +236,22 @@ def _billed(filters=None) -> list:
 		order_by="delivered_on desc, creation desc",
 		limit_page_length=0,
 	)
-	due = {}
+	made = {}
 	if rows:
-		due = {
-			si.name: flt(si.outstanding_amount, 2)
+		made = {
+			si.name: si
 			for si in frappe.get_all(
 				"Sales Invoice",
 				filters={"name": ["in", [r.sales_invoice for r in rows]]},
-				fields=["name", "outstanding_amount"],
+				fields=["name", "outstanding_amount", "earlier_number"],
 				limit_page_length=0,
 			)
 		}
 	back = returns.returned_on([r.sales_invoice for r in rows])
 	for r in rows:
-		r.balance = due.get(r.sales_invoice, 0.0)
+		si = made.get(r.sales_invoice) or {}
+		r.balance = flt(si.get("outstanding_amount"), 2)
+		r.earlier_number = si.get("earlier_number")
 		r.returned = back.get(r.sales_invoice, 0.0)
 		r.billed = flt(r.grand_total, 2)
 		# What the sale is worth now; nothing when all of it came back.
@@ -266,6 +268,7 @@ def _line(r) -> dict:
 		"customer_name": r.customer_name,
 		"date": str(r.delivered_on),
 		"bill_no": r.sales_invoice,
+		"earlier_number": r.get("earlier_number"),
 		"total": flt(r.get("billed") if r.get("cancelled") else r.grand_total),
 		"balance": r.balance,
 		"cancelled": bool(r.get("cancelled")),
@@ -411,7 +414,6 @@ def _bill(order, note=None) -> dict:
 	si = frappe.get_doc("Sales Invoice", note or doc.sales_invoice)
 	# A credit note is minus everywhere in the books, and plain figures on paper.
 	sign = -1 if note else 1
-	company = frappe.db.get_value("Company", si.company, ["gstin", "phone_no", "email"], as_dict=True)
 	lines = []
 	for row in si.items:
 		lines.append(
@@ -434,7 +436,11 @@ def _bill(order, note=None) -> dict:
 	rates = {tuple(sorted(row["rates"].items())) for row in tax_table}
 	# One rate on the whole invoice goes beside CGST and SGST; mixed ones are in the table.
 	one_rate = tax_table[0]["rates"] if len(rates) == 1 else {}
-	registered = bool(company.gstin)
+	# The GSTIN it was made with, whatever the business has now.
+	gstin = si.get("company_gstin") or (
+		frappe.db.get_value("Company", si.company, "gstin") if si.taxes else None
+	)
+	registered = bool(gstin)
 	total = sign * flt(si.grand_total, 2)
 	notes = [] if note else returns.notes_on([si.name])
 	back = flt(sum(n.amount for n in notes), 2)
@@ -454,14 +460,14 @@ def _bill(order, note=None) -> dict:
 		else None,
 		"given_back": returns.given_back(note) if note else 0.0,
 		"held": returns.kept_on(note) if note else 0.0,
-		**business.on_bill(si.company, si.name, 0.0 if cancelled else balance),
+		**business.on_bill(si.company, si.name, 0.0 if cancelled else balance, si.creation),
 		"number": si.name,
+		"earlier_number": si.get("earlier_number"),
 		"date": formatdate(si.posting_date, "d MMM yyyy"),
 		"seller": {
 			"name": si.company,
 			"lines": _address_lines(si.get("company_address")),
-			"gstin": company.gstin,
-			"contact": " · ".join(x for x in (company.phone_no, company.email) if x),
+			"gstin": gstin,
 		},
 		"buyer": {
 			"name": doc.customer_name,

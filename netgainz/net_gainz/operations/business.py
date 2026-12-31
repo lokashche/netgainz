@@ -3,6 +3,10 @@
 """What a business puts on its bills: logo, contact, bank account, UPI ID, a closing line.
 
 Kept in Business Settings, so every kind of business has the same place for it.
+
+An invoice already made keeps the logo, phone, email and closing line it was made with,
+unless the owner says to use the new ones on it too. Where to pay is always today's: money
+still due must not go to an old account.
 """
 
 import base64
@@ -18,6 +22,7 @@ from netgainz.net_gainz.operations import goods, photos
 from netgainz.net_gainz.operations.bookings import _company_or_throw
 
 SETTINGS = "Business Settings"
+EARLIER = "Earlier Invoice Details"
 FIELDS = (
 	"bill_upi_id",
 	"bill_account_name",
@@ -37,6 +42,7 @@ def details() -> dict:
 	)
 	settings = frappe.get_cached_doc(SETTINGS)
 	address = _address(company.name)
+	changed = _changed_last()
 	return {
 		"name": company.name,
 		"gstin": company.gstin,
@@ -48,6 +54,8 @@ def details() -> dict:
 		"logo": _data_url(settings.get("bill_logo")),
 		"hsn_digits": goods.hsn_digits(),
 		"short_hsn": goods.with_short_hsn(),
+		"made": _made(),
+		"earlier": _made(changed) if changed else 0,
 		**{f.removeprefix("bill_"): settings.get(f) or "" for f in FIELDS},
 	}
 
@@ -81,9 +89,11 @@ def save_details(
 	logo=None,
 	remove_logo=0,
 	address=None,
+	update_existing=0,
 ) -> dict:
-	"""Owner: change them. Bills show the new details from then on. ``logo`` is a new picture;
-	``address`` is ``{line, city, pincode}``, left as it is when not given."""
+	"""Owner: change them. Invoices show the new details from then on, and with
+	``update_existing`` those already made do too. ``logo`` is a new picture; ``address`` is
+	``{line, city, pincode}``, left as it is when not given."""
 	permissions.require_role(permissions.GYM_OWNER)
 	phone, email, upi_id, account_name, bank_name, note = (
 		" ".join((v or "").split()) for v in (phone, email, upi_id, account_name, bank_name, note)
@@ -105,10 +115,17 @@ def save_details(
 	if len(note) > 200:
 		frappe.throw("The footer note cannot be longer than 200 characters.")
 
+	remove_logo = frappe.utils.cint(remove_logo)
 	save_point = "business_details"
 	frappe.db.savepoint(save_point)
 	try:
 		with billing._as_engine():
+			if frappe.utils.cint(update_existing):
+				for name in frappe.get_all(EARLIER, pluck="name"):
+					# With the logo that was kept for it.
+					frappe.delete_doc(EARLIER, name, ignore_permissions=True, delete_permanently=True)
+			else:
+				_keep(phone, email, note, bool(logo), bool(remove_logo))
 			frappe.db.set_value("Company", _company_or_throw(), {"phone_no": phone, "email": email})
 			if address is not None:
 				_save_address(_company_or_throw(), address)
@@ -124,7 +141,7 @@ def save_details(
 				values["bill_logo"] = photos.save(
 					SETTINGS, SETTINGS, "bill_logo", logo, 600, see_through=True
 				)
-			elif frappe.utils.cint(remove_logo):
+			elif remove_logo:
 				photos.clear_old(SETTINGS, SETTINGS, "bill_logo")
 				values["bill_logo"] = None
 			for field, value in values.items():
@@ -134,6 +151,63 @@ def save_details(
 		raise
 	frappe.clear_document_cache(SETTINGS, SETTINGS)
 	return details()
+
+
+def _now(company) -> frappe._dict:
+	about = frappe.db.get_value("Company", company, ["phone_no", "email"], as_dict=True)
+	s = frappe.get_cached_doc(SETTINGS)
+	return frappe._dict(
+		phone=about.phone_no, email=about.email, logo=s.get("bill_logo"), note=s.get("bill_note")
+	)
+
+
+def _at(company, when) -> frappe._dict:
+	"""``{phone, email, logo, note}`` as they were at ``when``."""
+	kept = frappe.db.sql(
+		f"SELECT phone, email, logo, note FROM `tab{EARLIER}` WHERE until > %s ORDER BY until LIMIT 1",
+		when,
+		as_dict=True,
+	)
+	return kept[0] if kept else _now(company)
+
+
+def _changed_last():
+	"""When the details were last changed with the old ones kept for what was made before."""
+	return frappe.db.sql(f"SELECT MAX(until) FROM `tab{EARLIER}`")[0][0]
+
+
+def _made(before=None) -> int:
+	"""How many invoices and estimates there are, or were made ``before`` a time."""
+	return frappe.db.sql(
+		"""SELECT
+			(SELECT COUNT(*) FROM `tabCustomer Order` o INNER JOIN `tabSales Invoice` si
+				ON si.name = o.sales_invoice WHERE %(before)s IS NULL OR si.creation < %(before)s)
+			+ (SELECT COUNT(*) FROM `tabCustomer Estimate`
+				WHERE status != 'Draft' AND (%(before)s IS NULL OR IFNULL(given_at, creation) < %(before)s))""",
+		{"before": before},
+	)[0][0]
+
+
+def _keep(phone, email, note, new_logo, drop_logo) -> None:
+	"""Before they change: put aside the ones in use, for the invoices made with them."""
+	now = _now(_company_or_throw())
+	same = (now.phone or "", now.email or "", now.note or "") == (phone, email, note)
+	if (same and not (new_logo or (drop_logo and now.logo))) or not _made():
+		return
+	kept = frappe.get_doc({"doctype": EARLIER, "until": frappe.utils.now_datetime(), **now})
+	kept.insert(ignore_permissions=True)
+	if new_logo or drop_logo:
+		# The picture stays with them; saving a new one deletes what is left on the settings.
+		frappe.db.set_value(
+			"File",
+			{
+				"attached_to_doctype": SETTINGS,
+				"attached_to_name": SETTINGS,
+				"attached_to_field": "bill_logo",
+			},
+			{"attached_to_doctype": EARLIER, "attached_to_name": kept.name, "attached_to_field": "logo"},
+			update_modified=False,
+		)
 
 
 def _address(company) -> frappe._dict | None:
@@ -192,13 +266,14 @@ def _data_url(logo) -> str | None:
 	return f"data:image/png;base64,{base64.b64encode(content).decode()}" if content else None
 
 
-def on_bill(name, number, balance) -> dict:
-	"""The part of a bill that is about the business. The UPI code asks for exactly what is
-	still owed, so it is left out once the bill is paid."""
-	s = frappe.get_cached_doc(SETTINGS)
+def on_bill(name, number, balance, when) -> dict:
+	"""The part of a bill that is about the business, for one made at ``when``. The UPI code
+	asks for exactly what is still owed, so it is left out once the bill is paid."""
+	s, then = frappe.get_cached_doc(SETTINGS), _at(name, when)
 	upi = s.get("bill_upi_id") if balance > 0.005 else None
 	return {
-		"logo": _data_url(s.get("bill_logo")),
+		"logo": _data_url(then.logo),
+		"contact": " · ".join(x for x in (then.phone, then.email) if x),
 		"bank": {
 			"name": s.get("bill_account_name"),
 			"number": s.get("bill_account_number"),
@@ -208,7 +283,7 @@ def on_bill(name, number, balance) -> dict:
 		if s.get("bill_account_number")
 		else None,
 		"upi": {"id": upi, "code": _code(upi_link(upi, name, number, balance))} if upi else None,
-		"note": s.get("bill_note") or "Thank you for your business.",
+		"note": then.note or "Thank you for your business.",
 	}
 
 

@@ -14,6 +14,10 @@
   "customer_name",
   "customer",
   "phone",
+  "customer_gstin",
+  "customer_address",
+  "company_gstin",
+  "company_address",
   "branch",
   "dates_section",
   "estimate_date",
@@ -22,6 +26,7 @@
   "promised_on",
   "revision",
   "revised_on",
+  "given_at",
   "items_section",
   "items",
   "totals_section",
@@ -97,6 +102,33 @@
    "label": "Phone"
   },
   {
+   "fieldname": "customer_gstin",
+   "fieldtype": "Data",
+   "label": "Customer GSTIN",
+   "read_only": 1,
+   "description": "As it was when the estimate was saved, like the addresses."
+  },
+  {
+   "fieldname": "customer_address",
+   "fieldtype": "Link",
+   "label": "Customer Address",
+   "options": "Address",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company_gstin",
+   "fieldtype": "Data",
+   "label": "Company GSTIN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company_address",
+   "fieldtype": "Link",
+   "label": "Company Address",
+   "options": "Address",
+   "read_only": 1
+  },
+  {
    "fieldname": "branch",
    "fieldtype": "Link",
    "label": "Branch",
@@ -137,6 +169,14 @@
    "fieldtype": "Date",
    "label": "Revised On",
    "read_only": 1
+  },
+  {
+   "fieldname": "given_at",
+   "fieldtype": "Datetime",
+   "label": "Saved At",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Decides which logo and contact details it shows."
   },
   {
    "fieldname": "items_section",
@@ -213,7 +253,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 18:00:00.000000",
+ "modified": "2026-12-31 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Customer Estimate",
