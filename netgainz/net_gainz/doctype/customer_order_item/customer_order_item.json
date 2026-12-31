@@ -8,7 +8,10 @@
   "goods_item",
   "qty",
   "rate",
-  "amount"
+  "amount",
+  "unit",
+  "hsn_code",
+  "gst_rate"
  ],
  "fields": [
   {
@@ -43,12 +46,31 @@
    "in_list_view": 1,
    "label": "Amount",
    "read_only": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "read_only": 1,
+   "description": "Kept on an estimate, as it was when it was given."
+  },
+  {
+   "fieldname": "hsn_code",
+   "fieldtype": "Data",
+   "label": "HSN/SAC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gst_rate",
+   "fieldtype": "Percent",
+   "label": "GST Rate",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-30 12:00:00.000000",
+ "modified": "2026-12-31 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Customer Order Item",

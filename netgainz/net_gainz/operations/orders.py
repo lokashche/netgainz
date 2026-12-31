@@ -667,7 +667,7 @@ def get_order(order) -> dict:
 	books = frappe.db.get_value(
 		"Sales Invoice" if doc.sales_invoice else "Sales Order",
 		doc.sales_invoice or doc.sales_order,
-		["net_total", "discount_amount"],
+		["net_total", "discount_amount", *(["earlier_number"] if doc.sales_invoice else [])],
 		as_dict=True,
 	)
 	return {
@@ -680,6 +680,7 @@ def get_order(order) -> dict:
 		"delivered_on": str(doc.delivered_on) if doc.delivered_on else None,
 		"status": doc.status,
 		"bill_no": doc.sales_invoice,
+		"earlier_number": books.get("earlier_number"),
 		"items": [
 			{
 				"goods_item": r.goods_item,

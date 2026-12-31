@@ -105,6 +105,8 @@ after_install = [
 	"netgainz.net_gainz.accounting.provisioning.after_install",
 	# Stage 12.2: the mark on a loaded-history invoice; every income read names it.
 	"netgainz.net_gainz.loader.history_books.ensure_invoice_mark",
+	# The number an invoice had before the owner renumbered it.
+	"netgainz.net_gainz.operations.renumbering.ensure_earlier_number",
 ]
 
 # Uninstallation

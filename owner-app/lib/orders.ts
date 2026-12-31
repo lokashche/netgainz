@@ -94,6 +94,8 @@ export type Order = {
   discount: number;
   gst: number;
   bill_no: string | null;
+  /** What the invoice was called before the owner renumbered it. */
+  earlier_number: string | null;
   paid: number;
   balance: number;
   is_owner: boolean;

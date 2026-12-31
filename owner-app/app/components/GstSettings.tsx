@@ -106,6 +106,7 @@ export default function GstSettings(from: { digits: number; short: ShortCode[] }
         <h2 className="text-[17px] font-medium text-[#E6EDEA]">GST: HSN code length</h2>
         <p className="text-sm text-[#9CAAA4]">
           The least number of digits an item&apos;s HSN code must have to be invoiced. Service (SAC) codes never need more than 6.
+          Existing invoices keep the code they were made with.
         </p>
       </div>
       <div className="flex flex-col gap-2" role="group" aria-label="HSN code length">

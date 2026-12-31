@@ -13,7 +13,21 @@ export type NumberFormat = {
   example: string;
   /** The month the financial year starts in. */
   year_starts: number;
+  /** Invoices or credit notes of this financial year with a number in an earlier format. */
+  waiting: number;
 };
+
+/** What renumbering existing documents would do; nothing is changed yet. */
+export type Renumbering = {
+  start: string;
+  earliest: string;
+  first: number;
+  /** How many of the changes are dated before this month. */
+  earlier_months: number;
+  changes: { old: string; new: string; date: string; customer_name: string; total: number }[];
+};
+
+export const many = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /** GST allows an invoice number this many characters. */
 export const LONGEST = 16;

@@ -44,7 +44,7 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
     {% if b.logo %}<img class="logo" src="{{ b.logo }}" alt="">{% endif %}
     <div class="seller">{{ b.seller.name|e }}</div>
     {% for line in b.seller.lines %}<div class="soft">{{ line|e }}</div>{% endfor %}
-    {% if b.seller.contact %}<div class="soft">{{ b.seller.contact|e }}</div>{% endif %}
+    {% if b.contact %}<div class="soft">{{ b.contact|e }}</div>{% endif %}
     {% if b.seller.gstin %}<div>GSTIN {{ b.seller.gstin|e }}</div>{% endif %}
   </td>
   <td class="r"><div class="title">{{ b.title }}</div>{% if b.registered and not b.estimate %}<div class="soft">Original for recipient</div>{% endif %}</td>
@@ -58,7 +58,7 @@ td, th { vertical-align: top; text-align: left; padding: 0; }
     {% if b.buyer.phone %}<div class="soft">{{ b.buyer.phone|e }}</div>{% endif %}
     {% if b.buyer.gstin %}<div>GSTIN {{ b.buyer.gstin|e }}</div>{% endif %}
   </td>
-  <td class="n"><div class="k">{{ "Estimate number" if b.estimate else "Credit note number" if b.against else "Invoice number" }}</div>{{ b.number|e }}{% if b.revision %}<div class="soft">Revision {{ b.revision }}, {{ b.revised_on }}</div>{% endif %}{% if b.replaces %}<div class="soft">Replaces {{ b.replaces|e }}</div>{% endif %}</td>
+  <td class="n"><div class="k">{{ "Estimate number" if b.estimate else "Credit note number" if b.against else "Invoice number" }}</div>{{ b.number|e }}{% if b.revision %}<div class="soft">Revision {{ b.revision }}, {{ b.revised_on }}</div>{% endif %}{% if b.earlier_number %}<div class="soft">Earlier number {{ b.earlier_number|e }}</div>{% endif %}{% if b.replaces %}<div class="soft">Replaces {{ b.replaces|e }}</div>{% endif %}</td>
   <td class="n"><div class="k">{{ "Date" if b.estimate else "Credit note date" if b.against else "Invoice date" }}</div>{{ b.date }}</td>
   {% if b.valid_until %}<td class="n"><div class="k">Valid until</div>{{ b.valid_until }}</td>{% endif %}
   {% if b.order_no and not b.against %}<td class="n"><div class="k">Order number</div>{{ b.order_no|e }}</td>{% endif %}

@@ -5,6 +5,8 @@ export type BillRow = {
   customer_name: string;
   date: string;
   bill_no: string;
+  /** What it was called before the owner renumbered it. */
+  earlier_number: string | null;
   total: number;
   balance: number;
   cancelled: boolean;

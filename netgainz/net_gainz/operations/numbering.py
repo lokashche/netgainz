@@ -148,7 +148,17 @@ def _count(counter) -> int:
 	return cint(row[0][0]) if row else 0
 
 
+def _set_count(counter, count) -> None:
+	frappe.db.sql(
+		"""INSERT INTO `tabSeries` (name, `current`) VALUES (%(name)s, %(count)s)
+		ON DUPLICATE KEY UPDATE `current` = %(count)s""",
+		{"name": counter, "count": count},
+	)
+
+
 def _shown(document) -> dict:
+	from netgainz.net_gainz.operations import renumbering
+
 	day, begins = getdate(today()), _year_begins()
 	how = _saved(document)
 	if how or document == ESTIMATE:
@@ -162,6 +172,7 @@ def _shown(document) -> dict:
 		"next": count + 1,
 		"example": _write(how, count + 1, day, begins),
 		"year_starts": begins,
+		"waiting": renumbering.waiting(document),
 	}
 
 
@@ -220,7 +231,7 @@ def save_format(
 	document, prefix="", suffix="", digits=4, leading_zeros=1, restart="Financial year", next=1
 ) -> dict:
 	"""Owner: number ``document`` this way from now on, ``next`` being the first. Documents
-	already made keep their numbers."""
+	already made keep their numbers, unless the owner then asks for ``renumbering``."""
 	permissions.require_role(permissions.GYM_OWNER)
 	if document not in DOCUMENTS:
 		frappe.throw("Select a document.")
@@ -243,10 +254,5 @@ def save_format(
 	doc = frappe.get_doc(SETTINGS, document) if _saved(document) else frappe.new_doc(SETTINGS)
 	doc.update({"document": document, **how})
 	doc.save(ignore_permissions=True)
-	counter = _counter(document, how, getdate(today()), _year_begins())
-	frappe.db.sql(
-		"""INSERT INTO `tabSeries` (name, `current`) VALUES (%(name)s, %(count)s)
-		ON DUPLICATE KEY UPDATE `current` = %(count)s""",
-		{"name": counter, "count": count - 1},
-	)
+	_set_count(_counter(document, how, getdate(today()), _year_begins()), count - 1)
 	return _shown(document)
