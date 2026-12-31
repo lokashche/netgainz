@@ -360,20 +360,20 @@ class TestStatements(OrderCase):
 		self.assertEqual((ours["amount"], ours["advance"], ours["date"]), (500, True, today()))
 
 	def test_the_file_counts_days_as_the_screen_does(self):
-		"""For a goods business; the others keep ERPNext's count to today for now."""
+		"""On a day still to come too, where the other kinds of business stop at today."""
 		frappe.db.set_single_value("Business Settings", "vertical", "Event Props")
 		who = frappe.get_doc(
 			{"doctype": "Customer", "customer_name": f"STM File {self.tag}", "customer_type": "Individual"}
 		).insert(ignore_permissions=True)
 		opening.add("customer", who.name, 1000, date=str(add_days(today(), -50)))
 		due = frappe.db.get_value("Sales Invoice", {"customer": who.name}, "due_date")
-		on = add_days(due, 10)
-		row = next(
-			r
-			for r in financial_reports.build("receivables", self.start, str(on))["rows"]
-			if r["party"] == who.name
-		)
-		self.assertEqual((row["range1"], row["range2"]), (1000, 0))
+		for on, group in ((add_days(due, 10), "range1"), (add_days(today(), 45), "range4")):
+			row = next(
+				r
+				for r in financial_reports.build("receivables", self.start, str(on))["rows"]
+				if r["party"] == who.name
+			)
+			self.assertEqual([f"range{n}" for n in range(1, 6) if row[f"range{n}"]], [group])
 
 	# ---- the Reports page ----------------------------------------------------- #
 	def test_the_reports_page_says_what_each_screen_says(self):

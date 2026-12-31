@@ -7,7 +7,8 @@ Balance Sheet, Cash Flow, Trial Balance, General Ledger, Accounts Receivable) ru
 with the gym's company, the period asked for and — when the branch switcher is on
 one branch — that branch's cost center. This module only picks the filters and
 flattens the result to plain columns + rows the owner-app can draw and download. The one
-exception is a line ERPNext's cash flow lacks: see ``_count_every_balance``.
+exception is ERPNext's cash flow, which leaves out a line and part of a profit: see
+``_count_every_balance`` and ``_count_every_year``.
 
 For the owner and their accountant: these are the whole books. ERPNext opens its reports
 only to roles of its own, which no login of ours holds, so each one is run as the engine
@@ -20,8 +21,9 @@ import frappe
 from erpnext.accounts.report.cash_flow.cash_flow import get_account_type_based_data
 from erpnext.accounts.report.financial_statements import get_period_list
 from erpnext.accounts.utils import get_fiscal_year
+from frappe import _
 from frappe.desk.query_report import run
-from frappe.utils import flt, getdate
+from frappe.utils import flt, getdate, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
@@ -174,6 +176,30 @@ def _rows(raw, columns):
 	return out
 
 
+def _count_every_year(rows, columns, earned):
+	"""Give each column of the cash flow the profit of all its dates, as the Profit & Loss has it.
+
+	ERPNext's cash flow counts only the financial year a column ends in, so one that runs past a
+	year end is short by what was earned before it. ``earned`` is the Profit & Loss, whose columns
+	are the same.
+	"""
+	label = _("Profit for the year")
+	profit = next((row for row in earned if row["account"] == label), {})
+	line = next((row for row in rows if row["section"] == label), None)
+	if not (profit or line):
+		return
+	if not line:
+		# Nothing was earned in the later year, and ERPNext leaves out a line of zeros.
+		line = {"section": label, "_indent": 1, "_against": None}
+		rows.insert(1, line)
+	operations = next(row for i, row in enumerate(rows) if i and not row["_indent"])
+	for key in (c["fieldname"] for c in columns if c["fieldname"] != "section"):
+		missing = flt(flt(profit.get(key)) - flt(line.get(key)), 2)
+		line[key] = flt(line.get(key)) + missing
+		for total in (operations, rows[-1]):
+			total[key] = flt(total[key]) + missing
+
+
 def _count_every_balance(rows, columns, filters):
 	"""Make the cash flow end on what cash and bank moved by.
 
@@ -213,9 +239,13 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 	if report == "balance_sheet":
 		# A balance is all that came before the day, not what these dates added to it.
 		filters["accumulated_values"] = 1
-	if kind == "ageing" and frappe.db.get_single_value("Business Settings", "vertical") == "Event Props":
-		# Days overdue on the day asked for, as the screen beside this file counts them. Left to
-		# itself ERPNext counts up to today, and the other kinds of business still see that.
+	if kind == "ageing" and (
+		getdate(end) < getdate(today())
+		or frappe.db.get_single_value("Business Settings", "vertical") == "Event Props"
+	):
+		# Days overdue on the day asked for: left to itself ERPNext counts up to today. A day still to
+		# come counts up to today all the same, because this screen opens on the end of the month.
+		# Event Props has a screen of its own, which counts to the day asked for whichever it is.
 		filters["calculate_ageing_with"] = "Report Date"
 	with billing._as_engine():
 		result = run(erp_report, filters=filters, ignore_prepared_report=True)
@@ -225,6 +255,7 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 	no_accounts = kind in ("cash", "bank") and not filters["account"]
 	rows = [] if no_accounts else _rows(result.get("result"), columns)
 	if report == "cash_flow" and rows:
+		_count_every_year(rows, columns, build("profit_and_loss", start, end, periodicity, branch)["rows"])
 		_count_every_balance(rows, columns, filters)
 	return {"report": report, "title": title, "columns": columns, "rows": rows}
 
