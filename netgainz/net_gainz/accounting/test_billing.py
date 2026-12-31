@@ -195,6 +195,25 @@ class TestBilling(FrappeTestCase):
 		self.assertEqual(self._outstanding(inv2.name), 0.0)
 
 
+class TestWorkDoneAsTheEngine(FrappeTestCase):
+	def test_the_login_of_the_person_is_put_back_whole(self):
+		"""Frappe saves a login's details again once in ten minutes, at the end of a request. Saved
+		empty, they shut the person out with "User None is disabled"."""
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user("Guest")
+		frappe.session.sid = "a-login"
+		frappe.session.data = frappe._dict(user="Guest", csrf_token="kept")
+		login = dict(frappe.session)
+		with billing._as_engine():
+			with billing._as_engine():
+				pass
+			self.assertEqual(frappe.session.user, "Administrator")
+		self.assertEqual(dict(frappe.session), login)
+		with self.assertRaises(ValueError), billing._as_engine():
+			raise ValueError
+		self.assertEqual(dict(frappe.session), login)
+
+
 class TestPaymentRefreshesTheMembership(FrappeTestCase):
 	"""Taking money must change what the member's record says, immediately.
 

@@ -190,12 +190,15 @@ def _as_engine():
 	ERPNext doctypes (WP-8: the whitelisted entry point is the real permission
 	boundary). The scheduler already runs this exact machinery as Administrator
 	daily; a desk-triggered run must not behave differently."""
-	user = frappe.session.user
+	user, sid, data = frappe.session.user, frappe.session.sid, frappe.session.data
 	frappe.set_user("Administrator")
 	try:
 		yield
 	finally:
 		frappe.set_user(user)
+		# set_user also empties the login it runs in. Frappe saves the login again once in ten
+		# minutes, at the end of a request, and saved empty it shuts the person out.
+		frappe.session.sid, frappe.session.data = sid, data
 
 
 def force_generate_invoice(membership, posting_date=None) -> str | None:
