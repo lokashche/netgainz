@@ -15,7 +15,7 @@ from frappe.utils import cint, flt, getdate, nowtime, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing, refunds
-from netgainz.net_gainz.operations import orders, payments
+from netgainz.net_gainz.operations import goods, orders, payments
 from netgainz.net_gainz.operations.bookings import EPSILON, _net_off, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -226,6 +226,7 @@ def _credit_note(si, wanted, reason):
 		row.qty = -wanted[row.sales_invoice_item]
 	for i, row in enumerate(note.items, 1):
 		row.idx = i
+	goods.renew_hsn(note.items)
 	# The discount goes back in the same share as the goods it was given on.
 	share = sum(-flt(r.qty) * flt(r.rate) for r in note.items) / flt(si.total) if flt(si.total) else 0
 	note.apply_discount_on = "Net Total"

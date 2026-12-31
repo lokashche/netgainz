@@ -11,6 +11,7 @@ import { Back, BottomBar, List, ListRow, Loading, Mark, Problem } from "@/app/co
 import { decodeId } from "@/lib/frappe";
 import { call, day, rs } from "@/lib/orders";
 import { billTitle, dueText, type Supplier } from "@/lib/parties";
+import { useRole } from "@/lib/role";
 
 export default function SupplierPage() {
   const name = decodeId(useParams<{ name: string }>().name);
@@ -19,6 +20,7 @@ export default function SupplierPage() {
   const [paying, setPaying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [opening, setOpening] = useState(false);
+  const { owner, buys } = useRole();
 
   const load = useCallback(async () => {
     const res = await call<Supplier>(`/api/parties/supplier?name=${encodeURIComponent(name)}`);
@@ -57,9 +59,11 @@ export default function SupplierPage() {
             Call {data.mobile_no}
           </a>
         )}
-        <button type="button" className="ng-btn ng-btn-secondary" onClick={() => setEditing(true)}>
-          Edit details
-        </button>
+        {buys && (
+          <button type="button" className="ng-btn ng-btn-secondary" onClick={() => setEditing(true)}>
+            Edit details
+          </button>
+        )}
       </div>
       {(data.bills.length > 0 || !data.expenses.length) && (
         <section className="ng-hero p-5">
@@ -99,7 +103,7 @@ export default function SupplierPage() {
             {data.expenses.map((e) => (
               <ListRow
                 key={e.name}
-                href={`/expenses/${encodeURIComponent(e.name)}`}
+                href={owner ? `/expenses/${encodeURIComponent(e.name)}` : undefined}
                 title={e.category}
                 sub={day(e.date)}
                 right={rs(e.amount)}
@@ -108,7 +112,7 @@ export default function SupplierPage() {
           </List>
         </section>
       )}
-      {data.owed > 0 && (
+      {owner && data.owed > 0 && (
         <BottomBar>
           <button type="button" className="ng-btn ng-btn-primary !min-h-[52px] !text-base" onClick={() => setPaying(true)}>
             Record payment

@@ -275,9 +275,9 @@ def save_party(
 	"""Add a customer or a supplier, or correct one, so a bill only needs the name picked.
 	Bills already made are not touched."""
 	if kind == "supplier":
-		permissions.require_role(permissions.GYM_OWNER)
+		permissions.require_role(*permissions.BUYERS)
 	elif kind == "customer":
-		bills._desk()
+		permissions.require_role(*permissions.SELLERS)
 	else:
 		frappe.throw("Select customer or supplier.")
 	doctype, label = kind.title(), f"{kind}_name"
@@ -340,19 +340,21 @@ def _state(kind, gstin, pincode) -> str | None:
 		return state
 	if not pincode:
 		return None
-	if kind == "customer":
-		# Billed as a sale at the shop, so the address must be in the shop's own state.
-		home = frappe.db.get_value("Company", orders._company_or_throw(), "gstin") or ""
-		if home:
-			return next((s for s, number in STATE_NUMBERS.items() if number == home[:2]), None)
 	if not (pincode.isdigit() and len(pincode) == 6):
 		frappe.throw("Enter a 6-digit PIN code.")
 	first = int(pincode[:3])
-	for state, spans in STATE_PINCODE_MAPPING.items():
-		for low, high in spans if isinstance(spans[0], tuple | list) else (spans,):
-			if low <= first <= high:
-				return state
-	frappe.throw(f"PIN code {pincode} is not valid.")
+	states = [
+		state
+		for state, spans in STATE_PINCODE_MAPPING.items()
+		if any(
+			low <= first <= high for low, high in (spans if isinstance(spans[0], tuple | list) else (spans,))
+		)
+	]
+	if not states:
+		frappe.throw(f"PIN code {pincode} is not valid.")
+	# Some PIN codes are shared by neighbours: the business's own state is the likelier one.
+	home = frappe.db.get_value("Company", orders._company_or_throw(), "gstin") or ""
+	return next((s for s in states if STATE_NUMBERS.get(s) == home[:2]), states[0])
 
 
 @frappe.whitelist(methods=["POST"])
@@ -436,13 +438,29 @@ def _received(since) -> float:
 	return flt(sum(flt(r.paid_amount) * (-1 if r.payment_type == "Pay" else 1) for r in rows), 2)
 
 
+def owing(rows=None) -> list[dict]:
+	"""Customers with something still to pay today, who owes most first. ``rows`` are the
+	invoices that stand, when they have been read already."""
+	if rows is None:
+		rows = [r for r in bills._billed() if not r.cancelled]
+	return [c for c in _by_customer([*rows, *opening.unpaid()]) if c["owed"] > EPSILON]
+
+
+def payable() -> list[dict]:
+	"""Supplier bills with something still to pay, soonest due first."""
+	return sorted(
+		(b for b in map(purchases.line, purchases.bills_from()) if b["balance"] > EPSILON),
+		key=lambda b: b["due_date"],
+	)
+
+
 @frappe.whitelist()
 def home() -> dict:
 	"""What the owner opens the phone to know: today, who owes, whom to pay, what goes out."""
 	bills._desk()
 	now = getdate(today())
 	rows = [r for r in bills._billed() if not r.cancelled]
-	owing = [c for c in _by_customer([*rows, *opening.unpaid()]) if c["owed"] > EPSILON]
+	owe = owing(rows)
 	waiting = [o for o in orders.list_orders()["orders"] if o["status"] == CONFIRMED]
 	sold = lambda since: flt(sum(flt(r.grand_total) for r in rows if r.delivered_on >= since), 2)  # noqa: E731
 	out = {
@@ -454,18 +472,15 @@ def home() -> dict:
 		},
 		"month": {"sold": sold(get_first_day(now)), "received": _received(get_first_day(now))},
 		"collect": {
-			"amount": flt(sum(c["owed"] for c in owing), 2),
-			"people": len(owing),
-			"top": owing[:FEW],
+			"amount": flt(sum(c["owed"] for c in owe), 2),
+			"people": len(owe),
+			"top": owe[:FEW],
 		},
 		"deliver": {"orders": len(waiting), "next": waiting[:FEW]},
 		"pay": None,
 		"is_owner": goods.is_owner(),
 	}
-	if out["is_owner"]:
-		due = sorted(
-			(b for b in map(purchases.line, purchases.bills_from()) if b["balance"] > EPSILON),
-			key=lambda b: b["due_date"],
-		)
+	if permissions.has_role(*permissions.SEES_PROFIT):
+		due = payable()
 		out["pay"] = {"amount": flt(sum(b["balance"] for b in due), 2), "bills": len(due), "next": due[:FEW]}
 	return out

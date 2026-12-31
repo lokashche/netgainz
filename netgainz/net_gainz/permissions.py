@@ -47,6 +47,30 @@ SYSTEM_MANAGER = "System Manager"
 
 NETGAINZ_ROLES = (GYM_OWNER, GYM_STAFF)
 
+# Staff of a business that buys and sells goods. Each does one job, and none may use
+# the framework's own API: see ``confine_staff``. The desk of a gym or a turf is
+# still Gym Staff.
+SALES = "NetGainz Sales"
+PURCHASES = "NetGainz Purchases"
+ACCOUNTANT = "NetGainz Accountant"
+GOODS_ROLES = (SALES, PURCHASES, ACCOUNTANT)
+
+# The logins each kind of business gives out, the usual one first. The Staff screen
+# offers exactly these. A kind of business not named here has a front desk.
+FRONT_DESK_LOGINS = (GYM_STAFF, GYM_OWNER)
+LOGINS_BY_VERTICAL = {"Event Props": (*GOODS_ROLES, GYM_OWNER)}
+
+# Who may do what with goods. Money going back out, corrections and settings stay with
+# the owner; the accountant sees everything and changes nothing.
+SELLERS = (GYM_OWNER, GYM_STAFF, SALES)
+BUYERS = (GYM_OWNER, PURCHASES)
+SEES_SALES = (*SELLERS, ACCOUNTANT)
+SEES_PURCHASES = (*BUYERS, ACCOUNTANT)
+SEES_STOCK = (*SELLERS, PURCHASES, ACCOUNTANT)
+SEES_COST = SEES_PURCHASES
+SEES_PROFIT = (GYM_OWNER, ACCOUNTANT)
+SEES_BOOKS = SEES_PROFIT
+
 # Permission shorthands. `submit` implies the doctype is submittable.
 FULL = {
 	"read": 1,
@@ -174,6 +198,11 @@ NETGAINZ_MATRIX: dict[str, dict[str, dict]] = {
 		# Deliberately absent: Expense, Expense Category, PF Sweep,
 		# Profit First Settings, Instructor Commission Run.
 	},
+	# The kind of business decides the menu, so every login reads the settings. All
+	# else these three need comes from the actions they are allowed to call.
+	SALES: {"Business Settings": READ_ONLY},
+	PURCHASES: {"Business Settings": READ_ONLY},
+	ACCOUNTANT: {"Business Settings": READ_ONLY, "Expense": READ, "Expense Category": READ},
 }
 
 # ---------------------------------------------------------------------------
@@ -266,6 +295,108 @@ def has_role(*roles: str) -> bool:
 	return not (set(roles) | {SYSTEM_MANAGER}).isdisjoint(frappe.get_roles(user))
 
 
+# What a goods role may ask the server for, besides signing in and out. Every method in
+# these modules checks the role itself.
+_STAFF_METHODS = tuple(
+	f"/api/method/netgainz.net_gainz.operations.{module}."
+	for module in (
+		"bills",
+		"business",
+		"estimates",
+		"goods",
+		"opening",
+		"orders",
+		"parties",
+		"payments",
+		"purchases",
+		"returns",
+	)
+)
+_STAFF_PATHS = (
+	"/api/method/login",
+	"/api/method/logout",
+	"/api/method/netgainz.net_gainz.permissions.get_my_capabilities",
+)
+# The accountant's reports, one by one: the modules beside them are the owner's.
+_BOOKS_METHODS = tuple(
+	f"/api/method/netgainz.net_gainz.accounting.{method}"
+	for method in (
+		"financial_reports.get_financial_report",
+		"financial_reports.accountant_pack",
+		"gst_report.month",
+		"gst_report.excel",
+		"gst_report.portal_file",
+		"statements.overview",
+		"statements.profit_and_loss",
+		"statements.balance_sheet",
+		"statements.cash_flow",
+		"statements.receivables",
+		"statements.entries",
+	)
+)
+_SETTINGS_PATH = "/api/resource/Business Settings/Business Settings"
+
+
+def _is_confined(user) -> bool:
+	roles = set(frappe.get_roles(user))
+	return bool(roles & set(GOODS_ROLES)) and not roles & {GYM_OWNER, GYM_STAFF, SYSTEM_MANAGER}
+
+
+def _may_ask(request, form, accountant) -> bool:
+	path = request.path
+	if form.get("cmd") or form.get("run_method"):
+		# Either would run something other than what the address says.
+		return False
+	if path in _STAFF_PATHS or path.startswith(_STAFF_METHODS):
+		return True
+	if request.method != "GET":
+		return False
+	if path == _SETTINGS_PATH:
+		return True
+	return accountant and (
+		path in _BOOKS_METHODS
+		or path in ("/api/resource/Expense", "/api/resource/Expense Category")
+		or path.startswith("/api/resource/Expense/")
+		or (path == "/api/method/frappe.client.get_count" and form.get("doctype") == "Expense")
+	)
+
+
+def confine_staff() -> None:
+	"""``auth_hooks``: a goods role reaches the app's own actions and nothing else.
+
+	The framework and ERPNext answer many requests for anyone signed in, some of them
+	with what an item cost. Listing what is allowed closes those, and any added later."""
+	user = frappe.session.user
+	if user in ("Guest", "Administrator") or not _is_confined(user):
+		return
+	if not _may_ask(frappe.request, frappe.form_dict, ACCOUNTANT in frappe.get_roles(user)):
+		frappe.throw(
+			"You do not have permission to do this. Contact the business owner.",
+			frappe.PermissionError,
+			title="Not permitted",
+		)
+
+
+def logins_offered() -> tuple[str, ...]:
+	"""The roles this kind of business gives its staff."""
+	vertical = frappe.db.get_single_value("Business Settings", "vertical")
+	return LOGINS_BY_VERTICAL.get(vertical, FRONT_DESK_LOGINS)
+
+
+def my_role() -> str:
+	"""The one word the app picks its menu by. The widest role wins."""
+	for role, word in (
+		(GYM_OWNER, "owner"),
+		(GYM_STAFF, "desk"),
+		(ACCOUNTANT, "accountant"),
+		(SALES, "sales"),
+		(PURCHASES, "purchases"),
+	):
+		if has_role(role):
+			return word
+	return "none"
+
+
 @frappe.whitelist()
 def get_my_capabilities() -> dict:
 	"""Owner/BFF: what the signed-in user is allowed to do.
@@ -278,6 +409,8 @@ def get_my_capabilities() -> dict:
 	policy = discounts.policy()
 	is_owner = has_role(GYM_OWNER)
 	return {
+		"role": my_role(),
+		"logins_offered": list(logins_offered()) if is_owner else [],
 		"roles": [r for r in NETGAINZ_ROLES if has_role(r)],
 		"can_refund": is_owner,
 		"can_write_off": is_owner,
@@ -296,13 +429,14 @@ def get_my_capabilities() -> dict:
 # applying the matrix
 # --------------------------------------------------------------------------- #
 def ensure_roles() -> list[str]:
-	"""Create the two product roles if missing. Idempotent."""
+	"""Create the product roles if missing. Idempotent."""
 	created = []
-	for role in NETGAINZ_ROLES:
+	for role in (*NETGAINZ_ROLES, *GOODS_ROLES):
 		if not frappe.db.exists("Role", role):
 			doc = frappe.new_doc("Role")
 			doc.role_name = role
-			doc.desk_access = 1
+			# Without desk access the login is not a user of the engine behind the app.
+			doc.desk_access = int(role in NETGAINZ_ROLES)
 			doc.insert(ignore_permissions=True)
 			created.append(role)
 	return created

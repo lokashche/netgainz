@@ -7,6 +7,7 @@ import PartySheet from "@/app/components/PartySheet";
 import { Empty, List, ListRow, Loading, Problem, SALES, SearchBox, Segments, Title } from "@/app/components/kit";
 import { call, matches, rs, shortDay } from "@/lib/orders";
 import type { CustomerRow } from "@/lib/parties";
+import { useRole } from "@/lib/role";
 
 export default function CustomersView({ inSales }: { inSales: boolean }) {
   const [data, setData] = useState<{ owed: number; customers: CustomerRow[] } | null>(null);
@@ -14,6 +15,7 @@ export default function CustomersView({ inSales }: { inSales: boolean }) {
   const [find, setFind] = useState("");
 
   const [adding, setAdding] = useState(false);
+  const { sells } = useRole();
 
   const load = useCallback(async () => {
     const res = await call<{ owed: number; customers: CustomerRow[] }>("/api/parties/customers");
@@ -25,7 +27,7 @@ export default function CustomersView({ inSales }: { inSales: boolean }) {
     void load();
   }, [load]);
   const close = useCallback(() => setAdding(false), []);
-  const add = (
+  const add = sells && (
     <button type="button" className="ng-btn ng-btn-primary shrink-0" onClick={() => setAdding(true)}>
       + Add customer
     </button>

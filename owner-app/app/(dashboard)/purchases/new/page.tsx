@@ -80,6 +80,8 @@ export default function NewSupplierBillPage() {
   const [resumed, setResumed] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [details, setDetails] = useState(false);
+  /** What was typed when a supplier who is not in the list is added. */
+  const [adding, setAdding] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -118,7 +120,10 @@ export default function NewSupplierBillPage() {
   }, [form]);
 
   const stay = useCallback(() => setLeaving(false), []);
-  const closeDetails = useCallback(() => setDetails(false), []);
+  const closeDetails = useCallback(() => {
+    setDetails(false);
+    setAdding(null);
+  }, []);
 
   function leave() {
     if (form && started(form)) setLeaving(true);
@@ -230,6 +235,7 @@ export default function NewSupplierBillPage() {
             noun="supplier"
             value={form.supplier}
             onChange={(v) => set({ supplier: v })}
+            onAdd={setAdding}
             choices={suppliers.map((s) => ({
               label: s.supplier_name,
               sub: [s.mobile_no, s.gstin && `GSTIN ${s.gstin}`].filter(Boolean).join(" · "),
@@ -403,14 +409,14 @@ export default function NewSupplierBillPage() {
         </section>
       </div>
 
-      {details && (
+      {(details || adding !== null) && (
         <PartySheet
           kind="supplier"
-          name={from?.name}
-          typed={form.supplier.trim()}
+          name={adding === null ? from?.name : undefined}
+          typed={adding ?? form.supplier.trim()}
           onClose={closeDetails}
           onDone={(savedAs) => {
-            setDetails(false);
+            closeDetails();
             set({ supplier: savedAs });
             void call<Known[]>("/api/purchases").then((res) => {
               if (res.data) setSuppliers(res.data);

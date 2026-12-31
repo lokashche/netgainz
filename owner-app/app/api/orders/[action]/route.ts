@@ -10,6 +10,7 @@ const READS: Record<string, string> = {
 };
 const ACTIONS: Record<string, string> = {
   create: "orders.create_order",
+  change: "orders.change_order",
   deliver: "orders.deliver",
   cost: "orders.add_cost",
   cancel: "orders.cancel_order",

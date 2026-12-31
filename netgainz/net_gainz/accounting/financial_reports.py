@@ -6,19 +6,25 @@ No accounting maths here: each report is ERPNext's (Profit and Loss Statement,
 Balance Sheet, Cash Flow, Trial Balance, General Ledger, Accounts Receivable) run
 with the gym's company, the period asked for and — when the branch switcher is on
 one branch — that branch's cost center. This module only picks the filters and
-flattens the result to plain columns + rows the owner-app can draw and download.
+flattens the result to plain columns + rows the owner-app can draw and download. The one
+exception is a line ERPNext's cash flow lacks: see ``_count_every_balance``.
 
-Owner only: these are the gym's whole books.
+For the owner and their accountant: these are the whole books. ERPNext opens its reports
+only to roles of its own, which no login of ours holds, so each one is run as the engine
+once the person asking has been checked.
 """
 
 import io
 
 import frappe
+from erpnext.accounts.report.cash_flow.cash_flow import get_account_type_based_data
+from erpnext.accounts.report.financial_statements import get_period_list
 from erpnext.accounts.utils import get_fiscal_year
 from frappe.desk.query_report import run
-from frappe.utils import getdate
+from frappe.utils import flt, getdate
 
 from netgainz.net_gainz import permissions
+from netgainz.net_gainz.accounting import billing
 from netgainz.net_gainz.accounting import branch as branch_mod
 
 # key -> (ERPNext report, kind, gym-language title)
@@ -61,6 +67,9 @@ _KEEP = {
 		"range5",
 	],
 }
+
+
+OTHER_BALANCES = "Net Change in GST and other balances"
 
 
 def _fy(date, company):
@@ -159,8 +168,39 @@ def _rows(raw, columns):
 			if key in row and (label or row[key]):
 				row[key] = str(label or row[key]).strip("'")
 		row["_indent"] = int(r.get("indent") or 0)
+		# Who or what a ledger line was with. Not a column: the tables are wide enough.
+		row["_against"] = r.get("against")
 		out.append(row)
 	return out
+
+
+def _count_every_balance(rows, columns, filters):
+	"""Make the cash flow end on what cash and bank moved by.
+
+	ERPNext's report has a line for customers, suppliers, stock, fixed assets and capital, and
+	none for GST held or paid, so its "Net Change in Cash" is out by that much. What it leaves
+	out goes on a line of its own, and into the two totals below it.
+	"""
+	f = frappe._dict(filters)
+	periods = get_period_list(
+		f.from_fiscal_year,
+		f.to_fiscal_year,
+		f.period_start_date,
+		f.period_end_date,
+		f.filter_based_on,
+		f.periodicity,
+		company=f.company,
+	)
+	# Credit less debit: money that came in is negative here.
+	moved = [get_account_type_based_data(f.company, kind, periods, None, f) for kind in ("Cash", "Bank")]
+	# The first total is that of operations; the last is the net change.
+	at = next(i for i, row in enumerate(rows) if i and not row["_indent"])
+	line = {"section": OTHER_BALANCES, "_indent": 1, "_against": None}
+	for key in (c["fieldname"] for c in columns if c["fieldname"] != "section"):
+		line[key] = flt(-sum(flt(m.get(key)) for m in moved) - flt(rows[-1][key]), 2)
+		for total in (rows[at], rows[-1]):
+			total[key] = flt(flt(total[key]) + line[key], 2)
+	rows.insert(at, line)
 
 
 def build(report, start, end, periodicity=None, branch=None) -> dict:
@@ -170,29 +210,39 @@ def build(report, start, end, periodicity=None, branch=None) -> dict:
 	company = branch_mod._company()
 	ccs = branch_mod.scope_cost_centers(branch_mod.scope(branch))
 	filters = _filters(kind, start, end, periodicity, company, ccs)
-	result = run(erp_report, filters=filters, ignore_prepared_report=True)
+	if report == "balance_sheet":
+		# A balance is all that came before the day, not what these dates added to it.
+		filters["accumulated_values"] = 1
+	if kind == "ageing" and frappe.db.get_single_value("Business Settings", "vertical") == "Event Props":
+		# Days overdue on the day asked for, as the screen beside this file counts them. Left to
+		# itself ERPNext counts up to today, and the other kinds of business still see that.
+		filters["calculate_ageing_with"] = "Report Date"
+	with billing._as_engine():
+		result = run(erp_report, filters=filters, ignore_prepared_report=True)
 	columns = _columns(result.get("columns"), kind)
 	# ERPNext reads an EMPTY account list as "every account": a gym with no bank
 	# account would get the whole ledger as its Bank Book.
 	no_accounts = kind in ("cash", "bank") and not filters["account"]
 	rows = [] if no_accounts else _rows(result.get("result"), columns)
+	if report == "cash_flow" and rows:
+		_count_every_balance(rows, columns, filters)
 	return {"report": report, "title": title, "columns": columns, "rows": rows}
 
 
 @frappe.whitelist()
 def get_financial_report(report, start, end, periodicity=None, branch=None) -> dict:
-	"""Owner: one financial report as plain columns + rows."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""One financial report as plain columns + rows."""
+	permissions.require_role(*permissions.SEES_BOOKS)
 	return build(report, start, end, periodicity, branch)
 
 
 @frappe.whitelist()
 def accountant_pack(start, end, branch=None):
-	"""Owner: one Excel file for the accountant — P&L, Balance Sheet, Cash Flow,
+	"""One Excel file for the accountant — P&L, Balance Sheet, Cash Flow,
 	Trial Balance and the Day Book for the period, one sheet each."""
 	from openpyxl import Workbook
 
-	permissions.require_role(permissions.GYM_OWNER)
+	permissions.require_role(*permissions.SEES_BOOKS)
 	wb = Workbook()
 	wb.remove(wb.active)
 	for key in ("profit_and_loss", "balance_sheet", "cash_flow", "trial_balance", "general_ledger"):

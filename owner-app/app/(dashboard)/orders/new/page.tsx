@@ -1,5 +1,5 @@
-import SaleForm from "@/app/components/SaleForm";
+import SaleStart from "@/app/components/SaleStart";
 
-export default function NewOrderPage() {
-  return <SaleForm later />;
+export default async function NewOrderPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  return <SaleStart kind="Order" from={(await searchParams).from} />;
 }

@@ -17,6 +17,7 @@ export type Goods = {
   /** Cost is sent to the owner only. */
   value?: number;
   average_cost?: number;
+  gst_hsn_code?: string | null;
 };
 
 export type GoodsList = {
@@ -169,10 +170,12 @@ export function shortDay(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
 
-/** GET or POST; the result, or the sentence to show. */
+/** GET or POST; the result, or the sentence to show. ``keepalive`` sends it even if the
+ *  page is closing. */
 export async function call<T>(
   path: string,
-  body?: unknown
+  body?: unknown,
+  keepalive = false
 ): Promise<{ data: T; error?: undefined } | { data?: undefined; error: string }> {
   try {
     const res = await fetch(
@@ -183,6 +186,7 @@ export async function call<T>(
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
+            keepalive,
           }
     );
     const json = await res.json().catch(() => null);

@@ -11,12 +11,14 @@ import { Back, Loading, Problem } from "@/app/components/kit";
 import { decodeId } from "@/lib/frappe";
 import { call, day, rs } from "@/lib/orders";
 import type { OpeningBalance } from "@/lib/parties";
+import { useRole } from "@/lib/role";
 
 export default function OpeningPage() {
   const name = decodeId(useParams<{ name: string }>().name);
   const [data, setData] = useState<OpeningBalance | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const { owner, sells } = useRole();
 
   const load = useCallback(async () => {
     const res = await call<OpeningBalance>(`/api/parties/opening?name=${encodeURIComponent(name)}`);
@@ -61,15 +63,15 @@ export default function OpeningPage() {
         </div>
       </section>
       {data.cancel_reason && <p className="px-1 text-[15px] text-[#C9D5CF] break-words">Reason: {data.cancel_reason}</p>}
-      <PaymentList title="Payments received" payments={data.payments} tone="text-[#34D399]" canReverse onReversed={() => void load()} />
+      <PaymentList title="Payments received" payments={data.payments} tone="text-[#34D399]" canReverse={owner} onReversed={() => void load()} />
       {!data.cancelled && (
         <div className="flex flex-wrap gap-3">
-          {data.balance > 0 && (
+          {sells && data.balance > 0 && (
             <Link href={customer} className="ng-btn ng-btn-secondary">
               Go to customer to receive payment
             </Link>
           )}
-          {!paid && (
+          {owner && !paid && (
             <button type="button" className="ng-btn ng-btn-secondary" onClick={() => setCancelling(true)}>
               Cancel opening balance
             </button>

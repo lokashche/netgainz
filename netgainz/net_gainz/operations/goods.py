@@ -19,8 +19,91 @@ from netgainz.net_gainz.operations.bookings import _company_or_throw
 
 
 def is_owner() -> bool:
-	"""May this login see cost and profit? The desk may not."""
+	"""May this login correct, cancel and refund? Staff may not."""
 	return bool({permissions.GYM_OWNER, permissions.SYSTEM_MANAGER} & set(frappe.get_roles()))
+
+
+# --------------------------------------------------------------------------- #
+# HSN codes
+# --------------------------------------------------------------------------- #
+def hsn_digits() -> int:
+	"""The fewest digits an HSN code may have here. The law sets it by last year's turnover."""
+	return (
+		cint(frappe.db.get_single_value("Business Settings", "hsn_digits"))
+		or cint(frappe.db.get_single_value("GST Settings", "min_hsn_digits"))
+		or 4
+	)
+
+
+def hsn_short(code) -> bool:
+	"""A service's code (SAC, beginning 99) has six digits at most, whatever goods need."""
+	need = hsn_digits()
+	return len(code or "") < (min(need, 6) if (code or "").startswith("99") else need)
+
+
+def check_hsn(code, item=None) -> str:
+	code = "".join((code or "").split())
+	about = f"{item}: " if item else ""
+	if not code:
+		frappe.throw(f"{about}Enter the HSN/SAC code.")
+	if code.isdigit() and hsn_short(code):
+		need = min(hsn_digits(), 6) if code.startswith("99") else hsn_digits()
+		longer = [
+			c
+			for c in frappe.get_all(
+				"GST HSN Code",
+				filters={"name": ["like", f"{code}%"]},
+				pluck="name",
+				order_by="name asc",
+				limit_page_length=0,
+			)
+			if len(c) == need
+		][:5]
+		hint = f" For example: {', '.join(longer)}." if longer else ""
+		frappe.throw(
+			f"{about}HSN/SAC code {code} is too short. This business needs at least {need} digits.{hint}"
+		)
+	if not frappe.db.exists("GST HSN Code", code):
+		frappe.throw(f"{about}{code} is not a valid HSN/SAC code.")
+	return code
+
+
+def renew_hsn(rows) -> None:
+	"""A code copied from an older order or invoice may be shorter than the business uses
+	now. Those lines take the item's own code."""
+	for row in rows:
+		if hsn_short(row.gst_hsn_code):
+			code = frappe.db.get_value("Item", row.item_code, "gst_hsn_code")
+			row.gst_hsn_code = check_hsn(code, row.item_name)
+
+
+def with_short_hsn() -> list[dict]:
+	"""Items that cannot be sold until their code has enough digits."""
+	return [
+		g
+		for g in frappe.get_all(
+			"Goods Item",
+			filters={"is_active": 1},
+			fields=["name", "goods_name", "gst_hsn_code"],
+			order_by="goods_name asc",
+			limit_page_length=0,
+		)
+		if hsn_short(g.gst_hsn_code)
+	]
+
+
+@frappe.whitelist(methods=["POST"])
+def set_hsn(goods_items, gst_hsn_code) -> dict:
+	"""Owner: change the code of one item or several. Invoices already made keep the one they
+	carry."""
+	permissions.require_role(permissions.GYM_OWNER)
+	names = goods_items if isinstance(goods_items, list) else [goods_items]
+	code = check_hsn(gst_hsn_code)
+	for name in names:
+		doc = get(name)
+		doc.gst_hsn_code = code
+		doc.save(ignore_permissions=True)
+	return {"goods_items": names, "gst_hsn_code": code}
 
 
 def provision(goods) -> str:
@@ -46,7 +129,7 @@ def provision(goods) -> str:
 			},
 		)
 	item.item_name = goods.goods_name
-	item.gst_hsn_code = goods.gst_hsn_code
+	item.gst_hsn_code = check_hsn(goods.gst_hsn_code, goods.goods_name)
 	template = item_tax_template(goods.gst_rate, company)
 	item.set("taxes", [{"item_tax_template": template}] if template else [])
 	item.flags.ignore_permissions = True
@@ -169,26 +252,36 @@ def assert_free(lines, exclude_order=None) -> None:
 
 @frappe.whitelist()
 def list_goods() -> dict:
-	"""Everything sold, with what is here, promised and free. Cost is the owner's."""
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	"""Everything sold, with what is here, promised and free. Whoever sells does not see
+	what it cost; what all of it is worth is for the owner and the accountant."""
+	permissions.require_role(*permissions.SEES_STOCK)
 	stock = levels()
-	owner = is_owner()
+	costs = permissions.has_role(*permissions.SEES_COST)
 	rows = []
 	for g in frappe.get_all(
 		"Goods Item",
 		filters={"is_active": 1},
-		fields=["name", "goods_name", "unit", "sell_price", "gst_rate", "track_stock", "photo"],
+		fields=[
+			"name",
+			"goods_name",
+			"unit",
+			"sell_price",
+			"gst_rate",
+			"gst_hsn_code",
+			"track_stock",
+			"photo",
+		],
 		order_by="goods_name asc",
 		limit_page_length=0,
 	):
 		have = stock[g.name]
 		row = {**g, "on_hand": have.on_hand, "promised": have.promised, "free": have.free}
-		if owner:
+		if costs:
 			row["value"] = have.value
 			row["average_cost"] = flt(have.value / have.on_hand, 2) if have.on_hand else 0.0
 		rows.append(row)
-	out = {"goods": rows, "is_owner": owner}
-	if owner:
+	out = {"goods": rows, "is_owner": is_owner()}
+	if permissions.has_role(*permissions.SEES_PROFIT):
 		from netgainz.net_gainz.operations import purchases
 
 		out["stock_value"] = flt(sum(r["value"] for r in rows), 2)
@@ -208,15 +301,11 @@ def save_goods(
 	unit_cost=None,
 	photo=None,
 ) -> dict:
-	"""Owner: add something to sell. ``count`` is how many are already on the shelf."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""Add something to sell. ``count``, how many are already on the shelf, is the owner's."""
+	permissions.require_role(*permissions.BUYERS)
 	if gst_rate and flt(gst_rate) not in billable_tax_rates(_company_or_throw()):
 		frappe.throw(f"A GST rate of {flt(gst_rate):g}% is not set up for this business.")
-	gst_hsn_code = (gst_hsn_code or "").strip()
-	if not gst_hsn_code:
-		frappe.throw("Enter the HSN/SAC code.")
-	if not frappe.db.exists("GST HSN Code", gst_hsn_code):
-		frappe.throw(f"{gst_hsn_code} is not a valid HSN/SAC code.")
+	gst_hsn_code = check_hsn(gst_hsn_code)
 	if frappe.db.exists("Goods Item", (goods_name or "").strip()):
 		frappe.throw(f"{goods_name} already exists. Select it from the list.")
 	doc = frappe.new_doc("Goods Item")
@@ -305,8 +394,8 @@ def set_count(goods_item, count, unit_cost=None) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def set_photo(goods_item, photo=None) -> dict:
-	"""Owner: the picture staff pick this item by. Without ``photo`` it is taken off."""
-	permissions.require_role(permissions.GYM_OWNER)
+	"""The picture staff pick this item by. Without ``photo`` it is taken off."""
+	permissions.require_role(*permissions.BUYERS)
 	doc = get(goods_item)
 	if photo:
 		url = photos.save("Goods Item", doc.name, "photo", photo, 720)
@@ -320,7 +409,7 @@ def set_photo(goods_item, photo=None) -> dict:
 @frappe.whitelist()
 def photo(goods_item):
 	"""The picture itself, for a signed-in screen."""
-	permissions.require_role(permissions.GYM_OWNER, permissions.GYM_STAFF)
+	permissions.require_role(*permissions.SEES_STOCK)
 	content = photos.read(frappe.db.get_value("Goods Item", goods_item, "photo"))
 	if not content:
 		raise frappe.DoesNotExistError

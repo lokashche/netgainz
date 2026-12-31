@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 
 const BASE = "netgainz.net_gainz.staff_access";
 
-// Change which branches a login may see, or switch it off / on.
+// Change which branches a login may see, switch it off / on, or set a new password.
 export async function PUT(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
@@ -22,6 +22,9 @@ export async function PUT(
   if (typeof body?.enabled === "boolean") {
     method = "set_staff_enabled";
     payload = { user, enabled: body.enabled ? 1 : 0 };
+  } else if (typeof body?.password === "string") {
+    method = "set_staff_password";
+    payload = { user, password: body.password };
   } else {
     method = "set_staff_branches";
     payload = { user, branches: Array.isArray(body?.branches) ? body.branches : [] };

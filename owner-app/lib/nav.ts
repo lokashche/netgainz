@@ -17,6 +17,8 @@
  * Nothing is removed from the app: a hidden screen still opens by its address.
  */
 
+import type { Role } from "./types";
+
 export type NavItem = {
   href: string;
   label: string;
@@ -27,6 +29,7 @@ export type NavGroup = { key: string; label: string; items: NavItem[] };
 
 export type NavInput = {
   vertical?: string;
+  role?: Role;
   bookingsEnabled?: boolean;
   /** Drinks / snacks / supplements over the counter — any kind of business. */
   shopEnabled?: boolean;
@@ -111,19 +114,37 @@ export function buildNav(input: NavInput): Nav {
   // ── Event props: selling on one side, buying on the other ─────────────────
   if (input.vertical === PROPS_VERTICAL) {
     const home: NavItem = { href: "/home", label: "Home" };
-    const sales: NavItem = { href: "/bills", label: "Sales", also: ["/orders", "/customers"] };
+    const sales: NavItem = { href: "/bills", label: "Sales", also: ["/orders", "/estimates", "/customers"] };
     const purchases: NavItem = { href: "/purchases", label: "Purchases", also: ["/suppliers"] };
     const stock: NavItem = { href: "/goods", label: "Stock" };
     const onBills: NavItem = { href: "/business", label: "Invoice settings" };
+    const newBill: NavItem = { href: "/bills/new", label: "Invoice" };
+    const [customers, suppliers] = people;
+    const reports: NavItem = { href: "/reports", label: "Reports" };
+    const plain = { isTurf: false, hideSettings: true, groups: [], tail: [] };
+    // Staff see their own side of the shop.
+    if (input.role === "sales") {
+      const lead = [home, { ...sales, also: ["/orders", "/estimates"] }, stock, customers];
+      return { ...plain, lead, tabs: lead, action: newBill };
+    }
+    if (input.role === "purchases") {
+      const lead = [{ ...purchases, also: [] }, suppliers, stock];
+      return { ...plain, lead, tabs: lead, action: { href: "/purchases/new", label: "Bill" } };
+    }
+    if (input.role === "accountant") {
+      const tabs = [home, sales, purchases, stock];
+      return { ...plain, lead: [...tabs, expenses, reports], tabs, drawer: [...people, expenses, reports] };
+    }
+    const staff: NavItem = { href: "/staff", label: "Staff" };
     return {
       isTurf: false,
       hideSettings: true,
-      lead: [home, sales, purchases, stock, expenses],
+      lead: [home, sales, purchases, stock, expenses, reports],
       groups: [],
-      tail: [onBills],
+      tail: [staff, onBills],
       tabs: [home, sales, purchases, stock],
-      action: { href: "/bills/new", label: "Invoice" },
-      drawer: [...people, expenses, onBills],
+      action: newBill,
+      drawer: [...people, expenses, reports, staff, onBills],
     };
   }
   const categories: NavItem = { href: "/expense-categories", label: "Categories" };

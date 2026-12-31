@@ -29,10 +29,12 @@ function ItemSheet({
   const [price, setPrice] = useState(item.sell_price ? String(item.sell_price) : "");
   const [count, setCount] = useState(String(item.on_hand));
   const [cost, setCost] = useState("");
+  const [hsn, setHsn] = useState(item.gst_hsn_code ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const counted = count !== "" && Number(count) !== item.on_hand;
   const priced = Number(price) > 0 && Number(price) !== item.sell_price;
+  const coded = hsn.trim() !== "" && hsn.trim() !== (item.gst_hsn_code ?? "");
   const askCost = counted && Number(count) > 0 && !item.average_cost;
 
   // A photo is saved as soon as it is taken.
@@ -50,7 +52,11 @@ function ItemSheet({
     setBusy(true);
     setError(null);
     let failed: string | undefined;
-    if (counted) {
+    if (coded) {
+      const res = await call("/api/goods/hsn", { goods_items: item.name, gst_hsn_code: hsn });
+      failed = res.error;
+    }
+    if (!failed && counted) {
       const res = await call("/api/parties/count", {
         goods_item: item.name,
         count: Number(count),
@@ -77,7 +83,7 @@ function ItemSheet({
         owner && (
           <button
             type="button"
-            disabled={busy || (!counted && !priced)}
+            disabled={busy || (!counted && !priced && !coded)}
             onClick={save}
             className="ng-btn ng-btn-primary w-full !min-h-[52px] !text-base"
           >
@@ -129,6 +135,19 @@ function ItemSheet({
                 <NumInput value={cost} onChange={setCost} />
               </label>
             )}
+            <label>
+              <span className="ng-label">HSN/SAC code</span>
+              <input
+                className="ng-input ng-fig"
+                inputMode="numeric"
+                autoComplete="off"
+                value={hsn}
+                onChange={(e) => {
+                  setHsn(e.target.value);
+                  setError(null);
+                }}
+              />
+            </label>
           </div>
         )}
       </div>
@@ -179,10 +198,10 @@ export default function StockPage() {
       )}
       {list && list.goods.length > 0 && (
         <>
-          {list.is_owner && (
+          {list.stock_value !== undefined && (
             <div className="ng-card p-4 flex items-baseline justify-between gap-3">
               <span className="text-[15px] text-[#9CAAA4]">Stock value (at cost)</span>
-              <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(list.stock_value ?? 0)}</span>
+              <span className="ng-fig text-[22px] text-[#E6EDEA]">{rs(list.stock_value)}</span>
             </div>
           )}
           <SearchBox value={find} onChange={setFind} label="Item name or code" />

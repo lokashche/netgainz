@@ -14,7 +14,7 @@ import frappe
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
-from netgainz.net_gainz.operations import photos
+from netgainz.net_gainz.operations import goods, photos
 from netgainz.net_gainz.operations.bookings import _company_or_throw
 
 SETTINGS = "Business Settings"
@@ -46,8 +46,26 @@ def details() -> dict:
 		if address
 		else {"line": "", "city": "", "pincode": ""},
 		"logo": _data_url(settings.get("bill_logo")),
+		"hsn_digits": goods.hsn_digits(),
+		"short_hsn": goods.with_short_hsn(),
 		**{f.removeprefix("bill_"): settings.get(f) or "" for f in FIELDS},
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_hsn_digits(digits) -> dict:
+	"""Owner: 4, 6 or 8 digits at least in an HSN code. India Compliance checks every sales
+	invoice too; it counts services like goods, so it is never asked for more than their 6."""
+	permissions.require_role(permissions.GYM_OWNER)
+	digits = frappe.utils.cint(digits)
+	if digits not in (4, 6, 8):
+		frappe.throw("Select 4, 6 or 8 digits.")
+	frappe.db.set_single_value(SETTINGS, "hsn_digits", digits)
+	frappe.db.set_single_value("GST Settings", "validate_hsn_code", 1)
+	frappe.db.set_single_value("GST Settings", "min_hsn_digits", str(min(digits, 6)))
+	frappe.clear_document_cache(SETTINGS, SETTINGS)
+	frappe.clear_document_cache("GST Settings", "GST Settings")
+	return details()
 
 
 @frappe.whitelist(methods=["POST"])
