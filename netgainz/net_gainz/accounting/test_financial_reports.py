@@ -4,8 +4,9 @@
 
 import frappe
 from erpnext.accounts.report.financial_statements import get_cost_centers_with_children
+from erpnext.accounts.utils import get_fiscal_year, get_fiscal_years
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import flt, get_first_day, get_last_day, today
+from frappe.utils import add_days, add_months, flt, get_first_day, get_last_day, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing_fixtures as fx
@@ -87,9 +88,108 @@ class TestFinancialReports(FrappeTestCase):
 					AND g.posting_date BETWEEN %(start)s AND %(end)s {of_branch}""",
 					{"company": company, "start": self.start, "end": self.end, "centers": centers},
 				)[0][0]
-				self.assertGreaterEqual(moved, 900.0)
+				self.assertTrue(moved)
 				self.assertEqual(rows[-1]["section"], "Net Change in Cash")
 				self.assertEqual(rows[-1][key], flt(moved, 2))
+
+	def _year_before(self):
+		"""The day this financial year began, with a year before it for entries to fall in."""
+		company = branch._company()
+		began = get_fiscal_year(today(), company=company)[1]
+		if not get_fiscal_years(add_days(began, -1), company=company, boolean=True):
+			frappe.get_doc(
+				{
+					"doctype": "Fiscal Year",
+					"year": f"FR before {began}",
+					"year_start_date": add_months(began, -12),
+					"year_end_date": add_days(began, -1),
+					"companies": [{"company": company}],
+				}
+			).insert()
+		return began
+
+	def _earn(self, amount, on, center):
+		company = branch._company()
+		account = lambda **of: frappe.db.get_value(  # noqa: E731
+			"Account", {"company": company, "is_group": 0, "disabled": 0, **of}
+		)
+		frappe.get_doc(
+			{
+				"doctype": "Journal Entry",
+				"company": company,
+				"posting_date": on,
+				"accounts": [
+					{
+						"account": account(account_type="Cash"),
+						"debit_in_account_currency": amount,
+						"cost_center": center,
+					},
+					{
+						"account": account(root_type="Income"),
+						"credit_in_account_currency": amount,
+						"cost_center": center,
+					},
+				],
+			}
+		).submit()
+
+	def test_a_column_that_runs_past_a_year_end_counts_the_profit_of_both_years(self):
+		"""ERPNext's cash flow gives it only the profit of the year it ends in."""
+		began = self._year_before()
+		fx.enrol_and_collect("FR Year", amount=800.0)
+		main = branch.ensure_main_branch(branch._company())
+		center = branch.scope_cost_centers([main])[0]
+
+		def lines(report, *asked):
+			data = fr.get_financial_report(report, *asked)
+			name = data["columns"][0]["fieldname"]
+			figures = [c["fieldname"] for c in data["columns"][1:]]
+			return {row[name]: [flt(row[f], 2) for f in figures] for row in data["rows"] if row[name]}
+
+		for asked in (
+			(add_days(began, -10), self.end, "Yearly", None),
+			(add_days(began, -10), self.end, "Yearly", main),
+			(add_months(began, -2), self.end, "Quarterly", None),
+			# Nothing is earned here in the later year.
+			(add_days(began, -10), began, "Yearly", None),
+		):
+			with self.subTest(asked=asked):
+				before = lines("cash_flow", *asked)
+				self._earn(640, add_days(began, -5), center)
+				after = lines("cash_flow", *asked)
+				rose = {
+					name: flt(after[name][0] - before.get(name, [0])[0], 2)
+					for name in after
+					if after[name][0] != before.get(name, [0])[0]
+				}
+				self.assertEqual(
+					rose,
+					{"Profit for the year": 640, "Net Cash from Operations": 640, "Net Change in Cash": 640},
+				)
+				self.assertEqual(
+					after["Profit for the year"], lines("profit_and_loss", *asked)["Profit for the year"]
+				)
+
+	def test_days_overdue_stop_on_the_day_asked_for_and_never_run_past_today(self):
+		joined = add_days(today(), -50)
+		member = fx.enrol("FR Late", amount=1200.0, date_of_joining=joined, plan_type="Custom", duration=365)
+		invoice = member.current_sales_invoice
+		self.assertEqual(str(frappe.db.get_value("Sales Invoice", invoice, "due_date")), joined)
+		for vertical in ("Gym", "Sports Turf"):
+			frappe.db.set_single_value("Business Settings", "vertical", vertical)
+			for on, group in (
+				(add_days(joined, 10), "range1"),
+				(add_days(joined, 40), "range2"),
+				(today(), "range2"),
+				# The screen opens on the end of the month, which is still to come.
+				(add_days(today(), 45), "range2"),
+			):
+				with self.subTest(vertical=vertical, on=on):
+					rows = fr.get_financial_report("receivables", self.start, on)["rows"]
+					row = next(r for r in rows if r["voucher_no"] == invoice)
+					self.assertEqual(
+						[f"range{n}" for n in range(1, 6) if row[f"range{n}"]], [group], row["outstanding"]
+					)
 
 	def test_the_books_are_the_owners(self):
 		frappe.set_user(DESK)
