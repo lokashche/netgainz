@@ -30,5 +30,7 @@ export function useRole() {
     sells: role === "owner" || role === "desk" || role === "sales",
     /** Enters what suppliers send. Paying them is the owner's. */
     buys: role === "owner" || role === "purchases",
+    /** Sees the accounts and the GST. */
+    books: role === "owner" || role === "accountant",
   };
 }

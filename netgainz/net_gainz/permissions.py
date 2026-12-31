@@ -69,6 +69,7 @@ SEES_PURCHASES = (*BUYERS, ACCOUNTANT)
 SEES_STOCK = (*SELLERS, PURCHASES, ACCOUNTANT)
 SEES_COST = SEES_PURCHASES
 SEES_PROFIT = (GYM_OWNER, ACCOUNTANT)
+SEES_BOOKS = SEES_PROFIT
 
 # Permission shorthands. `submit` implies the doctype is submittable.
 FULL = {
@@ -315,6 +316,17 @@ _STAFF_PATHS = (
 	"/api/method/logout",
 	"/api/method/netgainz.net_gainz.permissions.get_my_capabilities",
 )
+# The accountant's reports, one by one: the modules beside them are the owner's.
+_BOOKS_METHODS = tuple(
+	f"/api/method/netgainz.net_gainz.accounting.{method}"
+	for method in (
+		"financial_reports.get_financial_report",
+		"financial_reports.accountant_pack",
+		"gst_report.month",
+		"gst_report.excel",
+		"gst_report.portal_file",
+	)
+)
 _SETTINGS_PATH = "/api/resource/Business Settings/Business Settings"
 
 
@@ -335,7 +347,8 @@ def _may_ask(request, form, accountant) -> bool:
 	if path == _SETTINGS_PATH:
 		return True
 	return accountant and (
-		path in ("/api/resource/Expense", "/api/resource/Expense Category")
+		path in _BOOKS_METHODS
+		or path in ("/api/resource/Expense", "/api/resource/Expense Category")
 		or path.startswith("/api/resource/Expense/")
 		or (path == "/api/method/frappe.client.get_count" and form.get("doctype") == "Expense")
 	)

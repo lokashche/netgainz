@@ -370,7 +370,11 @@ export default function NavBar({
         {/* Right: branch switcher, settings + who is signed in, and the phone menu button */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           {nav.action && (
-            <Link href={nav.action.href} className="ng-btn ng-btn-primary !hidden md:!inline-flex">
+            // An upright tablet has no room for it beside the owner's menu.
+            <Link
+              href={nav.action.href}
+              className={`ng-btn ng-btn-primary !hidden ${nav.tail.length ? "lg:!inline-flex" : "md:!inline-flex"}`}
+            >
               + New {nav.action.label.toLowerCase()}
             </Link>
           )}

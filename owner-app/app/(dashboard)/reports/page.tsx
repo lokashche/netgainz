@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getGymSettings } from "@/lib/frappe";
+import { PROPS_VERTICAL } from "@/lib/nav";
+import { getSession } from "@/lib/session";
+import PropsReports from "@/app/components/PropsReports";
 
 // Stage 11.4 — every report in one place, grouped by the question it answers.
 // All of them follow the branch switcher at the top.
@@ -38,7 +43,11 @@ const GROUPS: { title: string; reports: { href: string; name: string; what: stri
   },
 ];
 
-export default function ReportsPage() {
+export default async function ReportsPage() {
+  const session = await getSession();
+  if (!session.frappeCookies) redirect("/login");
+  const { vertical } = await getGymSettings(session.frappeCookies);
+  if (vertical === PROPS_VERTICAL) return <PropsReports />;
   return (
     <div className="max-w-4xl">
       <div className="mb-6">

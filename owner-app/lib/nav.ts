@@ -120,6 +120,7 @@ export function buildNav(input: NavInput): Nav {
     const onBills: NavItem = { href: "/business", label: "Invoice settings" };
     const newBill: NavItem = { href: "/bills/new", label: "Invoice" };
     const [customers, suppliers] = people;
+    const reports: NavItem = { href: "/reports", label: "Reports" };
     const plain = { isTurf: false, hideSettings: true, groups: [], tail: [] };
     // Staff see their own side of the shop.
     if (input.role === "sales") {
@@ -132,18 +133,18 @@ export function buildNav(input: NavInput): Nav {
     }
     if (input.role === "accountant") {
       const tabs = [home, sales, purchases, stock];
-      return { ...plain, lead: [...tabs, expenses], tabs, drawer: [...people, expenses] };
+      return { ...plain, lead: [...tabs, expenses, reports], tabs, drawer: [...people, expenses, reports] };
     }
     const staff: NavItem = { href: "/staff", label: "Staff" };
     return {
       isTurf: false,
       hideSettings: true,
-      lead: [home, sales, purchases, stock, expenses],
+      lead: [home, sales, purchases, stock, expenses, reports],
       groups: [],
       tail: [staff, onBills],
       tabs: [home, sales, purchases, stock],
       action: newBill,
-      drawer: [...people, expenses, staff, onBills],
+      drawer: [...people, expenses, reports, staff, onBills],
     };
   }
   const categories: NavItem = { href: "/expense-categories", label: "Categories" };
