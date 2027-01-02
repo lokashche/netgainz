@@ -102,7 +102,7 @@ class TestOldEntries(NumberCase):
 	def test_details_on_existing_invoices_change_only_if_the_owner_says(self):
 		def shown(sale):
 			paper = bills._bill(sale["name"])
-			return paper["contact"], paper["note"], bool(paper["logo"])
+			return paper["contact"].removeprefix("Phone "), paper["note"], bool(paper["logo"])
 
 		logos = lambda: frappe.db.count("File", {"attached_to_doctype": business.EARLIER})  # noqa: E731
 		business.save_details("1", note="One", logo=picture(kind="PNG"), update_existing=1)
@@ -125,9 +125,9 @@ class TestOldEntries(NumberCase):
 		self.assertEqual(frappe.db.count(business.EARLIER), kept)
 
 		# An estimate changed since then is a new one to the customer.
-		self.assertEqual(estimates._paper(quote["name"])["contact"], "1")
+		self.assertEqual(estimates._paper(quote["name"])["contact"], "Phone 1")
 		estimates.save_estimate(self.buyer, self._line(2), estimate=quote["name"])
-		self.assertEqual(estimates._paper(quote["name"])["contact"], "2")
+		self.assertEqual(estimates._paper(quote["name"])["contact"], "Phone 2")
 
 		# A return on an old invoice is a new paper.
 		note = returns.take_back(one["name"], reason="x")["note"]

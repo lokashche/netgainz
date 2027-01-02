@@ -4,18 +4,18 @@
 
 A bill is a Customer Order made and delivered in one step, so a counter sale and an
 order promised for next week share one record, one set of books and one invoice. The
-invoice is drawn once, in ``templates/bill.html``, and shown, printed and sent from it.
+invoice is drawn once, by ``paper``, and shown, printed and sent from it.
 """
 
 import frappe
 from frappe.query_builder.functions import Max
-from frappe.utils import add_days, cint, flt, formatdate, get_first_day, getdate, money_in_words, today
+from frappe.utils import add_days, cint, flt, get_first_day, getdate, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.doctype.customer_order.customer_order import DELIVERED
-from netgainz.net_gainz.operations import business, opening, orders, payments, returns
+from netgainz.net_gainz.operations import business, opening, orders, paper, payments, returns
 from netgainz.net_gainz.operations.bookings import EPSILON, _payment_mode
 from netgainz.net_gainz.operations.once import once
 
@@ -41,11 +41,12 @@ def create_bill(
 	use_credit=0,
 	reference=None,
 	source=None,
+	delivery=None,
 ):
 	"""Record a sale and raise its invoice. ``paid`` is what the customer gave now;
 	``paid_in_full`` leaves working that out, to the paisa, to the books. ``use_credit``
 	sets the credit this customer holds against the bill first. ``source`` is the estimate or
-	the draft it is made from."""
+	the draft it is made from, and ``delivery`` where the goods go (see ``create_order``)."""
 	save_point = "bill"
 	frappe.db.savepoint(save_point)
 	try:
@@ -58,6 +59,7 @@ def create_bill(
 			discount=discount,
 			source=source,
 			counter_sale=True,
+			delivery=delivery,
 		)
 		if cint(use_credit) and customer_name != orders.WALK_IN:
 			return _bill_on_credit(order, flt(paid, 2), payment_mode, cint(paid_in_full), reference)
@@ -117,12 +119,14 @@ def correct_bill(
 	paid_in_full=0,
 	money="back",
 	reference=None,
+	delivery=None,
 ) -> dict:
 	"""Owner: an invoice has a mistake on it. The old one is cancelled by a credit note and
 	a new one takes its place, with whatever was already paid moved across.
 
 	``paid`` is money given now when the new one is for more. When it is for less, ``money``
-	says whether the difference goes ``back`` by ``payment_mode`` or is ``keep``-ed as credit."""
+	says whether the difference goes ``back`` by ``payment_mode`` or is ``keep``-ed as credit.
+	Without a ``delivery`` the new one goes to the same address, for the same customer."""
 	company = orders._ready()
 	permissions.require_role(permissions.GYM_OWNER)
 	old = orders._locked(order)
@@ -156,6 +160,7 @@ def correct_bill(
 			phone=phone or (old.phone if same else None),
 			discount=discount,
 			counter_sale=True,
+			delivery=orders._place(si.shipping_address_name) if delivery is None and same else delivery,
 		)
 		frappe.db.set_value("Customer Order", new["name"], "corrects", old.name, update_modified=False)
 		invoice = orders.deliver(new["name"], 0)["bill_no"]
@@ -335,7 +340,7 @@ def bill_options() -> dict:
 		customers = frappe.get_all(
 			"Customer",
 			filters={"disabled": 0},
-			fields=["name", "customer_name", "mobile_no", "gstin"],
+			fields=["name", "customer_name", "mobile_no", "gstin", "customer_primary_address as addressed"],
 			order_by="customer_name asc",
 			limit_page_length=0,
 		)
@@ -344,6 +349,7 @@ def bill_options() -> dict:
 		for c in customers:
 			c.credit = held.get(c.name, 0.0)
 			c.last = last.get(c.name)
+			c.addressed = bool(c.addressed)
 	latest = frappe.get_all(
 		"Goods Item",
 		filters={"track_stock": 1},
@@ -353,6 +359,10 @@ def bill_options() -> dict:
 	)
 	return {
 		"gst_rates": billable_tax_rates(),
+		# From this much before GST the customer's address is required; None when there is no GST.
+		"address_from": orders.ADDRESS_FROM
+		if frappe.db.get_value("Company", orders._company_or_throw(), "gstin")
+		else None,
 		"customers": customers,
 		# New goods are usually of the same kind as the last ones; work and transport are not.
 		"new_item": latest[0] if latest else {"gst_rate": 18, "gst_hsn_code": ""},
@@ -362,18 +372,30 @@ def bill_options() -> dict:
 # --------------------------------------------------------------------------- #
 # the invoice itself
 # --------------------------------------------------------------------------- #
-def _address_lines(name) -> list[str]:
+def _state(name, code) -> str:
+	"""A state and its GST code, as the rules ask: "Tamil Nadu (33)"."""
+	return f"{name} ({code})".replace(" ", "\u00a0") if name and code else name or ""
+
+
+def _address_lines(name, code=False) -> list[str]:
+	"""An address for the paper; with ``code``, the GST code of its state too."""
 	if not name:
 		return []
 	a = frappe.db.get_value(
-		"Address", name, ["address_line1", "address_line2", "city", "state", "pincode"], as_dict=True
+		"Address",
+		name,
+		["address_line1", "address_line2", "city", "state", "pincode", "gst_state_number"],
+		as_dict=True,
 	)
-	place = " ".join(p for p in (a.city, a.pincode) if p)
-	return [p for p in (a.address_line1, a.address_line2, ", ".join(x for x in (place, a.state) if x)) if p]
+	# The PIN code stays on the line of its city.
+	place = "\u00a0".join(p for p in (a.city, a.pincode) if p)
+	state = _state(a.state, code and a.gst_state_number)
+	return [p for p in (a.address_line1, a.address_line2, ", ".join(x for x in (place, state) if x)) if p]
 
 
 def _tax_table(si, sign) -> list[dict]:
-	"""Taxable value and tax for each HSN/SAC and GST rate, as a GST return asks for them."""
+	"""Taxable value and tax for each HSN/SAC and GST rate, as a GST return asks for them.
+	Goods without GST are in it beside taxed ones, so that it adds up to the invoice."""
 	out: dict[tuple, dict] = {}
 	for row in si.items:
 		rates = {
@@ -381,8 +403,6 @@ def _tax_table(si, sign) -> list[dict]:
 			for t in ("cgst", "sgst", "igst")
 			if flt(row.get(f"{t}_rate"))
 		}
-		if not rates:
-			continue
 		key = (row.get("gst_hsn_code") or "", *sorted(rates.items()))
 		line = out.setdefault(
 			key,
@@ -397,7 +417,7 @@ def _tax_table(si, sign) -> list[dict]:
 		line["taxable"] = flt(line["taxable"] + sign * flt(row.net_amount), 2)
 		for t in rates:
 			line["tax"][t] = flt(line["tax"][t] + sign * flt(row.get(f"{t.lower()}_amount")), 2)
-	return list(out.values())
+	return list(out.values()) if any(line["rates"] for line in out.values()) else []
 
 
 def _bill(order, note=None) -> dict:
@@ -444,26 +464,27 @@ def _bill(order, note=None) -> dict:
 	total = sign * flt(si.grand_total, 2)
 	notes = [] if note else returns.notes_on([si.name])
 	back = flt(sum(n.amount for n in notes), 2)
+	# On a credit note, the money that went the other way.
 	received = [
-		{**p, "date": formatdate(p["date"], "d MMM yyyy")}
-		for p in (orders._came_back(doc)["payments"] if not note else [])
+		{**p, "date": paper.day(p["date"])}
+		for p in (returns.paid_back_on(note) if note else orders._came_back(doc)["payments"])
 		if not p.get("reversed")
 	]
+	delivery = si.get("shipping_address_name") if not note else None
+	code, _dash, state = (si.get("place_of_supply") or "").partition("-")
 	balance = 0.0 if note else flt(si.outstanding_amount, 2)
 	cancelled = bool(back) and total - back <= returns.PAISE
 	replaces = doc.corrects and not note and orders._other(doc.corrects)
 	replaced_by = cancelled and orders._other(frappe.db.get_value("Customer Order", {"corrects": doc.name}))
 	return {
 		"title": "Credit Note" if note else "Tax Invoice" if registered else "Invoice",
-		"against": frappe._dict(number=doc.sales_invoice, date=formatdate(doc.delivered_on, "d MMM yyyy"))
-		if note
-		else None,
+		"against": frappe._dict(number=doc.sales_invoice, date=paper.day(doc.delivered_on)) if note else None,
 		"given_back": returns.given_back(note) if note else 0.0,
 		"held": returns.kept_on(note) if note else 0.0,
 		**business.on_bill(si.company, si.name, 0.0 if cancelled else balance, si.creation),
 		"number": si.name,
 		"earlier_number": si.get("earlier_number"),
-		"date": formatdate(si.posting_date, "d MMM yyyy"),
+		"date": paper.day(si.posting_date),
 		"seller": {
 			"name": si.company,
 			"lines": _address_lines(si.get("company_address")),
@@ -471,11 +492,12 @@ def _bill(order, note=None) -> dict:
 		},
 		"buyer": {
 			"name": doc.customer_name,
-			"lines": _address_lines(si.customer_address),
+			"lines": _address_lines(si.customer_address, registered),
 			"gstin": si.get("billing_address_gstin"),
 			"phone": doc.phone,
 		},
-		"place_of_supply": si.get("place_of_supply") if registered else "",
+		"deliver": _address_lines(delivery, registered) if delivery != si.customer_address else [],
+		"place_of_supply": _state(state, code) if registered else "",
 		"reverse_charge": "Yes" if si.get("is_reverse_charge") else "No",
 		"order_no": doc.name if getdate(doc.order_date) < getdate(doc.delivered_on) else None,
 		"lines": lines,
@@ -497,15 +519,13 @@ def _bill(order, note=None) -> dict:
 		"replaced_by": replaced_by["bill_no"] if replaced_by else None,
 		"paid": flt(total - back - balance, 2),
 		"balance": balance,
-		"words": money_in_words(total, "INR").replace("INR ", "Rupees ", 1),
+		"words": payments.in_words(total),
 	}
 
 
 def _render(order, note=None) -> tuple[str, str]:
 	bill = _bill(order, note)
-	return bill["number"], frappe.render_template(
-		"netgainz/templates/bill.html", {"b": bill, "money": payments.money}
-	)
+	return bill["number"], paper.draw(bill)
 
 
 @frappe.whitelist()
@@ -523,7 +543,8 @@ def bill_pdf(order, note=None):
 def send_pdf(number, html) -> None:
 	from frappe.utils.pdf import get_pdf
 
-	margins = {f"margin-{side}": "0mm" for side in ("top", "bottom", "left", "right")}
+	# The page has its own margins. Frappe takes the top and bottom ones from its styles.
+	margins = {f"margin-{side}": "0mm" for side in ("left", "right")}
 	# A number may have a slash in it, and a file name may not.
 	frappe.local.response.filename = f"{number.replace('/', '-')}.pdf"
 	frappe.local.response.filecontent = get_pdf(html, {"page-size": "A4", **margins})

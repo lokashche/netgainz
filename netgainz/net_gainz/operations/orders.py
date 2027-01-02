@@ -29,6 +29,9 @@ from netgainz.net_gainz.operations.once import once
 
 DELIVERY_CATEGORY = "Delivery and transport"
 WALK_IN = "Walk-in Customer"
+# GST rule 46(e): from this much before GST, an invoice names where the buyer is even when
+# they have no GSTIN.
+ADDRESS_FROM = 50_000
 
 
 def _ready() -> str:
@@ -116,6 +119,76 @@ def save_address(party, line, city, pincode, state) -> None:
 	party.db_set(field, saved.name, update_modified=False)
 
 
+def _deliver_to(customer, place) -> str | None:
+	"""The record of the ``{line, city, pincode}`` the goods go to; None when that is the
+	customer's own address."""
+	from netgainz.net_gainz.operations import parties
+
+	place = frappe.parse_json(place) if isinstance(place, str) else place or {}
+	line, city, pincode = (" ".join(str(place.get(k) or "").split()) for k in ("line", "city", "pincode"))
+	if not (line or city or pincode):
+		return None
+	if not (line and city and pincode):
+		frappe.throw("Enter the delivery address, city and PIN code, or leave all three blank.")
+	if {"line": line, "city": city, "pincode": pincode} == parties.address_of("Customer", customer):
+		return None
+	title = frappe.db.get_value("Customer", customer, "customer_name")
+	if title == WALK_IN:
+		frappe.throw("Select a customer to add a delivery address.")
+	state = parties._state("customer", None, pincode, city)
+	for known in frappe.get_all(
+		"Address",
+		filters=[
+			["Dynamic Link", "link_doctype", "=", "Customer"],
+			["Dynamic Link", "link_name", "=", customer],
+			["address_type", "=", "Shipping"],
+			["pincode", "=", pincode],
+		],
+		fields=["name", "address_line1", "city"],
+	):
+		if (known.address_line1, known.city) == (line, city):
+			return known.name
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": title,
+				"address_type": "Shipping",
+				"address_line1": line,
+				"city": city,
+				"state": state,
+				"pincode": pincode,
+				"country": "India",
+				"gst_category": "Unregistered",
+				# For this sale only: the next one must not pick it up by itself.
+				"disabled": 1,
+				"links": [{"link_doctype": "Customer", "link_name": customer}],
+			}
+		)
+		.insert()
+		.name
+	)
+
+
+def _place(name) -> dict | None:
+	"""The delivery address called ``name``, as it was typed, with its state."""
+	a = name and frappe.db.get_value(
+		"Address", name, ["address_line1", "city", "pincode", "state"], as_dict=True
+	)
+	return {"line": a.address_line1, "city": a.city, "pincode": a.pincode, "state": a.state} if a else None
+
+
+def _assert_address(customer, address, taxable, company) -> None:
+	"""A large GST invoice must say where the buyer is."""
+	if address or flt(taxable, 2) < ADDRESS_FROM or not frappe.db.get_value("Company", company, "gstin"):
+		return
+	rule = f"It is required on an invoice of ₹{payments.money(ADDRESS_FROM)[:-3]} or more before GST."
+	name = frappe.db.get_value("Customer", customer, "customer_name")
+	if name == WALK_IN:
+		frappe.throw(f"Select a customer with an address. {rule}")
+	frappe.throw(f"Add the address in the details of {name}. {rule}")
+
+
 def retire_address(name) -> None:
 	"""Kept for the bills that carry it, and never picked for a new one."""
 	frappe.db.set_value("Address", name, {"is_primary_address": 0, "disabled": 1})
@@ -172,8 +245,28 @@ def _lines(items, discount) -> tuple[list, float]:
 	return lines, discount
 
 
-def _sales_order(company, customer, lines, discount, needed):
-	"""The sale as the books hold it, not saved yet."""
+def _charge_gst(doc, company) -> None:
+	"""Central and state GST inside the business's own state, integrated GST outside it."""
+	gstin = frappe.db.get_value("Customer", doc.customer, "gstin")
+	# Without a GSTIN it is sold to the state it is delivered in (IGST Act, section 10(1)(ca)),
+	# or else to the one in the customer's address.
+	place = doc.shipping_address_name or doc.customer_address
+	number, state = (
+		frappe.db.get_value("Address", place, ["gst_state_number", "gst_state"]) if place else (None, None)
+	)
+	template = purchases.tax_template(company, gstin or number, "Output")
+	if not template:
+		return
+	if number and not gstin:
+		doc.place_of_supply = f"{number}-{state}"
+	doc.taxes_and_charges = template
+	doc.set("taxes", [])
+	doc.set_taxes()
+
+
+def _sales_order(company, customer, lines, discount, needed, delivery=None):
+	"""The sale as the books hold it, not saved yet. ``delivery`` is the address it goes to
+	when that is not the customer's own."""
 	setup = stock_setup.ensure(company)
 	cost_center = branch.branch_cost_center(branch.ensure_default_branch(company), company)
 	so = frappe.new_doc("Sales Order")
@@ -188,6 +281,7 @@ def _sales_order(company, customer, lines, discount, needed):
 			"disable_rounded_total": 1,
 			"apply_discount_on": "Net Total",
 			"discount_amount": discount,
+			"shipping_address_name": delivery,
 		}
 	)
 	for line in lines:
@@ -205,15 +299,7 @@ def _sales_order(company, customer, lines, discount, needed):
 	so.company_address = purchases.company_address(company)
 	so.set_missing_values(for_validate=True)
 	currency.pin_to_company_currency(so, company)
-	# Without a GSTIN, the address on the invoice says which state the goods are sold to.
-	buyer = frappe.db.get_value("Customer", customer, "gstin") or (
-		so.customer_address and frappe.db.get_value("Address", so.customer_address, "gst_state_number")
-	)
-	template = purchases.tax_template(company, buyer, "Output")
-	if template:
-		so.taxes_and_charges = template
-		so.set("taxes", [])
-		so.set_taxes()
+	_charge_gst(so, company)
 	for row, line in zip(so.items, lines, strict=True):
 		row.rate = line.rate
 		row.item_tax_template = item_tax_template(line.goods.gst_rate, company)
@@ -236,12 +322,14 @@ def create_order(
 	reference=None,
 	source=None,
 	counter_sale=False,
+	delivery=None,
 ) -> dict:
 	"""Confirm an order: promise the goods and take any advance, in one action.
 
 	Rates are before GST, the way this trade writes them; ``discount`` comes off their
 	total, and GST is worked out on what is left. ``source`` is the estimate or the draft
-	it is made from; a ``counter_sale`` is invoiced in the same step."""
+	it is made from; a ``counter_sale`` is invoiced in the same step. ``delivery`` is where
+	the goods go, ``{line, city, pincode}``, when that is not the customer's own address."""
 	from netgainz.net_gainz.operations import estimates
 
 	company = _ready()
@@ -264,10 +352,10 @@ def create_order(
 	frappe.db.savepoint(save_point)
 	try:
 		with billing._as_engine():
-			so = _sales_order(
-				company, _customer(customer_name, phone, gstin, address), lines, discount, needed
-			)
+			customer = _customer(customer_name, phone, gstin, address)
+			so = _sales_order(company, customer, lines, discount, needed, _deliver_to(customer, delivery))
 			so.insert()
+			_assert_address(customer, so.customer_address, so.net_total, company)
 			so.submit()
 			total = flt(so.grand_total, 2)
 			if advance > total + EPSILON:
@@ -315,12 +403,15 @@ def create_order(
 
 @frappe.whitelist(methods=["POST"])
 @once
-def change_order(order, items, discount=0, promised_on=None) -> dict:
+def change_order(order, items, discount=0, promised_on=None, delivery=None) -> dict:
 	"""The customer changed something before delivery. The order keeps its number and the
-	advance paid on it; ERPNext's own "Update Items" changes the entry behind it."""
+	advance paid on it; ERPNext's own "Update Items" changes the entry behind it. ``delivery``
+	is where the goods go now, ``{}`` for the customer's own address; None leaves it alone."""
 	from erpnext.controllers.accounts_controller import update_child_qty_rate
 
-	_ready()
+	from netgainz.net_gainz.operations import parties
+
+	company = _ready()
 	doc = _locked(order)
 	_assert_pending(doc)
 	lines, discount = _lines(items, discount)
@@ -336,6 +427,8 @@ def change_order(order, items, discount=0, promised_on=None) -> dict:
 	frappe.db.savepoint(save_point)
 	try:
 		with billing._as_engine():
+			if delivery is not None:
+				_redirect(doc, _deliver_to(doc.customer, delivery))
 			so = frappe.get_doc("Sales Order", doc.sales_order, for_update=True)
 			have: dict[str, list] = {}
 			for row in so.items:
@@ -366,10 +459,15 @@ def change_order(order, items, discount=0, promised_on=None) -> dict:
 			frappe.db.set_value(
 				"Sales Order Item", {"parent": so.name}, "cost_center", so.cost_center, update_modified=False
 			)
-			total, paid = (
+			total, paid, taxable = (
 				flt(v, 2)
-				for v in frappe.db.get_value("Sales Order", so.name, ["grand_total", "advance_paid"])
+				for v in frappe.db.get_value(
+					"Sales Order", so.name, ["grand_total", "advance_paid", "net_total"]
+				)
 			)
+			# One saved since the order was taken goes on its invoice.
+			address = so.customer_address or parties.address_of("Customer", doc.customer)
+			_assert_address(doc.customer, address, taxable, company)
 		if paid > total + EPSILON:
 			frappe.throw(
 				f"The advance already received (₹{payments.money(paid)}) is more than the new total "
@@ -388,6 +486,38 @@ def change_order(order, items, discount=0, promised_on=None) -> dict:
 		raise
 	del frappe.local.message_log[messages:]
 	return get_order(doc.name)
+
+
+def _redirect(order, delivery) -> None:
+	"""Send an order not delivered yet to another address."""
+	from frappe.contacts.doctype.address.address import get_address_display
+
+	so = frappe.db.get_value(
+		"Sales Order",
+		order.sales_order,
+		["shipping_address_name", "customer_address", "place_of_supply", "company"],
+		as_dict=True,
+	)
+	if (so.shipping_address_name or None) == delivery:
+		return
+	home = frappe.db.get_value("Company", so.company, "gstin") or ""
+	place = delivery or so.customer_address
+	state = (place and frappe.db.get_value("Address", place, "gst_state_number")) or home[:2]
+	if (
+		home
+		and state != (so.place_of_supply or state)[:2]
+		and not frappe.db.get_value("Customer", order.customer, "gstin")
+	):
+		frappe.throw(
+			"A delivery address in another state changes the GST on this order. Cancel the order and "
+			"create a new one."
+		)
+	frappe.db.set_value(
+		"Sales Order",
+		order.sales_order,
+		{"shipping_address_name": delivery, "shipping_address": get_address_display(delivery)},
+		update_modified=False,
+	)
 
 
 def _assert_pending(doc) -> None:
@@ -471,6 +601,16 @@ def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 		with billing._as_engine():
 			setup = stock_setup.ensure(company)
 			si = make_sales_invoice(doc.sales_order, ignore_permissions=True)
+			so = frappe.db.get_value(
+				"Sales Order",
+				doc.sales_order,
+				["discount_amount", "net_total", "customer_address"],
+				as_dict=True,
+			)
+			if si.customer_address and not so.customer_address:
+				# Saved since the order was taken, and it may be in another state.
+				_charge_gst(si, company)
+			_assert_address(doc.customer, si.customer_address, so.net_total, company)
 			# Where the business is today, which may have changed since the order was taken.
 			si.company_address = purchases.company_address(company)
 			si.set_posting_time = 1
@@ -480,7 +620,7 @@ def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 			si.set_warehouse = setup.warehouse
 			si.disable_rounded_total = 1
 			si.apply_discount_on = "Net Total"
-			si.discount_amount = flt(frappe.db.get_value("Sales Order", doc.sales_order, "discount_amount"))
+			si.discount_amount = flt(so.discount_amount)
 			# Only money given for THIS order; the customer may have others open.
 			si.only_include_allocated_payments = 1
 			si.allocate_advances_automatically = 0
@@ -501,7 +641,14 @@ def deliver(order, collect=0, payment_mode="Cash", reference=None) -> dict:
 					company,
 					reference=reference,
 				)
-		doc.update({"status": DELIVERED, "sales_invoice": si.name, "delivered_on": getdate(today())})
+		doc.update(
+			{
+				"status": DELIVERED,
+				"sales_invoice": si.name,
+				"delivered_on": getdate(today()),
+				"grand_total": flt(si.grand_total, 2),
+			}
+		)
 		doc.flags.by_order_action = True
 		doc.save(ignore_permissions=True)
 	except Exception:
@@ -667,7 +814,12 @@ def get_order(order) -> dict:
 	books = frappe.db.get_value(
 		"Sales Invoice" if doc.sales_invoice else "Sales Order",
 		doc.sales_invoice or doc.sales_order,
-		["net_total", "discount_amount", *(["earlier_number"] if doc.sales_invoice else [])],
+		[
+			"net_total",
+			"discount_amount",
+			"shipping_address_name",
+			*(["earlier_number"] if doc.sales_invoice else []),
+		],
 		as_dict=True,
 	)
 	return {
@@ -678,6 +830,7 @@ def get_order(order) -> dict:
 		"order_date": str(doc.order_date),
 		"promised_on": str(doc.promised_on) if doc.promised_on else None,
 		"delivered_on": str(doc.delivered_on) if doc.delivered_on else None,
+		"delivery": _place(books.shipping_address_name),
 		"status": doc.status,
 		"bill_no": doc.sales_invoice,
 		"earlier_number": books.get("earlier_number"),

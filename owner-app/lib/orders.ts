@@ -1,6 +1,7 @@
 // Shared by the Stock and Orders screens.
 
 import { extractFrappeError } from "./frappe";
+import type { Place } from "./parties";
 
 export type Goods = {
   name: string;
@@ -62,6 +63,7 @@ export type Order = {
   order_date: string;
   promised_on: string | null;
   delivered_on: string | null;
+  delivery: (Place & { state: string }) | null;
   status: "Confirmed" | "Delivered" | "Cancelled";
   items: {
     goods_item: string;

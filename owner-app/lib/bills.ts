@@ -26,7 +26,18 @@ export type BillsOverview = {
 export type BillOptions = {
   gst_rates: number[];
   new_item: { gst_rate: number; gst_hsn_code: string };
-  customers: { name: string; customer_name: string; mobile_no: string | null; gstin: string | null; credit?: number; last?: string | null }[];
+  /** From this much before GST the customer's address is required; null when GST is not charged. */
+  address_from: number | null;
+  customers: {
+    name: string;
+    customer_name: string;
+    mobile_no: string | null;
+    gstin: string | null;
+    /** Whether an address is saved for them. */
+    addressed?: boolean;
+    credit?: number;
+    last?: string | null;
+  }[];
 };
 
 export type NewLine = { goods: string; label: string; qty: number; price: string; gst: number };

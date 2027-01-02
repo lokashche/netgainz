@@ -4,6 +4,8 @@ import type { BillRow } from "./bills";
 import type { OrderRow, Payment } from "./orders";
 
 export type PartyAddress = { line?: string; city?: string; pincode?: string };
+/** Where the goods of one sale go, when that is not the customer's own address. */
+export type Place = Required<PartyAddress>;
 
 /** Someone who can be picked by name. A gym member is on the list as themselves. */
 export type Person = {

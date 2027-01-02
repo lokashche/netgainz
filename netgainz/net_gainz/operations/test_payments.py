@@ -182,7 +182,7 @@ class TestPayments(OrderCase):
 		):
 			self.assertIn(words, page)
 		self.assertIn(paper["place_of_supply"], page)
-		self.assertRegex(paper["place_of_supply"], r"^\d\d-")
+		self.assertRegex(paper["place_of_supply"], r"\(\d\d\)$")
 
 	def test_the_invoice_and_credit_note_agree_after_a_return(self):
 		sale = self._sell(paid=10000)
@@ -198,5 +198,5 @@ class TestPayments(OrderCase):
 		note = after["notes"][0]["name"]
 		self.assertIn(f"Less: credit note {note}", bills.bill_html(sale["name"]))
 		page = bills.bill_html(sale["name"], note)
-		self.assertIn("Adjusted against invoice", page)
+		self.assertIn("Taken off your invoice", page)
 		self.assertIn("4,160.00", page)

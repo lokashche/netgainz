@@ -13,17 +13,18 @@ own: the sale is entered, read and undone, so the invoice made from it says the 
 import re
 
 import frappe
-from frappe.utils import cint, flt, formatdate, getdate, money_in_words, now_datetime, today
+from frappe.utils import cint, flt, getdate, now_datetime, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing, branch, stock_setup
 from netgainz.net_gainz.accounting import branch as branch_mod
 from netgainz.net_gainz.doctype.customer_estimate.customer_estimate import CLOSED, CONVERTED, DRAFT, OPEN
-from netgainz.net_gainz.operations import business, goods, numbering, orders
+from netgainz.net_gainz.operations import business, goods, numbering, orders, paper, payments
 from netgainz.net_gainz.operations.once import once
 
 DOCTYPE = "Customer Estimate"
 KINDS = ("Invoice", "Order", "Estimate")
+PLACE = ("line", "city", "pincode")
 
 
 def _locked(name):
@@ -71,6 +72,7 @@ def save_draft(
 	promised_on=None,
 	valid_until=None,
 	estimate=None,
+	delivery=None,
 ) -> dict:
 	"""Keep a sale that is not finished. The form names its own ``draft``, so saving it
 	again replaces it. ``estimate`` is the one the sale was started from."""
@@ -90,6 +92,7 @@ def save_draft(
 	known = (
 		frappe.db.exists(DOCTYPE, {"name": estimate, "status": ["in", [OPEN, CLOSED]]}) if estimate else None
 	)
+	place = (frappe.parse_json(delivery) if isinstance(delivery, str) else delivery) or {}
 	values = {
 		"status": DRAFT,
 		"kind": kind,
@@ -100,6 +103,7 @@ def save_draft(
 		"discount_by": (discount_by or "")[:20],
 		"promised_on": promised_on or None,
 		"valid_until": valid_until or None,
+		**{f"delivery_{k}": str(place.get(k) or "").strip()[:140] for k in PLACE},
 	}
 	if doc:
 		doc.update(values)
@@ -283,6 +287,9 @@ def get(name) -> dict:
 		"date": str(doc.estimate_date),
 		"valid_until": str(doc.valid_until) if doc.valid_until else None,
 		"promised_on": str(doc.promised_on) if doc.promised_on else None,
+		"delivery": {k: doc.get(f"delivery_{k}") or "" for k in PLACE}
+		if any(doc.get(f"delivery_{k}") for k in PLACE)
+		else None,
 		"revision": cint(doc.revision),
 		"revised_on": str(doc.revised_on) if doc.revised_on else None,
 		"items": [
@@ -401,10 +408,10 @@ def _paper(name) -> dict:
 		"title": "Estimate",
 		**business.on_bill(company, e.number, 0.0, given.given_at or given.creation),
 		"number": e.number,
-		"date": formatdate(e.date, "d MMM yyyy"),
+		"date": paper.day(e.date),
 		"revision": e.revision,
-		"revised_on": formatdate(e.revised_on, "d MMM yyyy") if e.revised_on else None,
-		"valid_until": formatdate(e.valid_until, "d MMM yyyy") if e.valid_until else None,
+		"revised_on": paper.day(e.revised_on) if e.revised_on else None,
+		"valid_until": paper.day(e.valid_until) if e.valid_until else None,
 		"seller": {
 			"name": company,
 			"lines": bills._address_lines(given.company_address),
@@ -412,7 +419,7 @@ def _paper(name) -> dict:
 		},
 		"buyer": {
 			"name": e.customer_name,
-			"lines": bills._address_lines(given.customer_address),
+			"lines": bills._address_lines(given.customer_address, bool(given.company_gstin)),
 			"gstin": given.customer_gstin,
 			"phone": e.phone,
 		},
@@ -435,17 +442,13 @@ def _paper(name) -> dict:
 		"taxable": flt(e.total - e.gst, 2),
 		"taxes": frappe.parse_json(given.taxes or "[]"),
 		"total": e.total,
-		"words": money_in_words(e.total, "INR").replace("INR ", "Rupees ", 1),
+		"words": payments.in_words(e.total),
 	}
 
 
 def _render(name) -> tuple[str, str]:
-	from netgainz.net_gainz.operations import payments
-
-	paper = _paper(name)
-	return paper["number"], frappe.render_template(
-		"netgainz/templates/bill.html", {"b": paper, "money": payments.money}
-	)
+	estimate = _paper(name)
+	return estimate["number"], paper.draw(estimate)
 
 
 @frappe.whitelist()

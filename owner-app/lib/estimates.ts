@@ -1,6 +1,7 @@
 // Shared by the Estimates screens, and by every form that keeps a draft.
 
 import { call } from "./orders";
+import type { Place } from "./parties";
 
 export type SaleKind = "Invoice" | "Order" | "Estimate";
 
@@ -25,6 +26,8 @@ export type Estimate = Head & {
   customer: string | null;
   phone: string | null;
   promised_on: string | null;
+  /** Kept with a draft only. */
+  delivery: Place | null;
   revision: number;
   revised_on: string | null;
   items: { goods_item: string; qty: number; rate: number; amount: number; unit: string; photo: string | null; gst: number }[];
@@ -45,6 +48,7 @@ export type DraftBody = {
   discount_by: string | null;
   promised_on: string | null;
   valid_until: string | null;
+  delivery: Place | null;
   /** The estimate the sale was started from. */
   estimate: string | null;
 };

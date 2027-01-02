@@ -65,17 +65,23 @@ def pieces_back(sales_invoice) -> dict[str, float]:
 	}
 
 
+def paid_back_on(note) -> list[frappe._dict]:
+	"""Each time money was handed back on one credit note, and how."""
+	return frappe.db.sql(
+		"""SELECT pe.posting_date AS date, pe.mode_of_payment AS mode,
+			IF(pe.reference_no = ref.reference_name, NULL, pe.reference_no) AS reference,
+			-SUM(ref.allocated_amount) AS amount
+		FROM `tabPayment Entry Reference` ref INNER JOIN `tabPayment Entry` pe ON pe.name = ref.parent
+		WHERE pe.docstatus = 1 AND pe.payment_type = 'Pay' AND ref.reference_name = %s
+		GROUP BY pe.name ORDER BY pe.posting_date, pe.creation""",
+		note,
+		as_dict=True,
+	)
+
+
 def given_back(note) -> float:
 	"""Money handed back on one credit note."""
-	return -flt(
-		frappe.db.sql(
-			"""SELECT SUM(ref.allocated_amount) FROM `tabPayment Entry Reference` ref
-			INNER JOIN `tabPayment Entry` pe ON pe.name = ref.parent
-			WHERE pe.docstatus = 1 AND pe.payment_type = 'Pay' AND ref.reference_name = %s""",
-			note,
-		)[0][0],
-		2,
-	)
+	return flt(sum(flt(p.amount) for p in paid_back_on(note)), 2)
 
 
 def kept_on(note) -> float:

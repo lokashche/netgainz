@@ -24,6 +24,9 @@
   "valid_until",
   "column_break_dates",
   "promised_on",
+  "delivery_line",
+  "delivery_city",
+  "delivery_pincode",
   "revision",
   "revised_on",
   "given_at",
@@ -158,6 +161,22 @@
    "label": "Needed On"
   },
   {
+   "description": "Where the goods go, when a draft is for another address than the customer's own.",
+   "fieldname": "delivery_line",
+   "fieldtype": "Data",
+   "label": "Delivery Address"
+  },
+  {
+   "fieldname": "delivery_city",
+   "fieldtype": "Data",
+   "label": "Delivery City"
+  },
+  {
+   "fieldname": "delivery_pincode",
+   "fieldtype": "Data",
+   "label": "Delivery PIN Code"
+  },
+  {
    "fieldname": "revision",
    "fieldtype": "Int",
    "label": "Revision",
@@ -253,7 +272,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 21:00:00.000000",
+ "modified": "2027-01-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Net Gainz",
  "name": "Customer Estimate",

@@ -273,7 +273,7 @@ def on_bill(name, number, balance, when) -> dict:
 	upi = s.get("bill_upi_id") if balance > 0.005 else None
 	return {
 		"logo": _data_url(then.logo),
-		"contact": " · ".join(x for x in (then.phone, then.email) if x),
+		"contact": " · ".join(x for x in (then.phone and f"Phone {then.phone}", then.email) if x),
 		"bank": {
 			"name": s.get("bill_account_name"),
 			"number": s.get("bill_account_number"),

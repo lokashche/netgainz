@@ -264,6 +264,11 @@ export default function BillPage() {
             {billed ? `${order.bill_no} · ${day(order.delivered_on)}` : `Order ${order.name} · Delivery date ${day(order.promised_on)}`}
           </p>
           {order.earlier_number && <p className="text-[15px] text-[#9CAAA4]">Earlier number {order.earlier_number}</p>}
+          {order.delivery && (
+            <p className="text-[15px] text-[#9CAAA4] break-words">
+              {`Deliver to ${order.delivery.line}, ${order.delivery.city} ${order.delivery.pincode}`}
+            </p>
+          )}
           {other && (
             <p className="text-[15px] mt-1">
               <Link href={`/bills/${encodeURIComponent(other.name)}`} className="text-[#6EE7B7] underline underline-offset-4">

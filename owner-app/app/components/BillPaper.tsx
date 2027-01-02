@@ -4,9 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "@/lib/orders";
 
 const A4 = 794;
+const TALL = 1120;
 
-/** An invoice, credit note or estimate as the customer will see it: a sheet of paper,
- *  scaled to the space. */
+/** How tall its pages are together; nothing while the paper is hidden. */
+const pages = (paper?: HTMLIFrameElement | null) => paper?.contentDocument?.body?.offsetHeight;
+
+/** An invoice, credit note or estimate as the customer will see it: the same A4 pages as
+ *  the PDF and the printer, scaled to the space. */
 export default function BillPaper({
   src,
   stamp,
@@ -22,7 +26,7 @@ export default function BillPaper({
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scale, setScale] = useState(1);
-  const [height, setHeight] = useState(1123);
+  const [height, setHeight] = useState(TALL);
 
   useEffect(() => {
     let alive = true;
@@ -38,7 +42,10 @@ export default function BillPaper({
 
   useEffect(() => {
     if (!box.current) return;
-    const watch = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / A4)));
+    const watch = new ResizeObserver(([entry]) => {
+      setScale(Math.min(1, entry.contentRect.width / A4));
+      setHeight((was) => pages(entry.target.querySelector("iframe")) || was);
+    });
     watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
@@ -56,9 +63,7 @@ export default function BillPaper({
             sandbox="allow-same-origin allow-modals"
             srcDoc={html}
             scrolling="no"
-            onLoad={(e) =>
-              setHeight(Math.max(700, e.currentTarget.contentDocument?.documentElement.scrollHeight ?? 1123))
-            }
+            onLoad={(e) => setHeight(pages(e.currentTarget) || TALL)}
             style={{ width: A4, height, border: 0, transform: `scale(${scale})`, transformOrigin: "0 0" }}
           />
         </div>

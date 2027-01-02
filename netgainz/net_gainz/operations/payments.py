@@ -9,7 +9,7 @@ says why; the invoice or bill it paid is due again.
 
 import frappe
 from erpnext.accounts.utils import FiscalYearError, get_fiscal_year
-from frappe.utils import escape_html, flt, formatdate, getdate, today
+from frappe.utils import escape_html, flt, formatdate, getdate, money_in_words, today
 
 from netgainz.net_gainz import permissions
 from netgainz.net_gainz.accounting import billing, period_lock
@@ -64,6 +64,20 @@ def keep_reason(doc, label, reason) -> None:
 	"""On the entry itself for the screens, and as a comment that says who did it and when."""
 	doc.db_set("remarks", f"{label}{reason}", update_modified=False)
 	doc.add_comment("Comment", escape_html(f"{label}{reason}"))
+
+
+def in_words(amount) -> str:
+	"""An amount as it is written on a cheque: "Rupees Five Hundred and Ten Paise Only"."""
+	text = money_in_words(amount, "INR").removeprefix("INR ")
+	for old, new in (
+		(",", ""),
+		(" And ", " "),
+		("Paisa", "Paise"),
+		(" One Paise", " One Paisa"),
+		("only.", "Only"),
+	):
+		text = text.replace(old, new)
+	return f"Rupees {text}" if flt(amount) >= 1 else text
 
 
 def made_on(doctype, name, own=()) -> list[dict]:

@@ -296,7 +296,7 @@ def save_party(
 
 	gstin = (gstin or "").replace(" ", "").upper()
 	line, city, pincode = ((v or "").strip() for v in (line, city, pincode))
-	state = _state(kind, gstin, pincode)
+	state = _state(kind, gstin, pincode, city)
 	if any((line, city, pincode)) and not all((line, city, pincode)):
 		frappe.throw("Enter the address, city and PIN code, or leave all three blank.")
 	if gstin and kind == "customer" and not line:
@@ -329,7 +329,7 @@ def save_party(
 	return {"name": doc.name, label: party_name}
 
 
-def _state(kind, gstin, pincode) -> str | None:
+def _state(kind, gstin, pincode, city="") -> str | None:
 	"""Which state they are in: the GST number says, otherwise the PIN code."""
 	from india_compliance.gst_india.constants import STATE_NUMBERS, STATE_PINCODE_MAPPING
 
@@ -352,7 +352,11 @@ def _state(kind, gstin, pincode) -> str | None:
 	]
 	if not states:
 		frappe.throw(f"PIN code {pincode} is not valid.")
-	# Some PIN codes are shared by neighbours: the business's own state is the likelier one.
+	# Some PIN codes are shared by neighbours. Puducherry and Chandigarh are also the names of
+	# their cities; otherwise the business's own state is the likelier one.
+	named = city.lower().replace("pondicherry", "puducherry")
+	if found := next((s for s in states if s.lower() in named), None):
+		return found
 	home = frappe.db.get_value("Company", orders._company_or_throw(), "gstin") or ""
 	return next((s for s in states if STATE_NUMBERS.get(s) == home[:2]), states[0])
 

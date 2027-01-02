@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import DeliveryField from "@/app/components/DeliveryField";
 import NewItemSheet from "@/app/components/NewItemSheet";
 import PartySheet, { PartyNote } from "@/app/components/PartySheet";
 import PayModes from "@/app/components/PayModes";
@@ -15,6 +16,7 @@ import Sheet from "@/app/components/Sheet";
 import { Choices, FullScreen, Loading, Mark, NumInput, Problem, SearchBox, Sum } from "@/app/components/kit";
 import { call, discountLabel, matches, newTap, photoUrl, rs, sums, type Goods, type GoodsList, type Order } from "@/lib/orders";
 import type { BillOptions, NewLine } from "@/lib/bills";
+import type { Place } from "@/lib/parties";
 import { draftSettled, keepDraft, type DraftBody, type Estimate, type SaleKind } from "@/lib/estimates";
 import { shiftDate, todayString } from "@/lib/slots";
 
@@ -89,6 +91,7 @@ export default function SaleForm({
   const [owner, setOwner] = useState(false);
   const [options, setOptions] = useState<BillOptions>({
     gst_rates: [],
+    address_from: null,
     customers: [],
     new_item: { gst_rate: 18, gst_hsn_code: "" },
   });
@@ -98,6 +101,10 @@ export default function SaleForm({
   );
   const [find, setFind] = useState("");
   const [customer, setCustomer] = useState(start && start.customer_name !== WALK_IN_NAME ? start.customer_name : "");
+  const [place, setPlace] = useState<Place | null>(() => {
+    const to = start?.delivery;
+    return to ? { line: to.line, city: to.city, pincode: to.pincode } : null;
+  });
   const [needed, setNeeded] = useState(() => start?.promised_on || todayString());
   const [until, setUntil] = useState(
     () => (start && "valid_until" in start ? start.valid_until : null) || shiftDate(todayString(), VALID_DAYS)
@@ -156,6 +163,9 @@ export default function SaleForm({
         ? Number(discount) || 0
         : paise((items * (offBy ?? 0)) / 100);
   const { taxable, gst: tax, total } = sums(priced, off);
+  // On a large GST invoice the buyer's address is required by law, whoever they are.
+  const unaddressed = !quote && !!options.address_from && paise(taxable) >= options.address_from && !known?.addressed;
+  const rule = `on an invoice of ${rs(options.address_from ?? 0)} or more before GST`;
   // Credit from goods they returned pays first.
   const held = correct ? correct.paid : kind !== "Invoice" ? 0 : (known?.credit ?? 0);
   const credit = spend || correct ? Math.min(held, paise(total)) : 0;
@@ -173,7 +183,7 @@ export default function SaleForm({
   // ── The draft: a new sale left before it is saved ──
   const resumed = from?.status === "Draft";
   const [draftId] = useState(() => (from && resumed ? from.name : newTap()));
-  const entered = JSON.stringify([sold.map((l) => [l.goods, l.qty, Number(l.price) || 0]), customer.trim(), offBy, discount, needed, until]);
+  const entered = JSON.stringify([sold.map((l) => [l.goods, l.qty, Number(l.price) || 0]), customer.trim(), offBy, discount, needed, until, place]);
   const [opened] = useState(entered);
   const touched = entered !== opened;
   const drafts = !changed;
@@ -186,6 +196,7 @@ export default function SaleForm({
     discount_by: offBy === null ? null : String(offBy),
     promised_on: later ? needed : null,
     valid_until: quote ? until : null,
+    delivery: quote ? null : place,
     estimate: (resumed ? from?.source_estimate : from?.name) ?? null,
   };
   const latest = useRef<{ body: DraftBody; entered: string } | null>(null);
@@ -278,6 +289,9 @@ export default function SaleForm({
     const now = Number(part) || 0;
     const name = customer.trim();
     if (kind !== "Invoice" && !name) return setError(`Select a customer for this ${kind.toLowerCase()}.`);
+    if (unaddressed) return setError(name ? `Add the address of ${name}. It is required ${rule}.` : `Select a customer with an address. It is required ${rule}.`);
+    const to = name && !quote ? place : null;
+    if (to && !(to.line.trim() && to.city.trim() && to.pincode.trim())) return setError("Enter the delivery address, city and PIN code.");
     if (kind === "Invoice") {
       if (!pay && due > 0) return setError("Select a payment option.");
       if (pay === "part" && !(now > 0)) return setError("Enter the amount received.");
@@ -315,11 +329,14 @@ export default function SaleForm({
       setBusy(false);
       return setError(res.error);
     }
+    // Empty is the customer's own address, also when it was another one before.
+    const delivery = to ?? {};
     const res = revise
-      ? await call<Order>("/api/orders/change", { order: revise.name, items: body.items, discount: off, promised_on: needed })
+      ? await call<Order>("/api/orders/change", { order: revise.name, items: body.items, discount: off, promised_on: needed, delivery })
       : correct
       ? await call<Order>("/api/bills/correct", {
           ...body,
+          delivery,
           ...paying,
           order: correct.name,
           reason,
@@ -328,9 +345,10 @@ export default function SaleForm({
           paid_in_full: pay === "full" && due > 0 ? 1 : 0,
         })
       : later
-      ? await call<Order>("/api/orders/create", { ...body, ...paying, promised_on: needed, advance: now, source })
+      ? await call<Order>("/api/orders/create", { ...body, ...paying, delivery, promised_on: needed, advance: now, source })
       : await call<Order>("/api/bills/create", {
           ...body,
+          delivery,
           ...paying,
           paid: pay === "part" ? now : 0,
           paid_in_full: pay === "full" && due > 0 ? 1 : 0,
@@ -566,7 +584,23 @@ export default function SaleForm({
                 none={kind === "Invoice" ? { label: "Walk-in", sub: "Customer name not recorded" } : undefined}
               />
             )}
-            <PartyNote kind="customer" known={known} typed={customer} onOpen={() => setSheet("customer")} />
+            <PartyNote
+              kind="customer"
+              known={known}
+              typed={customer}
+              needs={unaddressed ? `Address required ${rule}` : undefined}
+              onOpen={() => setSheet("customer")}
+            />
+            {!quote && !!customer.trim() && (
+              <DeliveryField
+                value={place}
+                addressed={!!known?.addressed}
+                onChange={(to) => {
+                  setPlace(to);
+                  clear();
+                }}
+              />
+            )}
             {later && (
               <label>
                 <span className="ng-label">Delivery date</span>

@@ -115,22 +115,25 @@ export function PartyNote({
   kind,
   known,
   typed,
+  needs,
   onOpen,
 }: {
   kind: Kind;
   known?: { gstin: string | null; mobile_no?: string | null };
   typed: string;
+  /** What has to be added before the sale can be saved. */
+  needs?: string;
   onOpen: () => void;
 }) {
   if (!typed.trim()) return null;
   const saved = known && [known.gstin && `GSTIN ${known.gstin}`, known.mobile_no].filter(Boolean).join(" · ");
   return (
     <div className="flex items-center justify-between gap-3 -mt-1">
-      <span className="text-sm text-[#9CAAA4] min-w-0">
-        {known ? saved || "No GSTIN or phone saved" : kind === "customer" ? "New customer" : "New supplier. Add the GSTIN if it is on the bill."}
+      <span className={`text-sm min-w-0 ${needs ? "text-[#FBBF24]" : "text-[#9CAAA4]"}`}>
+        {needs ? needs : known ? saved || "No GSTIN or phone saved" : kind === "customer" ? "New customer" : "New supplier. Add the GSTIN if it is on the bill."}
       </span>
       <button type="button" onClick={onOpen} className="shrink-0 min-h-[44px] px-2 -mr-2 text-[15px] text-[#34D399]">
-        {known ? "Edit" : "+ Add details"}
+        {needs ? "+ Add address" : known ? "Edit" : "+ Add details"}
       </button>
     </div>
   );
